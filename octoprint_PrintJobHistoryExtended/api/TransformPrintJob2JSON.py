@@ -8,90 +8,90 @@ from octoprint_PrintJobHistoryExtended.common import StringUtils
 # fileManager is no longer read here, but stays in the signature: eleven call sites pass
 # it, and churning them all is not worth it inside a bug fix.
 def transformPrintJobModel(job, fileManager, deleteDateTimeFromDict = True):
-	jobAsDict = job.__data__
+    jobAsDict = job.__data__
 
-	jobAsDict["printStartDateTimeFormatted"] = job.printStartDateTime.strftime('%d.%m.%Y %H:%M')
-	if (job.printEndDateTime):
-		jobAsDict["printEndDateTimeFormatted"] = job.printEndDateTime.strftime('%d.%m.%Y %H:%M')
-	# # Calculate duration
-	# duration = job.printEndDateTime - job.printStartDateTime
-	duration = job.duration
-	durationFormatted = StringUtils.secondsToText(duration)
-	jobAsDict["durationFormatted"] = durationFormatted
+    jobAsDict["printStartDateTimeFormatted"] = job.printStartDateTime.strftime('%d.%m.%Y %H:%M')
+    if (job.printEndDateTime):
+        jobAsDict["printEndDateTimeFormatted"] = job.printEndDateTime.strftime('%d.%m.%Y %H:%M')
+    # # Calculate duration
+    # duration = job.printEndDateTime - job.printStartDateTime
+    duration = job.duration
+    durationFormatted = StringUtils.secondsToText(duration)
+    jobAsDict["durationFormatted"] = durationFormatted
 
-	fileSize = job.fileSize
-	fileSizeFormatted = StringUtils.get_formatted_size(fileSize)
-	jobAsDict["fileSizeFormatted"] = fileSizeFormatted
-	# -- filament
-	allFilaments = job.getFilamentModels()
-	if allFilaments != None:
-		allFilamentDict = {}
-		for filament in allFilaments:
+    fileSize = job.fileSize
+    fileSizeFormatted = StringUtils.get_formatted_size(fileSize)
+    jobAsDict["fileSizeFormatted"] = fileSizeFormatted
+    # -- filament
+    allFilaments = job.getFilamentModels()
+    if allFilaments != None:
+        allFilamentDict = {}
+        for filament in allFilaments:
 
-			filamentDict = filament.__data__
-			filamentDict["usedWeight"] = StringUtils.formatFloatSave("{:.02f}", filamentDict["usedWeight"], "")
+            filamentDict = filament.__data__
+            filamentDict["usedWeight"] = StringUtils.formatFloatSave("{:.02f}", filamentDict["usedWeight"], "")
 
-			filamentDict["usedLengthFormatted"] = StringUtils.formatFloatSave("{:.02f}", convertMM2M(filamentDict["usedLength"]), "")
-			filamentDict["calculatedLengthFormatted"] = StringUtils.formatFloatSave("{:.02f}", convertMM2M(filamentDict["calculatedLength"]), "")
+            filamentDict["usedLengthFormatted"] = StringUtils.formatFloatSave("{:.02f}", convertMM2M(filamentDict["usedLength"]), "")
+            filamentDict["calculatedLengthFormatted"] = StringUtils.formatFloatSave("{:.02f}", convertMM2M(filamentDict["calculatedLength"]), "")
 
-			filamentDict["usedCost"] = StringUtils.formatFloatSave("{:.02f}", filamentDict["usedCost"], "")
-			# remove datetime, because not json serializable
-			if (deleteDateTimeFromDict):
-				del filamentDict["created"]
-			# put to overall model
-			allFilamentDict[filamentDict["toolId"]] = filamentDict
+            filamentDict["usedCost"] = StringUtils.formatFloatSave("{:.02f}", filamentDict["usedCost"], "")
+            # remove datetime, because not json serializable
+            if (deleteDateTimeFromDict):
+                del filamentDict["created"]
+            # put to overall model
+            allFilamentDict[filamentDict["toolId"]] = filamentDict
 
-		jobAsDict['filamentModels'] = allFilamentDict
-	# -- temperatures
-	allTemperatures = job.getTemperatureModels()
-	if not allTemperatures == None and len(allTemperatures) > 0:
-		allTempsAsList = list()
+        jobAsDict['filamentModels'] = allFilamentDict
+    # -- temperatures
+    allTemperatures = job.getTemperatureModels()
+    if not allTemperatures == None and len(allTemperatures) > 0:
+        allTempsAsList = list()
 
-		for temp in allTemperatures:
-			tempAsDict = dict()
-			tempAsDict["sensorName"] = temp.sensorName
-			tempAsDict["sensorValue"] = temp.sensorValue
-			allTempsAsList.append(tempAsDict)
+        for temp in allTemperatures:
+            tempAsDict = dict()
+            tempAsDict["sensorName"] = temp.sensorName
+            tempAsDict["sensorValue"] = temp.sensorValue
+            allTempsAsList.append(tempAsDict)
 
-		jobAsDict["temperatureModels"] = allTempsAsList
-	# -- costs
-	isCostsAvailable = False
-	costs = job.getCosts()
-	if (costs != None):
-		costsAsDict = costs.__data__
-		del costsAsDict["created"]
-		jobAsDict["costs"] = costsAsDict
-		isCostsAvailable = True
-	jobAsDict["isCostsAvailable"] = isCostsAvailable
-	# -- images
-	jobAsDict["snapshotFilename"] = CameraManager.buildSnapshotFilename(job.printStartDateTime)
-	# remove timedelta object, because could not transfered to client
-	if (deleteDateTimeFromDict):
-		del jobAsDict["printStartDateTime"]
-		del jobAsDict["printEndDateTime"]
-		del jobAsDict["created"]
+        jobAsDict["temperatureModels"] = allTempsAsList
+    # -- costs
+    isCostsAvailable = False
+    costs = job.getCosts()
+    if (costs != None):
+        costsAsDict = costs.__data__
+        del costsAsDict["created"]
+        jobAsDict["costs"] = costsAsDict
+        isCostsAvailable = True
+    jobAsDict["isCostsAvailable"] = isCostsAvailable
+    # -- images
+    jobAsDict["snapshotFilename"] = CameraManager.buildSnapshotFilename(job.printStartDateTime)
+    # remove timedelta object, because could not transfered to client
+    if (deleteDateTimeFromDict):
+        del jobAsDict["printStartDateTime"]
+        del jobAsDict["printEndDateTime"]
+        del jobAsDict["created"]
 
-	# Whether the file can still be selected for printing is deliberately NOT answered here:
-	# it touches the disk, and this runs for every row of the table. The edit dialog asks for
-	# the one job it shows (see the printJobReprintable route).
+    # Whether the file can still be selected for printing is deliberately NOT answered here:
+    # it touches the disk, and this runs for every row of the table. The edit dialog asks for
+    # the one job it shows (see the printJobReprintable route).
 
-	return jobAsDict
+    return jobAsDict
 
 def transformAllPrintJobModels(allJobsModels, fileManager, deleteDateTimeFromDict = True):
 
-	result = []
-	for job in allJobsModels:
-		jobAsDict = transformPrintJobModel(job, fileManager, deleteDateTimeFromDict)
-		result.append(jobAsDict)
+    result = []
+    for job in allJobsModels:
+        jobAsDict = transformPrintJobModel(job, fileManager, deleteDateTimeFromDict)
+        result.append(jobAsDict)
 
-	return result
+    return result
 
 #  convert mm to m
 def convertMM2M(value):
-	if (value == None or not isinstance(value, float)):
-		return ""
-	floatValue = float(value)
-	return floatValue / 1000.0
+    if (value == None or not isinstance(value, float)):
+        return ""
+    floatValue = float(value)
+    return floatValue / 1000.0
 
 
 

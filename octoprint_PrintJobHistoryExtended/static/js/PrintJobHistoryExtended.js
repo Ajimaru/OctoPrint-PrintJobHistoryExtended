@@ -43,64 +43,64 @@ $(function() {
         // wrote into whichever row was built last.
         var self = this;
         // Init Item
-		this.databaseId = ko.observable();
-		this.userName = ko.observable();
-		this.fileName = ko.observable();
-		this.filePathName = ko.observable();
-		this.fileSize = ko.observable();
-		this.fileSizeFormatted = ko.observable();
+        this.databaseId = ko.observable();
+        this.userName = ko.observable();
+        this.fileName = ko.observable();
+        this.filePathName = ko.observable();
+        this.fileSize = ko.observable();
+        this.fileSizeFormatted = ko.observable();
 
         var printStartDateTimeViewModel = global.componentFactory.createDateTimePicker("printStartDateTimeExtended-picker");
-		this.printStartDateTimeFormatted = printStartDateTimeViewModel.currentDateTime;
-		this.printStartDateTime = ko.observable();
+        this.printStartDateTimeFormatted = printStartDateTimeViewModel.currentDateTime;
+        this.printStartDateTime = ko.observable();
 //		this.printStartDateTimeFormatted = ko.observable();
 
         var printEndDateTimeViewModel = global.componentFactory.createDateTimePicker("printEndDateTimeExtended-picker");
-		this.printEndDateTimeFormatted = printEndDateTimeViewModel.currentDateTime;
-		this.printEndDateTime = ko.observable();
+        this.printEndDateTimeFormatted = printEndDateTimeViewModel.currentDateTime;
+        this.printEndDateTime = ko.observable();
 //		this.printEndDateTimeFormatted = ko.observable();
 
-		this.printStatusResult = ko.observable();
-		this.duration = ko.observable();
-		this.durationFormatted = ko.observable();
-		this.noteText = ko.observable();
-		this.noteDeltaFormat = ko.observable();
-		this.noteHtml = ko.observable();
-		this.printedLayers = ko.observable();
-		this.printedHeight = ko.observable();
-		this.temperatureBed = ko.observable();
-		this.temperatureNozzle = ko.observable();
+        this.printStatusResult = ko.observable();
+        this.duration = ko.observable();
+        this.durationFormatted = ko.observable();
+        this.noteText = ko.observable();
+        this.noteDeltaFormat = ko.observable();
+        this.noteHtml = ko.observable();
+        this.printedLayers = ko.observable();
+        this.printedHeight = ko.observable();
+        this.temperatureBed = ko.observable();
+        this.temperatureNozzle = ko.observable();
 
 //        this.usedSpoolManagerPlugin = ko.observable();
 //        this.spoolItem = ko.observable();
-		this.diameter = ko.observable();
-		this.density = ko.observable();
-		this.material = ko.observable();
+        this.diameter = ko.observable();
+        this.density = ko.observable();
+        this.material = ko.observable();
         this.vendor = ko.observable();
-		this.spoolName = ko.observable();
-		this.weight = ko.observable();
-		this.usedLengthFormatted = ko.observable();
-		this.calculatedLengthFormatted = ko.observable();
-		this.usedWeight = ko.observable(""); // empty sting, because length-check is needed in PringHistory_tab.jinja2
+        this.spoolName = ko.observable();
+        this.weight = ko.observable();
+        this.usedLengthFormatted = ko.observable();
+        this.calculatedLengthFormatted = ko.observable();
+        this.usedWeight = ko.observable(""); // empty sting, because length-check is needed in PringHistory_tab.jinja2
         this.usedCost = ko.observable();
 
         // Tab costs
-		self.totalCosts = ko.observable();
-		self.filamentCost = ko.observable();
-		self.electricityCost = ko.observable();
-		self.printerCost = ko.observable();
-		self.otherCostLabel = ko.observable();
-		self.otherCost = ko.observable();
-		this.currencySymbol = ko.observable();
-		this.withDefaultSpoolValues = ko.observable();
+        self.totalCosts = ko.observable();
+        self.filamentCost = ko.observable();
+        self.electricityCost = ko.observable();
+        self.printerCost = ko.observable();
+        self.otherCostLabel = ko.observable();
+        self.otherCost = ko.observable();
+        this.currencySymbol = ko.observable();
+        this.withDefaultSpoolValues = ko.observable();
 
-		var recalculateTotalCosts = function(newValue){
-		    var filamentCost = toFloatOrZero(self.filamentCost());
-		    var electricityCost = toFloatOrZero(self.electricityCost());
-		    var printerCost = toFloatOrZero(self.printerCost());
-		    var otherCost = toFloatOrZero(self.otherCost());
-		    var newTotal = (filamentCost + electricityCost + printerCost + otherCost).toFixed(2);
-		    self.totalCosts(newTotal);
+        var recalculateTotalCosts = function(newValue){
+            var filamentCost = toFloatOrZero(self.filamentCost());
+            var electricityCost = toFloatOrZero(self.electricityCost());
+            var printerCost = toFloatOrZero(self.printerCost());
+            var otherCost = toFloatOrZero(self.otherCost());
+            var newTotal = (filamentCost + electricityCost + printerCost + otherCost).toFixed(2);
+            self.totalCosts(newTotal);
         }
 
         this.filamentCost.subscribe(recalculateTotalCosts);
@@ -108,14 +108,14 @@ $(function() {
         this.printerCost.subscribe(recalculateTotalCosts);
         this.otherCost.subscribe(recalculateTotalCosts);
 
-		this.snapshotFilename = ko.observable();
-		this.slicerSettingsAsText = ko.observable();
-		this.technicalLog = ko.observable();
+        this.snapshotFilename = ko.observable();
+        this.slicerSettingsAsText = ko.observable();
+        this.technicalLog = ko.observable();
 
-		this.isMultiToolPrint = ko.observable(false);
-		this.isCostsAvailable = ko.observable(false);
-		this.isRePrintable = ko.observable(false);
-		this.fullFileLocation = ko.observable();
+        this.isMultiToolPrint = ko.observable(false);
+        this.isCostsAvailable = ko.observable(false);
+        this.isRePrintable = ko.observable(false);
+        this.fullFileLocation = ko.observable();
 /*
         this.successful = ko.computed(function() {
             return this.success() == 1;
@@ -229,9 +229,9 @@ $(function() {
             this.withDefaultSpoolValues(updateData.withDefaultSpoolValues);
         }
 
-		this.snapshotFilename(updateData.snapshotFilename);
-		this.slicerSettingsAsText(updateData.slicerSettingsAsText)
-		this.technicalLog(updateData.technicalLog)
+        this.snapshotFilename(updateData.snapshotFilename);
+        this.slicerSettingsAsText(updateData.slicerSettingsAsText)
+        this.technicalLog(updateData.technicalLog)
         // Both are answered by the edit dialog on its own (the table does not carry them any
         // more), so only overwrite what was fetched if this update actually brings a value.
         if (updateData.isRePrintable !== undefined){

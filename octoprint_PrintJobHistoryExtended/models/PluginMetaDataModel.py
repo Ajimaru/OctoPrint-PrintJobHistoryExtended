@@ -7,8 +7,8 @@ from peewee import CharField, Model, DecimalField, FloatField, DateField, DateTi
 
 class PluginMetaDataModel(BaseModel):
 
-	KEY_PLUGIN_VERSION = "pluginVersion"
-	KEY_DATABASE_SCHEME_VERSION = "databaseSchemeVersion"
+    KEY_PLUGIN_VERSION = "pluginVersion"
+    KEY_DATABASE_SCHEME_VERSION = "databaseSchemeVersion"
 
-	key = CharField(null=False)
-	value = CharField(null=False)
+    key = CharField(null=False)
+    value = CharField(null=False)

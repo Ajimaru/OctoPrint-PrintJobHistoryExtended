@@ -13,18 +13,18 @@ LINE_RESULT_OTHERS = "LR:others"
 # Model of Slicer Settings
 class SlicerSettings(object):
 
-	def __init__(self):
-		self.settingsAsText = ""
-		self.settingsAsDict = dict()
+    def __init__(self):
+        self.settingsAsText = ""
+        self.settingsAsDict = dict()
 
-	def isKeyAlreadyExtracted(self, key):
-		return key in self.settingsAsDict
+    def isKeyAlreadyExtracted(self, key):
+        return key in self.settingsAsDict
 
-	def addKeyValueSetting(self, key, value):
-		self.settingsAsDict.update({key:value})
+    def addKeyValueSetting(self, key, value):
+        self.settingsAsDict.update({key:value})
 
-	def addKeyValueSettingsAsText(self, settingsText):
-		self.settingsAsText += settingsText
+    def addKeyValueSettingsAsText(self, settingsText):
+        self.settingsAsText += settingsText
 
 ###########################################################
 # Parse reads all 'key = values' out of the gcode file
@@ -33,178 +33,178 @@ class SlicerSettings(object):
 # - No overlappig between the top-block and the bottom-block
 class SlicerSettingsParser(object):
 
-	def __init__(self, parentLogger):
-		self._logger = logging.getLogger(parentLogger.name + "." + self.__class__.__name__)
-		# self._logger.setLevel(logging.DEBUG)
-		self._allSlicerPatterns = []
+    def __init__(self, parentLogger):
+        self._logger = logging.getLogger(parentLogger.name + "." + self.__class__.__name__)
+        # self._logger.setLevel(logging.DEBUG)
+        self._allSlicerPatterns = []
 
-	def extractSlicerSettings(self, gcodeFilePath, slicerSettingsExpressions):
+    def extractSlicerSettings(self, gcodeFilePath, slicerSettingsExpressions):
 
-		self._logger.info("Start parsing Slicer-Settings")
-		# parse slicer-expressions
-		# Read the file from top
-		# Read the file from bottom
-		# read key-value
+        self._logger.info("Start parsing Slicer-Settings")
+        # parse slicer-expressions
+        # Read the file from top
+        # Read the file from bottom
+        # read key-value
 
-		self._parseSlicerExpressions(slicerSettingsExpressions)
-		# - Make sure that the top-region is not overlappig with bottom region
-		# - Stop reading after you read a definied amount of gcode continusly (no interruption -> gcode-block)
-		slicerSettings = SlicerSettings()
+        self._parseSlicerExpressions(slicerSettingsExpressions)
+        # - Make sure that the top-region is not overlappig with bottom region
+        # - Stop reading after you read a definied amount of gcode continusly (no interruption -> gcode-block)
+        slicerSettings = SlicerSettings()
 
-		lastLineResult = None # type of line
-		gcodeCount = 0
-		readingOrder = 0 # 0=forward; 1=reverse 2++=finished
-		reverseReadinStarted = False
-		lastTopFilePosition = 0	# needed for overlapping detection of top-region and bottom-region
-		lineNumber = 0
-		with open(gcodeFilePath, 'rb') as fileHandle:
-			while True:
-				if (readingOrder == 0):
-					# Forward reading
-					line = fileHandle.readline()
-					lastTopFilePosition = fileHandle.tell()
-					lineNumber += 1
-					pass
-				else:
-					# Reverse reading
-					# Jump to the end
-					if (reverseReadinStarted == False):
-						fileHandle.seek(0, os.SEEK_END)
-						reverseReadinStarted = True
-						lineNumber = 0
-						gcodeCount = 0
-					line = self.nextReversedLine(fileHandle, lastTopFilePosition)
-					lineNumber += 1
+        lastLineResult = None # type of line
+        gcodeCount = 0
+        readingOrder = 0 # 0=forward; 1=reverse 2++=finished
+        reverseReadinStarted = False
+        lastTopFilePosition = 0	# needed for overlapping detection of top-region and bottom-region
+        lineNumber = 0
+        with open(gcodeFilePath, 'rb') as fileHandle:
+            while True:
+                if (readingOrder == 0):
+                    # Forward reading
+                    line = fileHandle.readline()
+                    lastTopFilePosition = fileHandle.tell()
+                    lineNumber += 1
+                    pass
+                else:
+                    # Reverse reading
+                    # Jump to the end
+                    if (reverseReadinStarted == False):
+                        fileHandle.seek(0, os.SEEK_END)
+                        reverseReadinStarted = True
+                        lineNumber = 0
+                        gcodeCount = 0
+                    line = self.nextReversedLine(fileHandle, lastTopFilePosition)
+                    lineNumber += 1
 
-				if (line == b''):
-					# EOF reached
-					readingOrder += 1
+                if (line == b''):
+                    # EOF reached
+                    readingOrder += 1
 
-					if (readingOrder == 1):
-						lineNumber = 0
-						continue
-					else:
-						# finaly top/Bottom reading is done
-						break
+                    if (readingOrder == 1):
+                        lineNumber = 0
+                        continue
+                    else:
+                        # finaly top/Bottom reading is done
+                        break
 
-				lineResult = self._processLine(line.decode("utf-8"), slicerSettings)
-				# print(lineResult)
-				if (lineResult == LINE_RESULT_GCODE):
-					gcodeCount += 1
-					if (lastLineResult == LINE_RESULT_GCODE):
-						if (gcodeCount >= MAX_GCODE_LINES_BEFORE_STOP_READING):
-							# forward reading finished, switch to reverse
-							if (reverseReadinStarted == True):
-								# finaly top/Bottom reading is done
-								break
-							readingOrder += 1
-							continue
-				else:
-					gcodeCount = 0
-				lastLineResult = lineResult
+                lineResult = self._processLine(line.decode("utf-8"), slicerSettings)
+                # print(lineResult)
+                if (lineResult == LINE_RESULT_GCODE):
+                    gcodeCount += 1
+                    if (lastLineResult == LINE_RESULT_GCODE):
+                        if (gcodeCount >= MAX_GCODE_LINES_BEFORE_STOP_READING):
+                            # forward reading finished, switch to reverse
+                            if (reverseReadinStarted == True):
+                                # finaly top/Bottom reading is done
+                                break
+                            readingOrder += 1
+                            continue
+                else:
+                    gcodeCount = 0
+                lastLineResult = lineResult
 
-				debugInformation = "ORDER: " + str(readingOrder) + " LineNumber: " + str(lineNumber) + " GCodeFound: " + str(gcodeCount)
-				# print(debugInformation)
-				# self._logger.debug(debugInformation)
+                debugInformation = "ORDER: " + str(readingOrder) + " LineNumber: " + str(lineNumber) + " GCodeFound: " + str(gcodeCount)
+                # print(debugInformation)
+                # self._logger.debug(debugInformation)
 
-				pass
-		self._logger.debug(" Slicer-Settings:")
-		self._logger.debug(slicerSettings.settingsAsDict)
-		self._logger.info("Finished parsing Slicer-Settings")
-		return slicerSettings
+                pass
+        self._logger.debug(" Slicer-Settings:")
+        self._logger.debug(slicerSettings.settingsAsDict)
+        self._logger.info("Finished parsing Slicer-Settings")
+        return slicerSettings
 
 
-	# Process a Single-Line
-	def _processLine(self, line, slicerSettings):
-		# print(line)
-		if (line == None or line == '' ):
-			# EMPTY
-			return LINE_RESULT_OTHERS
+    # Process a Single-Line
+    def _processLine(self, line, slicerSettings):
+        # print(line)
+        if (line == None or line == '' ):
+            # EMPTY
+            return LINE_RESULT_OTHERS
 
-		line = line.lstrip()
-		if (len(line) == 0):
-			# EMPTY
-			return LINE_RESULT_OTHERS
+        line = line.lstrip()
+        if (len(line) == 0):
+            # EMPTY
+            return LINE_RESULT_OTHERS
 
-		if (line[0] == ";"):
-			# special comments will be take (no = present)
-			if ("enerated" in line):
-				key = "generated by"
-				value = line[1:]
-				slicerSettings.addKeyValueSetting(key, value)
-				slicerSettings.addKeyValueSettingsAsText(line)
-				return LINE_RESULT_SETTINGS
-			# Cura put JSON fragments to SETTINGS2_ comments -> ignore it
-			if (";SETTING_" in line):
-				return LINE_RESULT_OTHERS
+        if (line[0] == ";"):
+            # special comments will be take (no = present)
+            if ("enerated" in line):
+                key = "generated by"
+                value = line[1:]
+                slicerSettings.addKeyValueSetting(key, value)
+                slicerSettings.addKeyValueSettingsAsText(line)
+                return LINE_RESULT_SETTINGS
+            # Cura put JSON fragments to SETTINGS2_ comments -> ignore it
+            if (";SETTING_" in line):
+                return LINE_RESULT_OTHERS
 
-			# KeyValue extraction
-			# ;   (.*),(.*)
-			# ;(.*)=(.*)
-			for slicerPattern in self._allSlicerPatterns:
-				matched = slicerPattern.match(line)
-				if (matched):
-				# if ('=' in line):
-				# 	keyValue = line.split('=', 1) # 1 == only the first =
-				# 	key = keyValue[0].strip()
-				# 	value = keyValue[1].strip()
-					key = str(matched.group(1)).strip()
-					value = str(matched.group(2)).strip()
-					if (slicerSettings.isKeyAlreadyExtracted(key) == False):
-						slicerSettings.addKeyValueSetting(key, value)
-						slicerSettings.addKeyValueSettingsAsText(line)
-					return LINE_RESULT_SETTINGS
+            # KeyValue extraction
+            # ;   (.*),(.*)
+            # ;(.*)=(.*)
+            for slicerPattern in self._allSlicerPatterns:
+                matched = slicerPattern.match(line)
+                if (matched):
+                # if ('=' in line):
+                # 	keyValue = line.split('=', 1) # 1 == only the first =
+                # 	key = keyValue[0].strip()
+                # 	value = keyValue[1].strip()
+                    key = str(matched.group(1)).strip()
+                    value = str(matched.group(2)).strip()
+                    if (slicerSettings.isKeyAlreadyExtracted(key) == False):
+                        slicerSettings.addKeyValueSetting(key, value)
+                        slicerSettings.addKeyValueSettingsAsText(line)
+                    return LINE_RESULT_SETTINGS
 
-			return LINE_RESULT_OTHERS
+            return LINE_RESULT_OTHERS
 
-		# Must be a gcode
-		return LINE_RESULT_GCODE
+        # Must be a gcode
+        return LINE_RESULT_GCODE
 
-	def nextReversedLine(self, fileHandle, lastTopFilePosition):
-		line = b''
+    def nextReversedLine(self, fileHandle, lastTopFilePosition):
+        line = b''
 
-		filePosition = fileHandle.tell()
-		if (filePosition <=0):
-			return line
-		if (filePosition <= lastTopFilePosition):
-			self._logger.debug("We reached the already parsed top-region during reverse-parsing")
-			# print("We reached the already parsed top-region during reverse-parsing")
-			return line
+        filePosition = fileHandle.tell()
+        if (filePosition <=0):
+            return line
+        if (filePosition <= lastTopFilePosition):
+            self._logger.debug("We reached the already parsed top-region during reverse-parsing")
+            # print("We reached the already parsed top-region during reverse-parsing")
+            return line
 
-		while filePosition >= 0:
-			fileHandle.seek(filePosition)
-			current_byte = fileHandle.read(1)
-			line += current_byte
+        while filePosition >= 0:
+            fileHandle.seek(filePosition)
+            current_byte = fileHandle.read(1)
+            line += current_byte
 
-			if (filePosition == 0):
-				line = line[::-1]
-				fileHandle.seek(0)
-				break
+            if (filePosition == 0):
+                line = line[::-1]
+                fileHandle.seek(0)
+                break
 
-			fileHandle.seek(filePosition - 1)
-			next_byte = fileHandle.read(1)
-			if next_byte == b"\n":
-				line = line[::-1]
-				# HACK
-				if len(line)==0:
-					line = b" "
-				fileHandle.seek(filePosition - 1)
-				break
-			filePosition -= 1
+            fileHandle.seek(filePosition - 1)
+            next_byte = fileHandle.read(1)
+            if next_byte == b"\n":
+                line = line[::-1]
+                # HACK
+                if len(line)==0:
+                    line = b" "
+                fileHandle.seek(filePosition - 1)
+                break
+            filePosition -= 1
 
-		return line
+        return line
 
-	def _parseSlicerExpressions(self, slicerSettingsExpressions):
-		self._allSlicerPatterns = []
-		# slicerSettingsExpressions = ;(.*)=(.*)\n;   (.*),(.*)
-		lines = slicerSettingsExpressions.split("\n")
-		try:
-			for line in lines:
-				if (len(line.strip()) == 0):
-					continue
-				slicerExpression = re.compile(line)
-				self._allSlicerPatterns.append(slicerExpression)
-		except (ValueError, RuntimeError) as error:
-			self._logger.exception(""+str(error))
-		pass
+    def _parseSlicerExpressions(self, slicerSettingsExpressions):
+        self._allSlicerPatterns = []
+        # slicerSettingsExpressions = ;(.*)=(.*)\n;   (.*),(.*)
+        lines = slicerSettingsExpressions.split("\n")
+        try:
+            for line in lines:
+                if (len(line.strip()) == 0):
+                    continue
+                slicerExpression = re.compile(line)
+                self._allSlicerPatterns.append(slicerExpression)
+        except (ValueError, RuntimeError) as error:
+            self._logger.exception(""+str(error))
+        pass
 
