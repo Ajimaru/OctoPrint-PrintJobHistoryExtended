@@ -3713,7 +3713,7 @@ class PrintJobHistoryExtendedPlugin(
                     "Migrated %s entries from '%s' to '%s' (originals kept)"
                     % (copiedFiles, legacyDataFolder, newDataFolder)
                 )
-        except Exception as e:
+        except Exception:
             self._logger.exception("Legacy data migration failed")
             return failure(
                 "Could not copy the data folder due to an internal error. See server logs for details."
@@ -3737,7 +3737,7 @@ class PrintJobHistoryExtendedPlugin(
                     "Migrated settings from 'plugins.%s' to 'plugins.%s'"
                     % (LEGACY_IDENTIFIER, self._identifier)
                 )
-        except Exception as e:
+        except Exception:
             self._logger.exception("Legacy settings migration failed")
             return failure(
                 "Data was copied, but the settings could not be migrated due to an internal error. See server logs for details."
@@ -3786,11 +3786,11 @@ class PrintJobHistoryExtendedPlugin(
         try:
             with open(undoFilePath) as undoFile:
                 record = json.load(undoFile)
-        except Exception as e:
+        except Exception:
             self._logger.exception("Could not read the migration undo record")
             return {
                 "success": False,
-                "errorMessage": "Could not read the undo record: " + str(e),
+                "errorMessage": "Could not read the undo record. See the server log for details.",
                 "restoredFiles": 0,
                 "restoredSettings": 0,
             }
@@ -3807,11 +3807,11 @@ class PrintJobHistoryExtendedPlugin(
                     os.remove(targetPath)
                 os.rename(backupPath, targetPath)
                 restoredFiles += 1
-        except Exception as e:
+        except Exception:
             self._logger.exception("Restoring the replaced files failed")
             return {
                 "success": False,
-                "errorMessage": "Could not restore the files: " + str(e),
+                "errorMessage": "Could not restore the files. See the server log for details.",
                 "restoredFiles": restoredFiles,
                 "restoredSettings": 0,
             }
@@ -3826,12 +3826,11 @@ class PrintJobHistoryExtendedPlugin(
                 restoredSettings += 1
             if previousSettings:
                 self._settings.save()
-        except Exception as e:
+        except Exception:
             self._logger.exception("Restoring the previous settings failed")
             return {
                 "success": False,
-                "errorMessage": "Files were restored, but the settings were not: "
-                + str(e),
+                "errorMessage": "Files were restored, but the settings were not. See the server log for details.",
                 "restoredFiles": restoredFiles,
                 "restoredSettings": restoredSettings,
             }
@@ -3917,11 +3916,11 @@ class PrintJobHistoryExtendedPlugin(
                 self._settings.set([key], value)
             self._settings.save()
             self._writeUndoRecord("settings", [], previousSettings)
-        except Exception as e:
+        except Exception:
             self._logger.exception("Applying legacy settings failed")
             return {
                 "success": False,
-                "errorMessage": "Could not apply the settings: " + str(e),
+                "errorMessage": "Could not apply the settings. See the server log for details.",
                 "appliedSettings": 0,
             }
 

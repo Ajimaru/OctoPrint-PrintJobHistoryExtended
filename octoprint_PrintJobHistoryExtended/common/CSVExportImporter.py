@@ -474,8 +474,7 @@ class CostsCSVFormattorParser:
             otherTokens = fieldValue.split(":")
             if len(otherTokens) != 2:
                 errorCollection.append(
-                    str(lineNumber)
-                    + ":Wrong format for 'Other Cost' need label:value<br/>"
+                    str(lineNumber) + ":Wrong format for 'Other Cost' need label:value"
                 )
                 pass
             label = otherTokens[0]
@@ -684,9 +683,9 @@ def parseCSV(
                             set(mandatoryFieldNames) - set(mandatoryFieldAvaiable)
                         )
                         errorCollection.append(
-                            "Mandatory column is missing! <br/><b>'"
-                            + "".join(mandatoryFieldMissing)
-                            + "'</b><br/>"
+                            "Mandatory column is missing! '"
+                            + "', '".join(mandatoryFieldMissing)
+                            + "'"
                         )
                         break
                 else:

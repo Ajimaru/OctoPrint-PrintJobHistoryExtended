@@ -230,7 +230,9 @@ class DatabaseManager:
             result["success"] = True
             self._schemeUpgradeNeeded = False
         except Exception as e:
-            result["errorMessage"] = "An internal error occurred while upgrading the database scheme."
+            result["errorMessage"] = (
+                "An internal error occurred while upgrading the database scheme."
+            )
             self._logger.error("Error during manual database upgrade")
             self._logger.exception(e)
         return result
@@ -1062,9 +1064,7 @@ class DatabaseManager:
             testDatabase.close()
         except Exception as e:
             self._logger.warning("Test database-connection failed: " + str(e))
-            errorMessage = (
-                "Failed to connect to the database. Please verify the settings and server availability."
-            )
+            errorMessage = "Failed to connect to the database. Please verify the settings and server availability."
         return errorMessage
 
     def _readSchemeVersionAndJobCount(self, databaseSettings):
@@ -1472,7 +1472,9 @@ class DatabaseManager:
             )
 
         except Exception as e:
-            result["errorMessage"] = "Could not copy print job data to the external database."
+            result["errorMessage"] = (
+                "Could not copy print job data to the external database."
+            )
             self._logger.error("Could not copy print job data to the external database")
             self._logger.exception(e)
         finally:
