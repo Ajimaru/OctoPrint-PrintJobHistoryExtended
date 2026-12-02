@@ -1,19 +1,19 @@
-# coding=utf-8
-from __future__ import absolute_import
+from peewee import (
+    CharField,
+    DateTimeField,
+    IntegerField,
+    TextField,
+)
 
 from octoprint_PrintJobHistoryExtended.common import StringUtils
 from octoprint_PrintJobHistoryExtended.models.BaseModel import BaseModel
+
 # DO NOT IMPORT  from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 
 
-from peewee import CharField, Model, DecimalField, FloatField, DateField, DateTimeField, TextField, ForeignKeyField, \
-    ManyToManyField, IntegerField
-
-
 class PrintJobModel(BaseModel):
-
     userName = CharField(null=True)
-    fileOrigin = CharField(null=True)	#new since db-scheme2
+    fileOrigin = CharField(null=True)  # new since db-scheme2
     fileName = CharField(null=True)
     # TextField, because deep OctoPrint folder paths exceed the VARCHAR(255) a bare
     # CharField maps to on MySQL. SQLite ignores the length, MySQL truncates or rejects.
@@ -31,8 +31,10 @@ class PrintJobModel(BaseModel):
     printedLayers = CharField(null=True)
     printedHeight = CharField(null=True)
     slicerSettingsAsText = TextField(null=True)
-    technicalLog = TextField(null=True)	#since v8
-    instanceName = CharField(null=True)	#since v9, identifies the OctoPrint instance in a shared database
+    technicalLog = TextField(null=True)  # since v8
+    instanceName = CharField(
+        null=True
+    )  # since v9, identifies the OctoPrint instance in a shared database
 
     allTemperatures = None
 
@@ -65,9 +67,9 @@ class PrintJobModel(BaseModel):
         return self.get_id() != None
 
     def getCosts(self):
-        if (self.costModel == None and self._isPersisted() == True):
+        if self.costModel == None and self._isPersisted() == True:
             # load costs from database
-            if (self.costs != None and len(self.costs) > 0):
+            if self.costs != None and len(self.costs) > 0:
                 self.costModel = self.costs[0]
         return self.costModel
 
@@ -77,23 +79,23 @@ class PrintJobModel(BaseModel):
 
     def addFilamentModel(self, filamentModel):
         #  check preconditions
-        if (filamentModel == None):
+        if filamentModel == None:
             return
-        if (StringUtils.isEmpty(filamentModel.toolId)):
+        if StringUtils.isEmpty(filamentModel.toolId):
             raise AttributeError("You can only add a FilamentModel with an toolId")
 
         filamentModel.printJob = self
-        if (self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0):
+        if self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0:
             self._loadFilamentModels()
 
         self.filamentModelsByToolId[filamentModel.toolId] = filamentModel
         pass
 
-    def getFilamentModels(self, withoutTotal = False):
-        if (self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0):
+    def getFilamentModels(self, withoutTotal=False):
+        if self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0:
             self._loadFilamentModels()
         allFilamentModels = self.filamentModelsByToolId.values()
-        if (withoutTotal):
+        if withoutTotal:
             newAllFilamentModels = []
             for filamentModel in allFilamentModels:
                 if filamentModel.toolId != "total":
@@ -102,32 +104,28 @@ class PrintJobModel(BaseModel):
             pass
         return allFilamentModels
 
-
     def getFilamentModelByToolId(self, toolId):
         # load and init dict
-        if (self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0):
+        if self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0:
             self._loadFilamentModels()
 
-        if (toolId in self.filamentModelsByToolId):
+        if toolId in self.filamentModelsByToolId:
             return self.filamentModelsByToolId[toolId]
         return None
-
 
     def _loadFilamentModels(self):
         # clear and build up
         self.filamentModelsByToolId = {}
-        if (self._isPersisted() == False):
+        if self._isPersisted() == False:
             return
         # load from database
         allFilaments = self._getFilamentModelsFromAsso()
-        if (allFilaments != None and len(allFilaments) > 0):
+        if allFilaments != None and len(allFilaments) > 0:
             for filament in allFilaments:
                 self.filamentModelsByToolId[filament.toolId] = filament
 
     def _getFilamentModelsFromAsso(self):
-        return self.filaments	# fieldname from 'backref' in FilamentModel-Class
-
-
+        return self.filaments  # fieldname from 'backref' in FilamentModel-Class
 
     # Because I don't know how to add relation-models to peewee I use a temp-array
     def addTemperatureModel(self, temperatureModel):
@@ -142,11 +140,11 @@ class PrintJobModel(BaseModel):
         # reading the temperatures twice returned each of them twice. Priming the cache
         # before the connection is handed back (see DatabaseManager) calls this a second
         # time, which would have doubled every temperature in the dialog.
-        if (self.allTemperatures != None):
+        if self.allTemperatures != None:
             return self.allTemperatures
 
         self.allTemperatures = []
-        if (self._isPersisted() == False):
+        if self._isPersisted() == False:
             return self.allTemperatures
         tempAssos = self._getTemperatureModelsFromAsso()
         for temps in tempAssos:
@@ -156,5 +154,5 @@ class PrintJobModel(BaseModel):
 
     def _getTemperatureModelsFromAsso(self):
         # all temperatures from asso
-        allTemps = self.temperatures # fieldname from 'backref' in TemperatureModel-Class
+        allTemps = self.temperatures  # fieldname from 'backref' in TemperatureModel-Class
         return allTemps

@@ -1,4 +1,3 @@
-# coding=utf-8
 """
 Tests for the plugin's access permissions.
 
@@ -8,8 +7,8 @@ was reachable by any logged-in account regardless of group. A VIEW permission pl
 explicit check on every route closes both halves, and these tests pin the parts of that which
 are easy to undo by accident.
 """
+
 import ast
-import io
 import os
 import re
 import sys
@@ -18,7 +17,6 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin
-
 
 API_MODULE = os.path.join(
     os.path.dirname(__file__), "..", "api", "PrintJobHistoryExtendedAPI.py"
@@ -85,11 +83,11 @@ VIEW_HELPER_PERMISSIONS = frozenset({VIEW, EDIT, DELETE})
 def collectRoutePermissions():
     """Route rule -> the permissions its view function checks.
 
-	Read off the syntax tree rather than by importing: the API class cannot be instantiated
-	without a running OctoPrint. The flip side is that this proves a check is *written* in
-	the view, not that it runs before the side effect - read the diff for that.
-	"""
-    with io.open(API_MODULE, encoding="utf-8") as apiFile:
+    Read off the syntax tree rather than by importing: the API class cannot be instantiated
+    without a running OctoPrint. The flip side is that this proves a check is *written* in
+    the view, not that it runs before the side effect - read the diff for that.
+    """
+    with open(API_MODULE, encoding="utf-8") as apiFile:
         source = apiFile.read()
     classNode = next(
         node
@@ -138,12 +136,11 @@ def createPlugin():
 
 
 def readTemplate(fileName):
-    with io.open(os.path.join(TEMPLATE_FOLDER, fileName), encoding="utf-8") as templateFile:
+    with open(os.path.join(TEMPLATE_FOLDER, fileName), encoding="utf-8") as templateFile:
         return templateFile.read()
 
 
 class TestPermissionDeclarations(unittest.TestCase):
-
     def setUp(self):
         self.permissions = createPlugin().additional_permissions_hook()
         self.byKey = {entry["key"]: entry for entry in self.permissions}
@@ -154,21 +151,19 @@ class TestPermissionDeclarations(unittest.TestCase):
     def test_view_is_granted_to_admins_and_users_by_default(self):
         from octoprint.access import ADMIN_GROUP, USER_GROUP
 
-        self.assertEqual(
-            [ADMIN_GROUP, USER_GROUP], self.byKey["VIEW"]["default_groups"]
-        )
+        self.assertEqual([ADMIN_GROUP, USER_GROUP], self.byKey["VIEW"]["default_groups"])
 
     def test_view_declares_exactly_one_role(self):
         """Do not add a second role to VIEW.
 
-		OctoPrint satisfies a permission only for an identity carrying *every* need it
-		declares, so two roles are ANDed, not ORed - verified against the running instance,
-		where a VIEW of [view_job, print_operator] was allowed for neither a view_job holder
-		nor a print_operator holder. The same reason rules out expressing "EDIT_JOB implies
-		VIEW" through roles or through a "permissions" key, which only widens EDIT_JOB's own
-		need set. Read access for a write-permission holder is handled in the API instead,
-		by _canViewHistory.
-		"""
+        OctoPrint satisfies a permission only for an identity carrying *every* need it
+        declares, so two roles are ANDed, not ORed - verified against the running instance,
+        where a VIEW of [view_job, print_operator] was allowed for neither a view_job holder
+        nor a print_operator holder. The same reason rules out expressing "EDIT_JOB implies
+        VIEW" through roles or through a "permissions" key, which only widens EDIT_JOB's own
+        need set. Read access for a write-permission holder is handled in the API instead,
+        by _canViewHistory.
+        """
         self.assertEqual(["view_job"], self.byKey["VIEW"]["roles"])
 
     def test_write_permissions_do_not_try_to_imply_view(self):
@@ -183,10 +178,10 @@ class TestPermissionDeclarations(unittest.TestCase):
     def test_view_is_not_dangerous(self):
         """Do not mark VIEW dangerous.
 
-		OctoPrint filters dangerous permissions out when they are added to the guests group,
-		so the flag would make read-only sharing ungrantable - the very thing the permission
-		was added for (OllisGit #220).
-		"""
+        OctoPrint filters dangerous permissions out when they are added to the guests group,
+        so the flag would make read-only sharing ungrantable - the very thing the permission
+        was added for (OllisGit #220).
+        """
         self.assertFalse(self.byKey["VIEW"].get("dangerous", False))
 
     def test_every_permission_has_a_name_and_description(self):
@@ -196,7 +191,6 @@ class TestPermissionDeclarations(unittest.TestCase):
 
 
 class TestRouteGuards(unittest.TestCase):
-
     def setUp(self):
         self.routePermissions = collectRoutePermissions()
 
@@ -227,22 +221,25 @@ class TestRouteGuards(unittest.TestCase):
     def test_read_routes_accept_view_or_a_write_permission(self):
         """A holder of EDIT_JOB or DELETE_JOB must keep read access.
 
-		There is no implication between OctoPrint permissions, so an admin who grants only a
-		write permission - or takes VIEW off a group that has EDIT_JOB - would otherwise lock
-		that user out of the very table they are allowed to edit.
-		"""
+        There is no implication between OctoPrint permissions, so an admin who grants only a
+        write permission - or takes VIEW off a group that has EDIT_JOB - would otherwise lock
+        that user out of the very table they are allowed to edit.
+        """
         helperBody = self._readHelperBody()
         for permission in (VIEW, EDIT, DELETE):
-            self.assertIn(permission, helperBody, "%s must satisfy a read route" % permission)
+            self.assertIn(
+                permission, helperBody, "%s must satisfy a read route" % permission
+            )
         self.assertIn("or", helperBody, "the read permissions have to be ored, not anded")
 
     def _readHelperBody(self):
-        with io.open(API_MODULE, encoding="utf-8") as apiFile:
+        with open(API_MODULE, encoding="utf-8") as apiFile:
             tree = ast.parse(apiFile.read())
         classNode = next(
             node
             for node in tree.body
-            if isinstance(node, ast.ClassDef) and node.name == "PrintJobHistoryExtendedAPI"
+            if isinstance(node, ast.ClassDef)
+            and node.name == "PrintJobHistoryExtendedAPI"
         )
         helper = next(
             node
@@ -264,17 +261,16 @@ class TestRouteGuards(unittest.TestCase):
 
 
 class TestFrontendGating(unittest.TestCase):
-
     def test_tab_config_carries_no_data_bind(self):
         """The tab config must not gate the tab.
 
-		OctoPrint merges a tab config's data_bind into the same data-bind attribute as
-		allowBindings on the tab's outer div, and that pair governs whether knockout descends
-		into the subtree. A "visible" binding there left the dialogs - which sit in that
-		subtree - entirely unbound: every permission binding and every click handler inside
-		them stopped working, with no error, so a read-only user saw a Save button and could
-		not close the dialog. The gating lives in the tab template instead.
-		"""
+        OctoPrint merges a tab config's data_bind into the same data-bind attribute as
+        allowBindings on the tab's outer div, and that pair governs whether knockout descends
+        into the subtree. A "visible" binding there left the dialogs - which sit in that
+        subtree - entirely unbound: every permission binding and every click handler inside
+        them stopped working, with no error, so a read-only user saw a Save button and could
+        not close the dialog. The gating lives in the tab template instead.
+        """
         tabConfigs = [
             config
             for config in createPlugin().get_template_configs()
@@ -298,12 +294,12 @@ class TestFrontendGating(unittest.TestCase):
     def test_templates_never_reach_into_webcam_settings_directly(self):
         """Go through the dialog's accessors, not through webCamSettings itself.
 
-		OctoPrint withholds the webcam settings from a user without SETTINGS, so the object
-		is null for them and a binding like webCamSettings.streamUrl throws while knockout
-		is walking the dialog. Knockout then silently abandons the rest of that subtree: the
-		modal footer stopped being bound altogether, so a read-only user saw a Save button
-		that should have been hidden and a Close button that did nothing.
-		"""
+        OctoPrint withholds the webcam settings from a user without SETTINGS, so the object
+        is null for them and a binding like webCamSettings.streamUrl throws while knockout
+        is walking the dialog. Knockout then silently abandons the rest of that subtree: the
+        modal footer stopped being bound altogether, so a read-only user saw a Save button
+        that should have been hidden and a Close button that did nothing.
+        """
         template = readTemplate("PrintJobHistoryExtended_tab_dialogs.jinja2")
         self.assertNotIn(
             "webCamSettings.",

@@ -1,26 +1,24 @@
-# coding=utf-8
-from __future__ import absolute_import
-import urllib.parse
-
+import datetime
 import io
+import logging
+import os
+import os.path
 import shutil
 import threading
-import datetime
-from PIL import Image
-from PIL import ImageFile
-from octoprint.webcams import get_snapshot_webcam
-
-import logging
-import os.path
-import os
+import urllib.parse
 import zipfile
+
+from octoprint.webcams import get_snapshot_webcam
+from PIL import Image, ImageFile
 
 SNAPSHOT_BACKUP_FILENAME = "snapshots-backup-{timestamp}.zip"
 
-class CameraManager(object):
 
+class CameraManager:
     def __init__(self, parentLogger):
-        self._logger = logging.getLogger(parentLogger.name + "." + self.__class__.__name__)
+        self._logger = logging.getLogger(
+            parentLogger.name + "." + self.__class__.__name__
+        )
 
         self._snapshotStoragePath = None
 
@@ -29,14 +27,13 @@ class CameraManager(object):
         dateTimeThumb = startDateTime.strftime("%Y%m%d-%H%M%S") + ".jpg"
         return dateTimeThumb
 
-
     def initCamera(self, pluginDataBaseFolder, pluginBaseFolder):
         self._logger.info("Init CameraManager")
 
         snapshotStoragePath = pluginDataBaseFolder + "/snapshots"
         if not os.path.exists(snapshotStoragePath):
             os.makedirs(snapshotStoragePath)
-        self._logger.info("Snapshot-Folder:"+snapshotStoragePath)
+        self._logger.info("Snapshot-Folder:" + snapshotStoragePath)
 
         self._snapshotStoragePath = snapshotStoragePath
         self._pluginDataBaseFolder = pluginDataBaseFolder
@@ -44,17 +41,15 @@ class CameraManager(object):
 
         self._logger.info("Done CameraMenager")
 
-
     def getSnapshotFileLocation(self):
         return self._snapshotStoragePath
-
 
     def isSnapshotPresent(self, snapshotFilename):
         imageLocation = self.buildSnapshotFilenameLocation(snapshotFilename, False)
         result = os.path.exists(imageLocation)
         return result
 
-    def buildSnapshotFilenameLocation(self, snapshotFilename, returnDefaultImage = True):
+    def buildSnapshotFilenameLocation(self, snapshotFilename, returnDefaultImage=True):
         if str(snapshotFilename).endswith(".png"):
             imageLocation = self._snapshotStoragePath + "/" + snapshotFilename
         else:
@@ -64,7 +59,7 @@ class CameraManager(object):
             return imageLocation
         else:
             # try jpg for old files
-            imageLocation = imageLocation.replace('.png','')
+            imageLocation = imageLocation.replace(".png", "")
 
             if not str(imageLocation).endswith(".jpg"):
                 imageLocation = imageLocation + ".jpg"
@@ -72,14 +67,13 @@ class CameraManager(object):
             if os.path.isfile(imageLocation):
                 return imageLocation
 
-
-
         if returnDefaultImage:
             # defaultImageSnapshotName = self._pluginBaseFolder + "/static/images/no-photo-icon.jpg"
-            defaultImageSnapshotName = self._pluginBaseFolder + "/static/images/no-image-icon-big.png"
+            defaultImageSnapshotName = (
+                self._pluginBaseFolder + "/static/images/no-image-icon-big.png"
+            )
             return defaultImageSnapshotName
         return imageLocation
-
 
     def renameSnapshotFilename(self, oldStartDateTime, newStartDateTime):
         oldFilename = CameraManager.buildSnapshotFilename(oldStartDateTime)
@@ -93,12 +87,11 @@ class CameraManager(object):
             shutil.move(oldFilenameLocation, newFilenameLocation)
 
     def deleteSnapshot(self, snapshotFilename):
-        imageLocation= self.buildSnapshotFilenameLocation(snapshotFilename, False)
+        imageLocation = self.buildSnapshotFilenameLocation(snapshotFilename, False)
 
         if os.path.isfile(imageLocation):
             os.remove(imageLocation)
         self._logger.info("Snapshot '" + imageLocation + "' deleted")
-
 
     def backupAllSnapshots(self, targetBackupFolder):
 
@@ -117,12 +110,11 @@ class CameraManager(object):
         shutil.rmtree(self._snapshotStoragePath)
         os.makedirs(self._snapshotStoragePath)
 
-
     def _createZipFile(self, zipname, path):
         # function to create a zip file
         # Parameters: zipname - name of the zip file; path - name of folder/file to be put in zip file
 
-        zipf = zipfile.ZipFile(zipname, 'w', zipfile.ZIP_DEFLATED)
+        zipf = zipfile.ZipFile(zipname, "w", zipfile.ZIP_DEFLATED)
         zipf.setpassword(b"password")  # if you want to set password to zipfile
 
         # checks if the path is file or directory
@@ -133,7 +125,6 @@ class CameraManager(object):
         elif os.path.isfile(path):
             zipf.write(os.path.join(path), path)
         zipf.close()
-
 
     #######################################################################################   WEBCAM
 
@@ -151,11 +142,16 @@ class CameraManager(object):
         except Exception as error:
             self._logger.exception("Could not look up the snapshot webcam: " + str(error))
             return None
-        if (webcam is None or webcam.config is None or webcam.config.canSnapshot != True):
+        if webcam is None or webcam.config is None or webcam.config.canSnapshot != True:
             return None
         return webcam
 
-    def takeSnapshot(self, snapshotFilename, sendErrorMessageToClientFunction=None, callbackFunction=None):
+    def takeSnapshot(
+        self,
+        snapshotFilename,
+        sendErrorMessageToClientFunction=None,
+        callbackFunction=None,
+    ):
         """
         Stores a snapshot of the snapshot webcam as the image of a print job. Returns whether
         an image was stored, and hands the same answer to callbackFunction.
@@ -164,13 +160,26 @@ class CameraManager(object):
         success = False
 
         webcam = self.getSnapshotWebcam()
-        if (webcam is None):
-            self._logger.info("No webcam that can take snapshots is configured, no snapshot taken")
-            if (sendErrorMessageToClientFunction != None):
-                sendErrorMessageToClientFunction("Take Snapshot", "No webcam that can take snapshots is configured in OctoPrint.")
+        if webcam is None:
+            self._logger.info(
+                "No webcam that can take snapshots is configured, no snapshot taken"
+            )
+            if sendErrorMessageToClientFunction != None:
+                sendErrorMessageToClientFunction(
+                    "Take Snapshot",
+                    "No webcam that can take snapshots is configured in OctoPrint.",
+                )
         else:
             webcamConfig = webcam.config
-            self._logger.info("Try taking snapshot '" + snapshotLocation + "' from webcam '" + str(webcamConfig.name) + "' provided by '" + str(webcam.providerIdentifier) + "'")
+            self._logger.info(
+                "Try taking snapshot '"
+                + snapshotLocation
+                + "' from webcam '"
+                + str(webcamConfig.name)
+                + "' provided by '"
+                + str(webcam.providerIdentifier)
+                + "'"
+            )
             try:
                 # authentication, timeout and certificate checks are up to the provider
                 snapshot = webcam.providerPlugin.take_webcam_snapshot(webcamConfig.name)
@@ -180,16 +189,40 @@ class CameraManager(object):
                 self._logger.info("Snapshot stored to '" + snapshotLocation + "'")
                 success = True
             except Exception as error:
-                self._logger.exception("Could not take a snapshot from webcam '" + str(webcamConfig.name) + "': " + str(error))
-                if (sendErrorMessageToClientFunction != None):
-                    sendErrorMessageToClientFunction("Take Snapshot", "Unable to get a snapshot from webcam '" + str(webcamConfig.displayName) + "': " + str(error))
+                self._logger.exception(
+                    "Could not take a snapshot from webcam '"
+                    + str(webcamConfig.name)
+                    + "': "
+                    + str(error)
+                )
+                if sendErrorMessageToClientFunction != None:
+                    sendErrorMessageToClientFunction(
+                        "Take Snapshot",
+                        "Unable to get a snapshot from webcam '"
+                        + str(webcamConfig.displayName)
+                        + "': "
+                        + str(error),
+                    )
 
-        if (callbackFunction != None):
+        if callbackFunction != None:
             callbackFunction(success)
         return success
 
-    def takeSnapshotAsync(self, snapshotFilename, sendErrorMessageToClientFunction=None, callbackFunction=None):
-        thread = threading.Thread(name='TakeSnapshot', target=self.takeSnapshot, args=(snapshotFilename, sendErrorMessageToClientFunction, callbackFunction,))
+    def takeSnapshotAsync(
+        self,
+        snapshotFilename,
+        sendErrorMessageToClientFunction=None,
+        callbackFunction=None,
+    ):
+        thread = threading.Thread(
+            name="TakeSnapshot",
+            target=self.takeSnapshot,
+            args=(
+                snapshotFilename,
+                sendErrorMessageToClientFunction,
+                callbackFunction,
+            ),
+        )
         thread.daemon = True
         thread.start()
 
@@ -198,7 +231,7 @@ class CameraManager(object):
     # the timelapse's order: flip horizontally, flip vertically, rotate 90 degrees
     # counter-clockwise.
     def _applyWebcamOrientation(self, imageData, webcamConfig):
-        if (len(imageData) == 0):
+        if len(imageData) == 0:
             raise ValueError("The webcam delivered an empty image")
 
         # without this, the truncated frames some webcams deliver fail to load
@@ -209,14 +242,14 @@ class CameraManager(object):
         flipH = webcamConfig.flipH == True
         flipV = webcamConfig.flipV == True
         rotate90 = webcamConfig.rotate90 == True
-        if (flipH == False and flipV == False and rotate90 == False):
+        if flipH == False and flipV == False and rotate90 == False:
             return imageData
 
-        if (flipH):
+        if flipH:
             image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        if (flipV):
+        if flipV:
             image = image.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        if (rotate90):
+        if rotate90:
             image = image.transpose(Image.Transpose.ROTATE_90)
         # stays a JPEG: as PNG a camera picture grows about tenfold
         output = io.BytesIO()
@@ -240,7 +273,7 @@ class CameraManager(object):
         thumbnailLocation = thumbnailLocation.split("?", 1)[0]
 
         splitPath = thumbnailLocation.split("/", 3)
-        if (len(splitPath) != 4):
+        if len(splitPath) != 4:
             self._logger.error("Can not split thumbnail path '" + thumbnailLocation + "'")
             return False
 
@@ -248,16 +281,24 @@ class CameraManager(object):
         # account for encoded filenames from the metadata
         thumbnailName = urllib.parse.unquote(splitPath[3])
 
-        thumbnailLocation = self._pluginDataBaseFolder + "/../" + pluginFolder + "/" + thumbnailName
-        if (os.path.isfile(thumbnailLocation) == False):
+        thumbnailLocation = (
+            self._pluginDataBaseFolder + "/../" + pluginFolder + "/" + thumbnailName
+        )
+        if os.path.isfile(thumbnailLocation) == False:
             self._logger.error("Thumbnail doesn't exists in: '" + thumbnailLocation + "'")
             return False
 
         snapshotLocation = self._buildImageLocation(snapshotFilename)
-        self._logger.info("Try converting thumbnail '" + thumbnailLocation + "' to '" + snapshotLocation + "'")
+        self._logger.info(
+            "Try converting thumbnail '"
+            + thumbnailLocation
+            + "' to '"
+            + snapshotLocation
+            + "'"
+        )
         with Image.open(thumbnailLocation) as image:
             self._writeImageFile(snapshotLocation, self._toThumbnailPng(image))
-        self._logger.info("Converting successfull!")
+        self._logger.info("Converting successful!")
         return True
 
     # Slicer previews are transparent around the model. A barely visible white background

@@ -1,8 +1,8 @@
 from logging import StreamHandler
 
+
 # Needed for SQL Logging
 class WrappedLoggingHandler(StreamHandler):
-
     def __init__(self, wrappedLogger):
         StreamHandler.__init__(self)
         self.wrappedLogger = wrappedLogger
@@ -10,4 +10,5 @@ class WrappedLoggingHandler(StreamHandler):
     def emit(self, record):
         msg = self.format(record)
         self.wrappedLogger.debug(msg)  # this is it!!!!
+
     # self.wrappedLogger.handle(record)

@@ -1,10 +1,10 @@
-# coding=utf-8
 """
 Tests for taking the filament usage and the tool mapping over from SpoolManagerExtended.
 
 The plugin class cannot be instantiated without a running OctoPrint, so the methods are
 exercised on an instance created without __init__ that provides only what they touch.
 """
+
 import datetime
 import logging
 import os
@@ -18,11 +18,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from peewee import SqliteDatabase
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin
-from octoprint_PrintJobHistoryExtended.DatabaseManager import MODELS
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
+from octoprint_PrintJobHistoryExtended.DatabaseManager import MODELS
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
-
 
 PRINT_START = datetime.datetime(2026, 9, 24, 19, 5, 0)
 
@@ -54,7 +53,9 @@ def createPlugin(spoolManager=None):
     plugin._logger = logging.getLogger("test")
     plugin._settings = FakeSettings({SettingsKeys.SETTINGS_KEY_DEFAULT_TOOL_ID: "tool0"})
     plugin._spoolManagerPluginImplementation = spoolManager
-    plugin._spoolManagerPluginImplementationState = "enabled" if spoolManager != None else None
+    plugin._spoolManagerPluginImplementationState = (
+        "enabled" if spoolManager != None else None
+    )
     plugin._databaseManager = FakeDatabaseManager()
     plugin._backfillLock = threading.Lock()
     plugin._backfillTargetDatabaseId = None
@@ -66,15 +67,16 @@ def createPlugin(spoolManager=None):
 
 
 class DatabaseTestCase(unittest.TestCase):
-
     def setUp(self):
         self.database = SqliteDatabase(":memory:")
         self.database.bind(MODELS)
         self.database.connect()
         self.database.create_tables(MODELS)
 
-        patcher = mock.patch("octoprint_PrintJobHistoryExtended.TransformPrintJob2JSON.transformPrintJobModel",
-                             return_value={})
+        patcher = mock.patch(
+            "octoprint_PrintJobHistoryExtended.TransformPrintJob2JSON.transformPrintJobModel",
+            return_value={},
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -109,23 +111,37 @@ def usageReport(tools, job=None, printStatus="success"):
         "printStatus": printStatus,
         "source": "moonraker",
         "tools": tools,
-        "job": job if job != None else {
-            "origin": "printer", "path": "cover.gcode", "name": "cover.gcode",
-            "printStartDateTime": (PRINT_START + datetime.timedelta(seconds=1)).isoformat()},
+        "job": job
+        if job != None
+        else {
+            "origin": "printer",
+            "path": "cover.gcode",
+            "name": "cover.gcode",
+            "printStartDateTime": (
+                PRINT_START + datetime.timedelta(seconds=1)
+            ).isoformat(),
+        },
     }
 
 
-TOOL3_USAGE = {"toolIndex": 3, "usedLength": 5737.0, "usedWeight": 14.5, "usedCost": 0.21, "source": "moonraker"}
+TOOL3_USAGE = {
+    "toolIndex": 3,
+    "usedLength": 5737.0,
+    "usedWeight": 14.5,
+    "usedCost": 0.21,
+    "source": "moonraker",
+}
 
 
 class PrintJobUsageReportTestCase(DatabaseTestCase):
-
     def test_reportFillsTheWaitingJob(self):
         plugin = createPlugin()
         printJob = self.createStoredPrintJob()
         self.waitFor(plugin, printJob)
 
-        plugin._onPrintJobUsageBookedByPeer(usageReport([None, None, None, TOOL3_USAGE], printStatus="canceled"))
+        plugin._onPrintJobUsageBookedByPeer(
+            usageReport([None, None, None, TOOL3_USAGE], printStatus="canceled")
+        )
 
         stored = PrintJobModel.get_by_id(printJob.get_id())
         self.assertEqual(stored.getFilamentModelByToolId("tool3").usedLength, 5737.0)
@@ -138,8 +154,15 @@ class PrintJobUsageReportTestCase(DatabaseTestCase):
         printJob = self.createStoredPrintJob()
         self.waitFor(plugin, printJob)
 
-        job = {"origin": "printer", "path": "other.gcode", "name": "other.gcode", "printStartDateTime": None}
-        plugin._onPrintJobUsageBookedByPeer(usageReport([None, None, None, TOOL3_USAGE], job=job))
+        job = {
+            "origin": "printer",
+            "path": "other.gcode",
+            "name": "other.gcode",
+            "printStartDateTime": None,
+        }
+        plugin._onPrintJobUsageBookedByPeer(
+            usageReport([None, None, None, TOOL3_USAGE], job=job)
+        )
 
         self.assertEqual(plugin._databaseManager.updatedPrintJobs, [])
 
@@ -148,9 +171,15 @@ class PrintJobUsageReportTestCase(DatabaseTestCase):
         printJob = self.createStoredPrintJob()
         self.waitFor(plugin, printJob)
 
-        job = {"origin": "printer", "path": "cover.gcode", "name": "cover.gcode",
-               "printStartDateTime": (PRINT_START - datetime.timedelta(hours=5)).isoformat()}
-        plugin._onPrintJobUsageBookedByPeer(usageReport([None, None, None, TOOL3_USAGE], job=job))
+        job = {
+            "origin": "printer",
+            "path": "cover.gcode",
+            "name": "cover.gcode",
+            "printStartDateTime": (PRINT_START - datetime.timedelta(hours=5)).isoformat(),
+        }
+        plugin._onPrintJobUsageBookedByPeer(
+            usageReport([None, None, None, TOOL3_USAGE], job=job)
+        )
 
         self.assertEqual(plugin._databaseManager.updatedPrintJobs, [])
 
@@ -159,7 +188,9 @@ class PrintJobUsageReportTestCase(DatabaseTestCase):
         printJob = self.createStoredPrintJob()
         self.waitFor(plugin, printJob)
 
-        plugin._onPrintJobUsageBookedByPeer(usageReport([None, None, None, None], printStatus="canceled"))
+        plugin._onPrintJobUsageBookedByPeer(
+            usageReport([None, None, None, None], printStatus="canceled")
+        )
 
         self.assertEqual(plugin._databaseManager.updatedPrintJobs, [])
 
@@ -176,10 +207,18 @@ class PrintJobUsageReportTestCase(DatabaseTestCase):
         printJob = self.createStoredPrintJob()
         self.waitFor(plugin, printJob)
 
-        perToolEvent = {"toolId": 3, "usedLength": 5737.0, "usedWeight": 14.5, "usedCost": 0.21,
-                        "source": "moonraker", "printStatus": "canceled"}
+        perToolEvent = {
+            "toolId": 3,
+            "usedLength": 5737.0,
+            "usedWeight": 14.5,
+            "usedCost": 0.21,
+            "source": "moonraker",
+            "printStatus": "canceled",
+        }
         plugin._onSpoolUsageBookedByPeer(perToolEvent)
-        plugin._onPrintJobUsageBookedByPeer(usageReport([None, None, None, TOOL3_USAGE], printStatus="canceled"))
+        plugin._onPrintJobUsageBookedByPeer(
+            usageReport([None, None, None, TOOL3_USAGE], printStatus="canceled")
+        )
 
         stored = PrintJobModel.get_by_id(printJob.get_id())
         self.assertEqual(stored.getFilamentModelByToolId("tool3").usedLength, 5737.0)
@@ -195,32 +234,76 @@ class PrintJobUsageReportTestCase(DatabaseTestCase):
         printJob.save()
         self.waitFor(plugin, printJob)
 
-        toolUsage = {"toolIndex": 0, "databaseId": 31, "spoolName": "Orange", "vendor": "Kingroon",
-                     "material": "PLA", "diameter": 1.75, "density": 1.23, "usedLength": 653.24,
-                     "usedWeight": 1.93, "usedCost": 0.0155, "source": "odometer"}
-        job = {"origin": "local", "path": "Rocket.gcode", "name": "Rocket.gcode",
-               "printStartDateTime": PRINT_START.isoformat()}
-        plugin._onPrintJobUsageBookedByPeer(usageReport([toolUsage], job=job, printStatus="failed"))
+        toolUsage = {
+            "toolIndex": 0,
+            "databaseId": 31,
+            "spoolName": "Orange",
+            "vendor": "Kingroon",
+            "material": "PLA",
+            "diameter": 1.75,
+            "density": 1.23,
+            "usedLength": 653.24,
+            "usedWeight": 1.93,
+            "usedCost": 0.0155,
+            "source": "odometer",
+        }
+        job = {
+            "origin": "local",
+            "path": "Rocket.gcode",
+            "name": "Rocket.gcode",
+            "printStartDateTime": PRINT_START.isoformat(),
+        }
+        plugin._onPrintJobUsageBookedByPeer(
+            usageReport([toolUsage], job=job, printStatus="failed")
+        )
 
         stored = PrintJobModel.get_by_id(printJob.get_id())
         tool0 = stored.getFilamentModelByToolId("tool0")
-        self.assertEqual((tool0.usedLength, tool0.spoolName, tool0.vendor, tool0.density), (653.24, "Orange", "Kingroon", 1.23))
+        self.assertEqual(
+            (tool0.usedLength, tool0.spoolName, tool0.vendor, tool0.density),
+            (653.24, "Orange", "Kingroon", 1.23),
+        )
         total = stored.getFilamentModelByToolId("total")
-        self.assertEqual((total.usedLength, total.usedWeight, total.spoolName, total.material), (653.24, 1.93, "Orange", "PLA"))
+        self.assertEqual(
+            (total.usedLength, total.usedWeight, total.spoolName, total.material),
+            (653.24, 1.93, "Orange", "PLA"),
+        )
 
     def test_spoolChangedDuringTheJobNamesAllSpools(self):
         plugin = createPlugin()
         printJob = self.createStoredPrintJob()
         self.waitFor(plugin, printJob)
 
-        toolUsage = dict(TOOL3_USAGE, spoolName="Black", vendor="Sunlu", material="PETG", spools=[
-            {"databaseId": 31, "spoolName": "Orange", "vendor": "Kingroon", "material": "PLA", "usedLength": 2000.0},
-            {"databaseId": 32, "spoolName": "Black", "vendor": "Sunlu", "material": "PETG", "usedLength": 3737.0}])
+        toolUsage = dict(
+            TOOL3_USAGE,
+            spoolName="Black",
+            vendor="Sunlu",
+            material="PETG",
+            spools=[
+                {
+                    "databaseId": 31,
+                    "spoolName": "Orange",
+                    "vendor": "Kingroon",
+                    "material": "PLA",
+                    "usedLength": 2000.0,
+                },
+                {
+                    "databaseId": 32,
+                    "spoolName": "Black",
+                    "vendor": "Sunlu",
+                    "material": "PETG",
+                    "usedLength": 3737.0,
+                },
+            ],
+        )
         plugin._onPrintJobUsageBookedByPeer(usageReport([None, None, None, toolUsage]))
 
         stored = PrintJobModel.get_by_id(printJob.get_id())
         tool3 = stored.getFilamentModelByToolId("tool3")
-        self.assertEqual((tool3.usedLength, tool3.spoolName, tool3.vendor), (5737.0, "Orange, Black", "Kingroon, Sunlu"))
+        self.assertEqual(
+            (tool3.usedLength, tool3.spoolName, tool3.vendor),
+            (5737.0, "Orange, Black", "Kingroon, Sunlu"),
+        )
         self.assertEqual(stored.getFilamentModelByToolId("total").material, "PLA, PETG")
 
     def test_singleSpoolKeepsTheCapturedSpool(self):
@@ -231,8 +314,11 @@ class PrintJobUsageReportTestCase(DatabaseTestCase):
         tool3.save()
         self.waitFor(plugin, printJob)
 
-        toolUsage = dict(TOOL3_USAGE, spoolName="Reported", spools=[
-            {"databaseId": 31, "spoolName": "Reported", "usedLength": 5737.0}])
+        toolUsage = dict(
+            TOOL3_USAGE,
+            spoolName="Reported",
+            spools=[{"databaseId": 31, "spoolName": "Reported", "usedLength": 5737.0}],
+        )
         plugin._onPrintJobUsageBookedByPeer(usageReport([None, None, None, toolUsage]))
 
         stored = PrintJobModel.get_by_id(printJob.get_id())
@@ -241,13 +327,21 @@ class PrintJobUsageReportTestCase(DatabaseTestCase):
     def test_perToolEventIsIgnoredWhenThePeerReportsWholeJobs(self):
         # After a pause the per-tool event only carries the part since the pause; the
         # report that follows carries the whole job and must not be replaced by it
-        spoolManager = mock.Mock(spec=["api_getJobFilamentUsage", "api_getLastPrintJobUsage"])
+        spoolManager = mock.Mock(
+            spec=["api_getJobFilamentUsage", "api_getLastPrintJobUsage"]
+        )
         plugin = createPlugin(spoolManager)
         printJob = self.createStoredPrintJob()
         self.waitFor(plugin, printJob)
 
-        perToolEvent = {"toolId": 3, "usedLength": 1200.0, "usedWeight": 3.0, "usedCost": 0.05,
-                        "source": "odometer", "printStatus": "success"}
+        perToolEvent = {
+            "toolId": 3,
+            "usedLength": 1200.0,
+            "usedWeight": 3.0,
+            "usedCost": 0.05,
+            "source": "odometer",
+            "printStatus": "success",
+        }
         plugin._onPrintJobUsageBookedByPeer(usageReport([None, None, None, TOOL3_USAGE]))
         plugin._onSpoolUsageBookedByPeer(perToolEvent)
 
@@ -261,49 +355,67 @@ class PrintJobUsageReportTestCase(DatabaseTestCase):
         printJob = self.createStoredPrintJob()
         self.waitFor(plugin, printJob)
 
-        plugin._onSpoolUsageBookedByPeer({"toolId": 3, "usedLength": 5737.0, "usedWeight": 14.5,
-                                          "usedCost": 0.21, "source": "odometer", "printStatus": "success"})
+        plugin._onSpoolUsageBookedByPeer(
+            {
+                "toolId": 3,
+                "usedLength": 5737.0,
+                "usedWeight": 14.5,
+                "usedCost": 0.21,
+                "source": "odometer",
+                "printStatus": "success",
+            }
+        )
 
         stored = PrintJobModel.get_by_id(printJob.get_id())
         self.assertEqual(stored.getFilamentModelByToolId("tool3").usedLength, 5737.0)
 
 
 class JobFilamentUsageTestCase(unittest.TestCase):
-
     def test_usesThePhysicalToolsFromSpoolManager(self):
         spoolManager = mock.Mock()
-        spoolManager.api_getJobFilamentUsage.return_value = {"tool3": {"length": 42117.06, "volume": 101.3}}
+        spoolManager.api_getJobFilamentUsage.return_value = {
+            "tool3": {"length": 42117.06, "volume": 101.3}
+        }
         plugin = createPlugin(spoolManager)
 
         usage = plugin._readJobFilamentUsageFromPeer("printer", "cover.gcode")
 
         self.assertEqual(usage, {"tool3": {"length": 42117.06, "volume": 101.3}})
-        spoolManager.api_getJobFilamentUsage.assert_called_once_with("printer", "cover.gcode")
+        spoolManager.api_getJobFilamentUsage.assert_called_once_with(
+            "printer", "cover.gcode"
+        )
 
     def test_olderSpoolManagerFallsBack(self):
         spoolManager = mock.Mock(spec=["api_getSelectedSpoolInformations"])
         plugin = createPlugin(spoolManager)
-        self.assertEqual(plugin._readJobFilamentUsageFromPeer("printer", "cover.gcode"), None)
+        self.assertEqual(
+            plugin._readJobFilamentUsageFromPeer("printer", "cover.gcode"), None
+        )
 
     def test_unknownJobFallsBack(self):
         spoolManager = mock.Mock()
         spoolManager.api_getJobFilamentUsage.return_value = None
         plugin = createPlugin(spoolManager)
-        self.assertEqual(plugin._readJobFilamentUsageFromPeer("printer", "cover.gcode"), None)
+        self.assertEqual(
+            plugin._readJobFilamentUsageFromPeer("printer", "cover.gcode"), None
+        )
 
     def test_failingSpoolManagerFallsBack(self):
         spoolManager = mock.Mock()
         spoolManager.api_getJobFilamentUsage.side_effect = RuntimeError("boom")
         plugin = createPlugin(spoolManager)
-        self.assertEqual(plugin._readJobFilamentUsageFromPeer("printer", "cover.gcode"), None)
+        self.assertEqual(
+            plugin._readJobFilamentUsageFromPeer("printer", "cover.gcode"), None
+        )
 
     def test_withoutSpoolManager(self):
         plugin = createPlugin()
-        self.assertEqual(plugin._readJobFilamentUsageFromPeer("printer", "cover.gcode"), None)
+        self.assertEqual(
+            plugin._readJobFilamentUsageFromPeer("printer", "cover.gcode"), None
+        )
 
 
 class TemperatureTestCase(unittest.TestCase):
-
     def createJob(self, calculatedLengthByTool):
         printJob = PrintJobModel()
         printJob.filamentModelsByToolId = {}
@@ -325,50 +437,78 @@ class TemperatureTestCase(unittest.TestCase):
 
     def test_collectsEveryReportedTool(self):
         plugin = createPlugin()
-        result = self.printTemperatures(plugin,
-                                        {"bed": {"target": 60.0}, "tool0": {"target": 0, "actual": 54.0},
-                                         "chamber": {"target": 40.0}},
-                                        {"bed": {"target": 60.0}, "tool0": {"target": 0, "actual": 49.0},
-                                         "tool1": {"target": 250.0}})
+        result = self.printTemperatures(
+            plugin,
+            {
+                "bed": {"target": 60.0},
+                "tool0": {"target": 0, "actual": 54.0},
+                "chamber": {"target": 40.0},
+            },
+            {
+                "bed": {"target": 60.0},
+                "tool0": {"target": 0, "actual": 49.0},
+                "tool1": {"target": 250.0},
+            },
+        )
         self.assertEqual(result, {"bed": 60.0, "tool0": 54.0, "tool1": 250.0})
 
     def test_heaterTheConnectorHasNoNameForIsSkipped(self):
         # the Moonraker connector reports "heater_generic panda_breath" under None; it used to
         # fail the whole sample, bed and nozzle included
         plugin = createPlugin()
-        result = self.printTemperatures(plugin, {"bed": {"target": 60.0}, None: {"target": 45.0},
-                                                 "tool0": {"target": 0, "actual": 32.0}})
+        result = self.printTemperatures(
+            plugin,
+            {
+                "bed": {"target": 60.0},
+                None: {"target": 45.0},
+                "tool0": {"target": 0, "actual": 32.0},
+            },
+        )
         self.assertEqual(result, {"bed": 60.0, "tool0": 32.0})
 
     def test_purgeBeforeThePrintIsNotThePrintTemperature(self):
         # A1 mini, 2026-10-06: calibration at 140, filament purge at 250, PLA printed at 220,
         # cool-down with the heaters off. It was stored as 250.
         plugin = createPlugin()
-        samples = ([{"bed": {"target": 65.0}, "tool0": {"target": 140.0}}] * 3 +
-                   [{"bed": {"target": 65.0}, "tool0": {"target": 250.0}}] * 4 +
-                   [{"bed": {"target": 65.0}, "tool0": {"target": 220.0}}] * 40 +
-                   [{"bed": {"target": 0, "actual": 60.0}, "tool0": {"target": 0, "actual": 180.0}}] * 2)
-        self.assertEqual(self.printTemperatures(plugin, *samples), {"bed": 65.0, "tool0": 220.0})
+        samples = (
+            [{"bed": {"target": 65.0}, "tool0": {"target": 140.0}}] * 3
+            + [{"bed": {"target": 65.0}, "tool0": {"target": 250.0}}] * 4
+            + [{"bed": {"target": 65.0}, "tool0": {"target": 220.0}}] * 40
+            + [
+                {
+                    "bed": {"target": 0, "actual": 60.0},
+                    "tool0": {"target": 0, "actual": 180.0},
+                }
+            ]
+            * 2
+        )
+        self.assertEqual(
+            self.printTemperatures(plugin, *samples), {"bed": 65.0, "tool0": 220.0}
+        )
 
     def test_firstLayerTemperatureDoesNotWin(self):
         plugin = createPlugin()
-        samples = ([{"tool0": {"target": 220.0}}] * 8 + [{"tool0": {"target": 215.0}}] * 60)
+        samples = [{"tool0": {"target": 220.0}}] * 8 + [{"tool0": {"target": 215.0}}] * 60
         self.assertEqual(self.printTemperatures(plugin, *samples), {"tool0": 215.0})
 
     def test_onATieTheLaterTargetWins(self):
         # a print stopped right after the purge: one sample each
         plugin = createPlugin()
-        result = self.printTemperatures(plugin, {"tool0": {"target": 250.0}}, {"tool0": {"target": 220.0}})
+        result = self.printTemperatures(
+            plugin, {"tool0": {"target": 250.0}}, {"tool0": {"target": 220.0}}
+        )
         self.assertEqual(result, {"tool0": 220.0})
 
     def test_actualOnlyCountsWithoutAnyTarget(self):
         # the overshoot while heating up must not replace the target the printer reported
         plugin = createPlugin()
-        result = self.printTemperatures(plugin,
-                                        {"tool0": {"target": 0, "actual": 236.0}},
-                                        {"tool0": {"target": 220.0, "actual": 221.0}},
-                                        {"tool1": {"actual": 48.0}},
-                                        {"tool1": {"actual": 51.5}})
+        result = self.printTemperatures(
+            plugin,
+            {"tool0": {"target": 0, "actual": 236.0}},
+            {"tool0": {"target": 220.0, "actual": 221.0}},
+            {"tool1": {"actual": 48.0}},
+            {"tool1": {"actual": 51.5}},
+        )
         self.assertEqual(result, {"tool0": 220.0, "tool1": 51.5})
 
     def test_usedToolThePrinterDoesNotReportIsUnknown(self):
@@ -378,28 +518,44 @@ class TemperatureTestCase(unittest.TestCase):
         printJob = self.createJob({"total": 42117.06, "tool3": 42117.06})
 
         toolIds = plugin._resolveTemperatureToolIds(printJob)
-        plugin._addTemperaturesToPrintModel(printJob, {"bed": 90.0, "tool0": 54.0}, toolIds)
+        plugin._addTemperaturesToPrintModel(
+            printJob, {"bed": 90.0, "tool0": 54.0}, toolIds
+        )
 
-        self.assertEqual(self.storedTemperatures(printJob), [("bed", 90.0), ("tool3", "-")])
+        self.assertEqual(
+            self.storedTemperatures(printJob), [("bed", 90.0), ("tool3", "-")]
+        )
 
     def test_hottestUsedToolIsTheNozzleTemperature(self):
         plugin = createPlugin()
-        printJob = self.createJob({"total": 300.0, "tool0": 100.0, "tool1": 200.0, "tool2": 0.0})
+        printJob = self.createJob(
+            {"total": 300.0, "tool0": 100.0, "tool1": 200.0, "tool2": 0.0}
+        )
 
         toolIds = plugin._resolveTemperatureToolIds(printJob)
-        plugin._addTemperaturesToPrintModel(printJob, {"bed": 60.0, "tool0": 215.0, "tool1": 245.0, "tool2": 260.0}, toolIds)
+        plugin._addTemperaturesToPrintModel(
+            printJob,
+            {"bed": 60.0, "tool0": 215.0, "tool1": 245.0, "tool2": 260.0},
+            toolIds,
+        )
 
         self.assertEqual(toolIds, ["tool0", "tool1"])
-        self.assertEqual(self.storedTemperatures(printJob), [("bed", 60.0), ("tool1", 245.0)])
+        self.assertEqual(
+            self.storedTemperatures(printJob), [("bed", 60.0), ("tool1", 245.0)]
+        )
 
     def test_withoutCalculatedDataTheDefaultToolIsUsed(self):
         plugin = createPlugin()
         printJob = self.createJob({"total": None})
 
         toolIds = plugin._resolveTemperatureToolIds(printJob)
-        plugin._addTemperaturesToPrintModel(printJob, {"bed": 60.0, "tool0": 215.0}, toolIds)
+        plugin._addTemperaturesToPrintModel(
+            printJob, {"bed": 60.0, "tool0": 215.0}, toolIds
+        )
 
-        self.assertEqual(self.storedTemperatures(printJob), [("bed", 60.0), ("tool0", 215.0)])
+        self.assertEqual(
+            self.storedTemperatures(printJob), [("bed", 60.0), ("tool0", 215.0)]
+        )
 
 
 if __name__ == "__main__":

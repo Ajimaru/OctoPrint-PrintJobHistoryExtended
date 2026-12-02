@@ -1,33 +1,38 @@
-
-<form id="settings_printJobHistoryExtended" class="form-horizontal" >
-    <h3>Print Job History Extended  <small>{{ _('Version') }}: <span data-bind="text: pluginSettings.installed_version"></span></small></h3>
+<form id="settings_printJobHistoryExtended" class="form-horizontal">
+    <h3>Print Job History Extended  <small>{{ _("Version") }}: <span data-bind="text: pluginSettings.installed_version"></span></small></h3>
 
     <!-- Shown once while data of a previous PrintJobHistory install is still unadopted -->
-    <div class="alert alert-info" data-bind="visible: legacyMigration.status().available && !legacyMigration.status().done()">
+    <div class="alert alert-info"
+         data-bind="visible: legacyMigration.status().available && !legacyMigration.status().done()">
         <b>Data from a previous Print Job History installation was found.</b>
         You can copy its print jobs, snapshots and settings into this plugin.
         The other plugin keeps its own data.
-        <button class="btn btn-primary btn-small pull-right" data-bind="click: legacyMigration.showDialog">Migrate&hellip;</button>
+        <button class="btn btn-primary btn-small pull-right"
+                data-bind="click: legacyMigration.showDialog">Migrate…</button>
     </div>
 
     <!-- The migration is only finished once the server has reopened the database -->
-    <div class="alert alert-warning" data-bind="visible: legacyMigration.status().restartRequired">
+    <div class="alert alert-warning"
+         data-bind="visible: legacyMigration.status().restartRequired">
         <b>Restart needed to finish the migration.</b>
         The migrated print jobs appear once the OctoPrint server has restarted.
         <button class="btn btn-primary btn-small pull-right"
                 data-bind="enable: !legacyMigration.restartInProgress(), click: legacyMigration.restartServer">
-            Restart OctoPrint&hellip;
+            Restart OctoPrint…
         </button>
     </div>
 
-    <div class="tabbable"> <!-- Only required for left/right tabs -->
+    <div class="tabbable">
+        <!-- Only required for left/right tabs -->
         <ul class="nav nav-tabs">
-            <li class="active"><a href="#tab-pjhe-General" data-toggle="tab">General</a></li>
+            <li class="active"><a href="#tab-pjhe-General"
+                                  data-toggle="tab">General</a></li>
             <li><a href="#tab-pjhe-Camera" data-toggle="tab">Camera</a></li>
             <li><a href="#tab-pjhe-Temperature" data-toggle="tab">Temperature</a></li>
-{#            <li><a href="#tab-pjhe-Maintenance" data-toggle="tab">Maintenance</a></li>#}
+            {#            <li><a href="#tab-pjhe-Maintenance" data-toggle="tab">Maintenance</a></li>#}
             <li><a href="#tab-pjhe-Report" data-toggle="tab">Report</a></li>
-            <li><a href="#tab-pjhe-Export-Import" data-toggle="tab">Export / Import</a></li>
+            <li><a href="#tab-pjhe-Export-Import"
+                   data-toggle="tab">Export / Import</a></li>
             <li><a href="#tab-pjhe-Storage" data-toggle="tab">Storage</a></li>
             <li><a href="#tab-pjhe-Debugging" data-toggle="tab">Debugging</a></li>
         </ul>
@@ -38,107 +43,157 @@
                     <div class="controls">
                         <label class="">
                             Capture print history:
-                                <label class="checkbox">
-                                    <input  style="margin-top:-4px" type="radio" name="capturePrintJobHistoryMode" value="none" data-bind="checked: pluginSettings.capturePrintJobHistoryMode"> none
-                                </label>
-                                <label class="checkbox">
-                                    <input  style="margin-top:-4px" type="radio" name="capturePrintJobHistoryMode" value="always" data-bind="checked: pluginSettings.capturePrintJobHistoryMode"> always
-                                </label>
-                                <label class="checkbox">
-                                        <input style="margin-top:-4px" type="radio" name="capturePrintJobHistoryMode" value="successful" data-bind="checked: pluginSettings.capturePrintJobHistoryMode"> only on successful prints
-                                </label>
+                            <label class="checkbox">
+                                <input style="margin-top:-4px"
+                                       type="radio"
+                                       name="capturePrintJobHistoryMode"
+                                       value="none"
+                                       data-bind="checked: pluginSettings.capturePrintJobHistoryMode">
+                                none
+                            </label>
+                            <label class="checkbox">
+                                <input style="margin-top:-4px"
+                                       type="radio"
+                                       name="capturePrintJobHistoryMode"
+                                       value="always"
+                                       data-bind="checked: pluginSettings.capturePrintJobHistoryMode">
+                                always
+                            </label>
+                            <label class="checkbox">
+                                <input style="margin-top:-4px"
+                                       type="radio"
+                                       name="capturePrintJobHistoryMode"
+                                       value="successful"
+                                       data-bind="checked: pluginSettings.capturePrintJobHistoryMode">
+                                only on successful prints
+                            </label>
                         </label>
                     </div>
                 </div>
                 <div class="control-group">
                     <label class="control-label">Ignore prints shorter than</label>
                     <div class="controls">
-                        <input type="text" class="input-mini text-center" data-bind="value: pluginSettings.minimumPrintDurationInSeconds"> seconds
+                        <input type="text"
+                               class="input-mini text-center"
+                               data-bind="value: pluginSettings.minimumPrintDurationInSeconds">
+                        seconds
                         <span class="help-inline">
                             Acknowledging an error on the printer can look like a print of a few
                             seconds. <b>0</b> records every print.
                         </span>
                     </div>
                 </div>
-                <hr/>
+                <hr />
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
-                            <input type="checkbox" data-bind="checked: pluginSettings.showPrintJobDialogAfterPrint" > Show print job edit dialog after print
-                                <label class="radio">
-                                    <input type="radio" name="showPrintJobDialogAfterPrintMode" value="always" data-bind="checked: pluginSettings.showPrintJobDialogAfterPrintMode, enable: pluginSettings.showPrintJobDialogAfterPrint" > always
-                                </label>
-                                <label class="radio">
-                                        <input type="radio" name="showPrintJobDialogAfterPrintMode" value="successful" data-bind="checked: pluginSettings.showPrintJobDialogAfterPrintMode, enable: pluginSettings.showPrintJobDialogAfterPrint"> only on successful prints
-                                </label>
-                                <label class="radio">
-                                        <input type="radio" name="showPrintJobDialogAfterPrintMode" value="failed" data-bind="checked: pluginSettings.showPrintJobDialogAfterPrintMode, enable: pluginSettings.showPrintJobDialogAfterPrint"> only on canceled/failed prints
-                                </label>
+                            <input type="checkbox"
+                                   data-bind="checked: pluginSettings.showPrintJobDialogAfterPrint">
+                            Show print job edit dialog after print
+                            <label class="radio">
+                                <input type="radio"
+                                       name="showPrintJobDialogAfterPrintMode"
+                                       value="always"
+                                       data-bind="checked: pluginSettings.showPrintJobDialogAfterPrintMode, enable: pluginSettings.showPrintJobDialogAfterPrint">
+                                always
+                            </label>
+                            <label class="radio">
+                                <input type="radio"
+                                       name="showPrintJobDialogAfterPrintMode"
+                                       value="successful"
+                                       data-bind="checked: pluginSettings.showPrintJobDialogAfterPrintMode, enable: pluginSettings.showPrintJobDialogAfterPrint">
+                                only on successful prints
+                            </label>
+                            <label class="radio">
+                                <input type="radio"
+                                       name="showPrintJobDialogAfterPrintMode"
+                                       value="failed"
+                                       data-bind="checked: pluginSettings.showPrintJobDialogAfterPrintMode, enable: pluginSettings.showPrintJobDialogAfterPrint">
+                                only on canceled/failed prints
+                            </label>
 
                         </label>
                     </div>
                 </div>
-                <hr/>
+                <hr />
                 <div class="control-group">
                     <div class="controls">
                         <label class="">
                             Filament usage, spool assignment and material cost are provided by
-                            <a target="_newTab" href="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended">SpoolManagerExtended</a>
+                            <a target="_newTab"
+                               href="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended">SpoolManagerExtended</a>
                             (Status: <span data-bind="html:isSpoolManagerInstalledText"></span>)
                         </label>
                         <label class="checkbox">
-                            <input type="checkbox" data-bind="checked: pluginSettings.noNotificationTrackingPluginSelection" > Don't notify me again
+                            <input type="checkbox"
+                                   data-bind="checked: pluginSettings.noNotificationTrackingPluginSelection">
+                            Don't notify me again
                         </label>
                     </div>
                 </div>
-                <hr/>
+                <hr />
                 <div class="control-group">
                     <label class="control-label">Currency symbol</label>
                     <div class="controls">
-                        <input type="text" class="input-mini text-center" data-bind="value: pluginSettings.currencySymbol">
+                        <input type="text"
+                               class="input-mini text-center"
+                               data-bind="value: pluginSettings.currencySymbol">
                     </div>
                 </div>
-                <div class="control-group" title="Format string that allows control of symbol position (%v = value, %s = symbol)">
+                <div class="control-group"
+                     title="Format string that allows control of symbol position (%v = value, %s = symbol)">
                     <label class="control-label">String format</label>
                     <div class="controls">
-                        <input type="text" class="input-mini text-center" data-bind="value: pluginSettings.currencyFormat">
+                        <input type="text"
+                               class="input-mini text-center"
+                               data-bind="value: pluginSettings.currencyFormat">
                     </div>
                 </div>
-                <hr/>
+                <hr />
                 <div><b>Printer running cost</b></div>
                 <div class="control-group">
                     <label class="control-label">Purchase price</label>
                     <div class="controls">
-                        <input type="text" class="input-mini text-center" data-bind="value: pluginSettings.printerPurchasePrice">
+                        <input type="text"
+                               class="input-mini text-center"
+                               data-bind="value: pluginSettings.printerPurchasePrice">
                         <span class="help-inline">What the printer cost, in your currency.</span>
                     </div>
                 </div>
                 <div class="control-group">
                     <label class="control-label">Expected lifespan</label>
                     <div class="controls">
-                        <input type="text" class="input-mini text-center" data-bind="value: pluginSettings.printerLifespanHours">
+                        <input type="text"
+                               class="input-mini text-center"
+                               data-bind="value: pluginSettings.printerLifespanHours">
                         <span class="help-inline">Printing hours before the machine is written off.</span>
                     </div>
                 </div>
                 <div class="control-group">
                     <label class="control-label">Maintenance per hour</label>
                     <div class="controls">
-                        <input type="text" class="input-mini text-center" data-bind="value: pluginSettings.printerMaintenancePerHour">
+                        <input type="text"
+                               class="input-mini text-center"
+                               data-bind="value: pluginSettings.printerMaintenancePerHour">
                         <span class="help-inline">Spare parts and servicing, spread over one printing hour.</span>
                     </div>
                 </div>
                 <div class="control-group">
                     <label class="control-label">Wear multiplier</label>
                     <div class="controls">
-                        <input type="text" class="input-mini text-center" data-bind="value: pluginSettings.printerWearMultiplier">
+                        <input type="text"
+                               class="input-mini text-center"
+                               data-bind="value: pluginSettings.printerWearMultiplier">
                         <span class="help-inline">
                             Scales depreciation and maintenance. Leave at <b>1.0</b>; raise it for heavy wear, e.g. abrasive filaments.
                         </span>
                     </div>
                 </div>
-                <hr/>
-                <div><b>Electricity</b> &mdash; measured through the
-                    <a target="_newTab" href="https://plugins.octoprint.org/plugins/tasmota/">Tasmota</a> plugin
+                <hr />
+                <div>
+                    <b>Electricity</b> — measured through the
+                    <a target="_newTab"
+                       href="https://plugins.octoprint.org/plugins/tasmota/">Tasmota</a> plugin
                     (Status: <span data-bind="html:isTasmotaInstalledText"></span>)
                 </div>
                 <div class="control-group">
@@ -162,20 +217,26 @@
                 <div class="control-group">
                     <label class="control-label">Plug channel (idx)</label>
                     <div class="controls">
-                        <input type="text" class="input-mini text-center" data-bind="value: pluginSettings.tasmotaPlugIdx">
+                        <input type="text"
+                               class="input-mini text-center"
+                               data-bind="value: pluginSettings.tasmotaPlugIdx">
                         <span class="help-inline">Relay channel, <b>1</b> for a single-relay plug.</span>
                     </div>
                 </div>
                 <div class="control-group">
                     <label class="control-label">Price per kWh</label>
                     <div class="controls">
-                        <input type="text" class="input-mini text-center" data-bind="value: pluginSettings.electricityCostPerKwh">
+                        <input type="text"
+                               class="input-mini text-center"
+                               data-bind="value: pluginSettings.electricityCostPerKwh">
                     </div>
                 </div>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
-                            <input type="checkbox" data-bind="checked: pluginSettings.noNotificationTasmotaPolling" > Don't warn me about the Tasmota polling interval
+                            <input type="checkbox"
+                                   data-bind="checked: pluginSettings.noNotificationTasmotaPolling">
+                            Don't warn me about the Tasmota polling interval
                         </label>
                         <span class="help-block">
                             Energy is only recorded while Tasmota polls the plug. Polling is off by default and runs
@@ -184,22 +245,28 @@
                         </span>
                     </div>
                 </div>
-                <hr/>
+                <hr />
                 <div class="control-group">
-                    <label class="">Slicer Settings expressions&nbsp;
-                        <textarea rows="3" cols="60" data-bind="value: pluginSettings.slicerSettingsKeyValueExpression"></textarea>
+                    <label class="">
+                        Slicer Settings expressions&nbsp;
+                        <textarea rows="3"
+                                  cols="60"
+                                  data-bind="value: pluginSettings.slicerSettingsKeyValueExpression"></textarea>
                     </label>
                     <div class="help-inline">
-                        Here you can define expression which are useed for parsing the slicersettings from gcode.<br>
+                        Here you can define expression which are used for parsing the slicersettings from gcode.
+                        <br>
                         Your expression needs two groups (brackets). First group is the key and the second group is the value.
                     </div>
                 </div>
 
-                <hr/>
+                <hr />
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
-                            <input type="checkbox" data-bind="checked: pluginSettings.pluginCheckActivated" > Activate Plugin dependency check
+                            <input type="checkbox"
+                                   data-bind="checked: pluginSettings.pluginCheckActivated">
+                            Activate Plugin dependency check
                         </label>
                     </div>
                 </div>
@@ -209,20 +276,24 @@
                 <div class="control-group">
                     <label class="control-label">Image of the print job</label>
                     <div class="controls">
-                        <select class="input-xlarge" data-bind="value: pluginSettings.imageSourceAfterPrint">
+                        <select class="input-xlarge"
+                                data-bind="value: pluginSettings.imageSourceAfterPrint">
                             <option value="camera">Webcam snapshot</option>
                             <option value="thumbnail">File preview (slicer thumbnail)</option>
                             <option value="none">No image</option>
                         </select>
-                        <span class="help-block" data-bind="visible: pluginSettings.imageSourceAfterPrint() != 'none'">
+                        <span class="help-block"
+                              data-bind="visible: pluginSettings.imageSourceAfterPrint() != 'none'">
                             Taken when the print ends. If the selected source has no image to give, the other one is used.
                         </span>
                     </div>
                 </div>
 
-                <div class="control-group" data-bind="visible: pluginSettings.imageSourceAfterPrint() == 'camera'">
+                <div class="control-group"
+                     data-bind="visible: pluginSettings.imageSourceAfterPrint() == 'camera'">
                     <div class="controls">
-                        <span class="help-block" data-bind="visible: canTakeWebcamSnapshot">
+                        <span class="help-block"
+                              data-bind="visible: canTakeWebcamSnapshot">
                             Uses the webcam <b data-bind="text: snapshotWebcamDisplayName"></b> that is selected for snapshots
                             under <i>Webcam &amp; Timelapse</i>, turned the way it is configured there.
                         </span>
@@ -231,7 +302,9 @@
                             The file preview is used instead.
                         </div>
                         <label class="checkbox">
-                            <input type="checkbox" data-bind="checked: pluginSettings.takeSnapshotOnM118Commnd"> Take the snapshot when the printer sends <code>M118 //action:pjhTakeSnapshot</code>
+                            <input type="checkbox"
+                                   data-bind="checked: pluginSettings.takeSnapshotOnM118Commnd">
+                            Take the snapshot when the printer sends <code>M118 //action:pjhTakeSnapshot</code>
                         </label>
                         <span class="help-block">
                             Lets the gcode choose the moment, e.g. once the bed has moved to the front. Without the command
@@ -240,7 +313,7 @@
                         </span>
                         <details>
                             <summary>Example gcode</summary>
-<textarea disabled rows="8" cols="60" style="font-family: Courier;min-width: 96%" >
+                            <textarea disabled rows="8" cols="60" style="font-family: Courier;min-width: 96%">
 M400 ;Finish moves
 G4 P1000 ;Wait for no vibrations
 M300 S440 P100 ;Playing a beep
@@ -254,7 +327,8 @@ M300 S440 P100 ;Playing a beep
                     </div>
                 </div>
 
-                <div class="control-group" data-bind="visible: pluginSettings.imageSourceAfterPrint() == 'thumbnail'">
+                <div class="control-group"
+                     data-bind="visible: pluginSettings.imageSourceAfterPrint() == 'thumbnail'">
                     <div class="controls">
                         <span class="help-block">
                             The preview the slicer embedded into the print file (G-code, 3MF). OctoPrint reads it from uploaded
@@ -267,10 +341,15 @@ M300 S440 P100 ;Playing a beep
             <!-- TEMPERATURE - TAB -->
             <div class="tab-pane" id="tab-pjhe-Temperature">
                 <div class="control-group">
-                    <label class="">Read temperature from printer after print start with a delay of
+                    <label class="">
+                        Read temperature from printer after print start with a delay of
                         <span class="input">
                             <span class="input-append">
-                                <input type="number" step="1" min="0" class="input-mini text-right" data-bind="value: pluginSettings.delayReadingTemperatureFromPrinter">
+                                <input type="number"
+                                       step="1"
+                                       min="0"
+                                       class="input-mini text-right"
+                                       data-bind="value: pluginSettings.delayReadingTemperatureFromPrinter">
                                 <span class="add-on">seconds</span>
                             </span>
                         </span>
@@ -278,9 +357,12 @@ M300 S440 P100 ;Playing a beep
                 </div>
 
                 <div class="control-group">
-                    <label class="">Default extruder tool&nbsp;
+                    <label class="">
+                        Default extruder tool&nbsp;
                         <span class="input">
-                            <input type="text" class="input-mini text-right" data-bind="value: pluginSettings.defaultTemperatureToolId">
+                            <input type="text"
+                                   class="input-mini text-right"
+                                   data-bind="value: pluginSettings.defaultTemperatureToolId">
                         </span>
                     </label>
                 </div>
@@ -293,9 +375,18 @@ M300 S440 P100 ;Playing a beep
                     <label class="control-label">Print Job - Report Template</label>
                     <div class="controls">
                         <div class="input-append">
-                            <input type="text" disabled="" class="input-xlarge text-right" data-bind="value: pluginSettings.singlePrintJobTemplateName">
-                            <a href="#" class="btn btn-warning" title="Reset to default report template" data-bind="click: function(){ resetPrintJobReportTemplate('single'); }"><i class="icon-reply"></i></a>
-                            <a class="btn btn-primary" title="Download Report-Template" data-bind="attr: {href: downloadPrintJobReportTemplateUrl('single')}" target="_blank" ><i class="icon-download"></i></a>
+                            <input type="text"
+                                   disabled=""
+                                   class="input-xlarge text-right"
+                                   data-bind="value: pluginSettings.singlePrintJobTemplateName">
+                            <a href="#"
+                               class="btn btn-warning"
+                               title="Reset to default report template"
+                               data-bind="click: function(){ resetPrintJobReportTemplate('single'); }"><i class="icon-reply"></i></a>
+                            <a class="btn btn-primary"
+                               title="Download Report-Template"
+                               data-bind="attr: {href: downloadPrintJobReportTemplateUrl('single')}"
+                               target="_blank"><i class="icon-download"></i></a>
                         </div>
                     </div>
                 </div>
@@ -306,12 +397,21 @@ M300 S440 P100 ;Playing a beep
                         <div class="input-prepend">
                             <span class="btn fileinput-button">
                                 <span>Browse...</span>
-                                <input id="settings-pjhe-uploadSingleReportTemplate-upload" type="file" name="file" data-url="/plugin/PrintJobHistoryExtended/uploadPrintJobReport/single" accept=".jinja2">
+                                <input id="settings-pjhe-uploadSingleReportTemplate-upload"
+                                       type="file"
+                                       name="file"
+                                       data-url="/plugin/PrintJobHistoryExtended/uploadPrintJobReport/single"
+                                       accept=".jinja2">
                             </span>
-                            <span class="add-on" data-bind="text: singlePrintJobReportTemplateUploadName"></span>
+                            <span class="add-on"
+                                  data-bind="text: singlePrintJobReportTemplateUploadName"></span>
                         </div>
-                        <button class="btn btn-primary" data-bind="disable: (singlePrintJobReportTemplateInProgress() || singlePrintJobReportTemplateUploadName() == undefined), click: performSinglePrintJobReportTemplateUploadNameFromUpload" disabled="">
-                            <i class="fa fa-spinner fa-spin" data-bind="visible: singlePrintJobReportTemplateInProgress" style="display: none;"></i> Upload Template
+                        <button class="btn btn-primary"
+                                data-bind="disable: (singlePrintJobReportTemplateInProgress() || singlePrintJobReportTemplateUploadName() == undefined), click: performSinglePrintJobReportTemplateUploadNameFromUpload"
+                                disabled="">
+                            <i class="fa fa-spinner fa-spin"
+                               data-bind="visible: singlePrintJobReportTemplateInProgress"
+                               style="display: none"></i> Upload Template
                         </button>
                     </div>
                 </div>
@@ -320,20 +420,31 @@ M300 S440 P100 ;Playing a beep
                     <label class="control-label"></label>
                     <div class="controls">
                         <div class="input">
-                            <button title="Create a sample print report" class="btn  btn-inverse pull-center" data-bind="click: function(){ reportSamplePrintJobItem('single'); }">Create Sample-Report</button>
+                            <button title="Create a sample print report"
+                                    class="btn btn-inverse pull-center"
+                                    data-bind="click: function(){ reportSamplePrintJobItem('single'); }">Create Sample-Report</button>
                         </div>
                     </div>
                 </div>
-                <hr/>
+                <hr />
                 {# Multi - Report #}
                 <div class="control-group no-bottom-gap">
                     <h4>Multi Spool-Report</h4>
                     <label class="control-label">Print Job - Report Template</label>
                     <div class="controls">
                         <div class="input-append">
-                            <input type="text" disabled="" class="input-xlarge text-right" data-bind="value: pluginSettings.multiPrintJobTemplateName">
-                            <a href="#" class="btn btn-warning" title="Reset to default report template" data-bind="click: function(){ resetPrintJobReportTemplate('multi'); }"><i class="icon-reply"></i></a>
-                            <a class="btn btn-primary" title="Download Report-Template" data-bind="attr: {href: downloadPrintJobReportTemplateUrl('multi')}" target="_blank" ><i class="icon-download"></i></a>
+                            <input type="text"
+                                   disabled=""
+                                   class="input-xlarge text-right"
+                                   data-bind="value: pluginSettings.multiPrintJobTemplateName">
+                            <a href="#"
+                               class="btn btn-warning"
+                               title="Reset to default report template"
+                               data-bind="click: function(){ resetPrintJobReportTemplate('multi'); }"><i class="icon-reply"></i></a>
+                            <a class="btn btn-primary"
+                               title="Download Report-Template"
+                               data-bind="attr: {href: downloadPrintJobReportTemplateUrl('multi')}"
+                               target="_blank"><i class="icon-download"></i></a>
                         </div>
                     </div>
                 </div>
@@ -344,12 +455,21 @@ M300 S440 P100 ;Playing a beep
                         <div class="input-prepend">
                             <span class="btn fileinput-button">
                                 <span>Browse...</span>
-                                <input id="settings-pjhe-uploadMultiReportTemplate-upload" type="file" name="file" data-url="/plugin/PrintJobHistoryExtended/uploadPrintJobReport/multi" accept=".jinja2">
+                                <input id="settings-pjhe-uploadMultiReportTemplate-upload"
+                                       type="file"
+                                       name="file"
+                                       data-url="/plugin/PrintJobHistoryExtended/uploadPrintJobReport/multi"
+                                       accept=".jinja2">
                             </span>
-                            <span class="add-on" data-bind="text: multiPrintJobReportTemplateUploadName"></span>
+                            <span class="add-on"
+                                  data-bind="text: multiPrintJobReportTemplateUploadName"></span>
                         </div>
-                        <button class="btn btn-primary" data-bind="disable: (multiPrintJobReportTemplateInProgress() || multiPrintJobReportTemplateUploadName() == undefined), click: performMultiPrintJobReportTemplateUploadNameFromUpload" disabled="">
-                            <i class="fa fa-spinner fa-spin" data-bind="visible: multiPrintJobReportTemplateInProgress" style="display: none;"></i> Upload Template
+                        <button class="btn btn-primary"
+                                data-bind="disable: (multiPrintJobReportTemplateInProgress() || multiPrintJobReportTemplateUploadName() == undefined), click: performMultiPrintJobReportTemplateUploadNameFromUpload"
+                                disabled="">
+                            <i class="fa fa-spinner fa-spin"
+                               data-bind="visible: multiPrintJobReportTemplateInProgress"
+                               style="display: none"></i> Upload Template
                         </button>
                     </div>
                 </div>
@@ -358,90 +478,87 @@ M300 S440 P100 ;Playing a beep
                     <label class="control-label"></label>
                     <div class="controls">
                         <div class="input">
-                            <button title="Create a sample print report" class="btn  btn-inverse pull-center" data-bind="click: function(){ reportSamplePrintJobItem('multi'); }">Create Sample-Report</button>
+                            <button title="Create a sample print report"
+                                    class="btn btn-inverse pull-center"
+                                    data-bind="click: function(){ reportSamplePrintJobItem('multi'); }">Create Sample-Report</button>
                         </div>
                     </div>
                 </div>
 
-
-
-
             </div>
 
-
-{#            <!-- Maintenance - TAB -->#}
-{#            <div class="tab-pane" id="tab-pjhe-Maintenance">#}
-{##}
-{#                <div class="control-group">#}
-{#                    <label class="control-label">Begin</label>#}
-{#                    <div class="controls">#}
-{#                        <input type="text"  class="input-medium text-right" value="12.08.2020">#}
-{#                        <div class="input-append">#}
-{#                            <input type="number" step="any" min="0" class="input-mini text-right" data-bind="value: settingsViewModel.settings.plugins.DeleteAfterPrint.daysLimit" >#}
-{#                            <span class="add-on">days</span>#}
-{#                        </div>#}
-{#                        next <input type="text"  class="input-medium text-right" value="11.10.2020">#}
-{#                    </div>#}
-{#                </div>#}
-{#                <div class="control-group">#}
-{#                    <label class="control-label">Last maintenance</label>#}
-{#                    <div class="controls">#}
-{#                        <div class="input">#}
-{#                            <input type="text"  class="input-medium text-right" value="14.09.2020">#}
-{#                            <input type="checkbox" data-bind="checked: pluginSettings.takeSnapshotAfterPrint,#}
-{#                                                              disable: takeSnapshotAfterPrintDisabled"> Confirm last maintenance#}
-{##}
-{#                        </div>#}
-{#                    </div>#}
-{#                </div>#}
-{##}
-{#                <div class="control-group">#}
-{#                    <label class="control-label">Notes</label>#}
-{#                    <div class="controls">#}
-{#                        <div class="input">#}
-{#                            <textarea rows="5" cols="60" style="min-width: 96%" data-bind="enable: settingsViewModel.settings.plugins.DisplayLayerProgress.showOnNavBar, value: settingsViewModel.settings.plugins.DisplayLayerProgress.navBarMessagePattern">Maintenance-History</textarea>#}
-{#                        </div>#}
-{#                    </div>#}
-{#                </div>#}
-{##}
-{#<!--                <div class="control-group">-->#}
-{#<!--                    <label class="checkbox">-->#}
-{#<!--                        <input type="checkbox" data-bind="checked: pluginSettings.takeSnapshotAfterPrint,-->#}
-{#<!--                                                              disable: takeSnapshotAfterPrintDisabled"> Confirm last maintenance-->#}
-{#<!--                    </label>-->#}
-{#<!--                </div>-->#}
-{##}
-{#            </div>#}
-
-
-
-
-
-
+            {#            <!-- Maintenance - TAB -->#}
+            {#            <div class="tab-pane" id="tab-pjhe-Maintenance">#}
+            {##}
+            {#                <div class="control-group">#}
+            {#                    <label class="control-label">Begin</label>#}
+            {#                    <div class="controls">#}
+            {#                        <input type="text"  class="input-medium text-right" value="12.08.2020">#}
+            {#                        <div class="input-append">#}
+            {#                            <input type="number" step="any" min="0" class="input-mini text-right" data-bind="value: settingsViewModel.settings.plugins.DeleteAfterPrint.daysLimit" >#}
+            {#                            <span class="add-on">days</span>#}
+            {#                        </div>#}
+            {#                        next <input type="text"  class="input-medium text-right" value="11.10.2020">#}
+            {#                    </div>#}
+            {#                </div>#}
+            {#                <div class="control-group">#}
+            {#                    <label class="control-label">Last maintenance</label>#}
+            {#                    <div class="controls">#}
+            {#                        <div class="input">#}
+            {#                            <input type="text"  class="input-medium text-right" value="14.09.2020">#}
+            {#
+<input type="checkbox" data-bind="checked: pluginSettings.takeSnapshotAfterPrint,#}
+            {#                                                              disable: takeSnapshotAfterPrintDisabled"> Confirm last maintenance#}
+            {##}
+            {#                        </div>#}
+            {#                    </div>#}
+            {#                </div>#}
+            {##}
+            {#                <div class="control-group">#}
+            {#                    <label class="control-label">Notes</label>#}
+            {#                    <div class="controls">#}
+            {#                        <div class="input">#}
+            {#                            <textarea rows="5" cols="60" style="min-width: 96%" data-bind="enable: settingsViewModel.settings.plugins.DisplayLayerProgress.showOnNavBar, value: settingsViewModel.settings.plugins.DisplayLayerProgress.navBarMessagePattern">Maintenance-History</textarea>#}
+            {#                        </div>#}
+            {#                    </div>#}
+            {#                </div>#}
+            {##}
+            {#<!--                <div class="control-group">-->#}
+            {#<!--                    <label class="checkbox">-->#}
+            {#<!--
+<input type="checkbox" data-bind="checked: pluginSettings.takeSnapshotAfterPrint,-->#}
+            {#<!--                                                              disable: takeSnapshotAfterPrintDisabled"> Confirm last maintenance-->#}
+            {#<!--                    </label>-->#}
+            {#<!--                </div>-->#}
+            {##}
+            {#            </div>#}
 
             <!-- EXPORT / IMPORT - TAB -->
             <div class="tab-pane" id="tab-pjhe-Export-Import">
                 <h3>Export</h3>
                 <div class="control-group">
                     <div class="controls">
-                        <span><b>Print Job History Extended Database</b>: Export all data as <a href="#" data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}">CSV-File</a></span>
+                        <span><b>Print Job History Extended Database</b>: Export all data as <a href="#"
+                                                                                                data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}">CSV-File</a></span>
                     </div>
                 </div>
-                <div class="control-group" data-bind="visible: isPrintHistoryPluginAvailable">
+                <div class="control-group"
+                     data-bind="visible: isPrintHistoryPluginAvailable">
                     <div class="controls">
-                        <span><b>Legacy: Print History Database</b>: Export all data as <a href="#" data-bind="attr: {href: $root.exportUrl('legacyPrintHistory'), css: {disabled: !$root.exportUrl('legacyPrintHistory')}}">CSV-File</a></span>
+                        <span><b>Legacy: Print History Database</b>: Export all data as <a href="#"
+                                                                                           data-bind="attr: {href: $root.exportUrl('legacyPrintHistory'), css: {disabled: !$root.exportUrl('legacyPrintHistory')}}">CSV-File</a></span>
                     </div>
                 </div>
-<!--                <div class="control-group">-->
-<!--                    <div class="controls">-->
-<!--                        <span><b>TODO Metadata.json</b>: OctoPrint use metadata.json files (location: upload-(sub)folders) to store all past print jobs. Export it as <a href="#" data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}">CSV-File</a></span>-->
-<!--                    </div>-->
-<!--                </div>-->
-<!--                <div class="control-group">-->
-<!--                    <div class="controls">-->
-<!--                        <span><b>TODO PrintHistory-Plugin</b>: Export all data from plugin as <a href="#" data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}">CSV-File</a></span>-->
-<!--                    </div>-->
-<!--                </div>-->
+                <!--                <div class="control-group">-->
+                <!--                    <div class="controls">-->
+                <!--                        <span><b>TODO Metadata.json</b>: OctoPrint use metadata.json files (location: upload-(sub)folders) to store all past print jobs. Export it as <a href="#" data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}">CSV-File</a></span>-->
+                <!--                    </div>-->
+                <!--                </div>-->
+                <!--                <div class="control-group">-->
+                <!--                    <div class="controls">-->
+                <!--                        <span><b>TODO PrintHistory-Plugin</b>: Export all data from plugin as <a href="#" data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}">CSV-File</a></span>-->
+                <!--                    </div>-->
+                <!--                </div>-->
                 <h3>Import</h3>
 
                 <div class="control-group">
@@ -449,14 +566,22 @@ M300 S440 P100 ;Playing a beep
                         <div class="row">
                             Import a CSV-File to the Print Job History Extended database.
                         </div>
-                        <br/>
+                        <br />
                         <div class="row">
                             <div class="span6">
                                 <label class="radio">
-                                    <input type="radio" name="importCSVMode" value="replace" data-bind="checked: pluginSettings.importCSVMode"> Replace current database
+                                    <input type="radio"
+                                           name="importCSVMode"
+                                           value="replace"
+                                           data-bind="checked: pluginSettings.importCSVMode">
+                                    Replace current database
                                 </label>
                                 <label class="radio">
-                                        <input type="radio" name="importCSVMode" value="append" data-bind="checked: pluginSettings.importCSVMode"> Append to database
+                                    <input type="radio"
+                                           name="importCSVMode"
+                                           value="append"
+                                           data-bind="checked: pluginSettings.importCSVMode">
+                                    Append to database
                                 </label>
                             </div>
 
@@ -470,7 +595,8 @@ M300 S440 P100 ;Playing a beep
                                                data-url="/plugin/PrintJobHistoryExtended/importCSV"
                                                accept=".csv">
                                     </span>
-                                    <span class="add-on" data-bind="text: csvFileUploadName"></span>
+                                    <span class="add-on"
+                                          data-bind="text: csvFileUploadName"></span>
                                 </div>
                                 <button class="btn btn-primary"
                                         data-bind="disable: (csvImportInProgress() || csvFileUploadName() == undefined), click: performCSVImportFromUpload">
@@ -485,7 +611,7 @@ M300 S440 P100 ;Playing a beep
                 <div class="control-group">
                     <div class="controls">
                         <div>
-                            The CSV data will be added or totaly replaced to the current database. If you use FilamentManager-Plugin, these values were not touched.
+                            The CSV data will be added or totally replaced to the current database. If you use FilamentManager-Plugin, these values were not touched.
                         </div>
                         <div>
                             HINT: Before importing a backup file of the database will be automatically created. See Storage-Tab for more details.<!-- <a href="#tab-pjhe-Storage" data-toggle="tab">storage folder</a>. -->
@@ -526,33 +652,32 @@ M300 S440 P100 ;Playing a beep
                             </ul>
                         </div>
                         <div>
-                            Download a <a href="#" data-bind="attr: {href: $root.sampleCSVUrl(), css: {disabled: !$root.sampleCSVUrl()}}">sample csv</a> for a full list of all columns
+                            Download a <a href="#"
+                                          data-bind="attr: {href: $root.sampleCSVUrl(), css: {disabled: !$root.sampleCSVUrl()}}">sample csv</a> for a full list of all columns
                         </div>
 
-
-<!--                        <div class="input-prepend">-->
-<!--                            <span class="btn fileinput-button">-->
-<!--                                <span>Browse...</span>-->
-<!--                                <input id="settings-pjhe-importcsv-upload"-->
-<!--                                       type="file"-->
-<!--                                       name="file"-->
-<!--                                       data-url="/plugin/PrintJobHistoryExtended/importCSV"-->
-<!--                                       accept=".csv">-->
-<!--                            </span>-->
-<!--                            <span class="add-on" data-bind="text: csvFileUploadName"></span>-->
-<!--                        </div>-->
+                        <!--                        <div class="input-prepend">-->
+                        <!--                            <span class="btn fileinput-button">-->
+                        <!--                                <span>Browse...</span>-->
+                        <!--                                <input id="settings-pjhe-importcsv-upload"-->
+                        <!--                                       type="file"-->
+                        <!--                                       name="file"-->
+                        <!--                                       data-url="/plugin/PrintJobHistoryExtended/importCSV"-->
+                        <!--                                       accept=".csv">-->
+                        <!--                            </span>-->
+                        <!--                            <span class="add-on" data-bind="text: csvFileUploadName"></span>-->
+                        <!--                        </div>-->
                     </div>
                 </div>
-<!--                <div class="control-group">-->
-<!--                    <div class="controls">-->
-<!--                        <button class="btn btn-primary"-->
-<!--                                data-bind="enable: !csvImportInProgress(), click: performCSVImportFromUpload">-->
-<!--                            <i class="fa fa-spinner fa-spin"-->
-<!--                               data-bind="visible: csvImportInProgress"></i> Upload & import-->
-<!--                        </button>-->
-<!--                    </div>-->
-<!--                </div>-->
-
+                <!--                <div class="control-group">-->
+                <!--                    <div class="controls">-->
+                <!--                        <button class="btn btn-primary"-->
+                <!--                                data-bind="enable: !csvImportInProgress(), click: performCSVImportFromUpload">-->
+                <!--                            <i class="fa fa-spinner fa-spin"-->
+                <!--                               data-bind="visible: csvImportInProgress"></i> Upload & import-->
+                <!--                        </button>-->
+                <!--                    </div>-->
+                <!--                </div>-->
 
             </div>
             <!-- STORAGE - TAB -->
@@ -570,21 +695,25 @@ M300 S440 P100 ;Playing a beep
                             No previous PrintJobHistory installation was found.
                         </span>
                         <div style="margin-top:8px">
-                            <button class="btn" data-bind="enable: legacyMigration.status().available, click: legacyMigration.showDialog">
-                                Open migration dialog&hellip;
+                            <button class="btn"
+                                    data-bind="enable: legacyMigration.status().available, click: legacyMigration.showDialog">
+                                Open migration dialog…
                             </button>
                         </div>
                     </div>
                 </div>
-                <hr/>
+                <hr />
 
                 <h4>Instance Name</h4>
-                <div class="control-group" >
-                    <label class="control-label" >OctoPrint Name</label>
+                <div class="control-group">
+                    <label class="control-label">OctoPrint Name</label>
                     <div class="controls">
-                        <input type="text" class="input-block-level" data-bind="value: pluginSettings.instanceName">
-                        <span class="help-block">The instance name identifies the print jobs of this OctoPrint instance in a shared external database.<br/>
-                        <div class="alert">If you change this name, the print jobs already stored under the old name will no longer be shown for this instance. You would have to rename them manually in the database.</div>
+                        <input type="text"
+                               class="input-block-level"
+                               data-bind="value: pluginSettings.instanceName">
+                        <span class="help-block">The instance name identifies the print jobs of this OctoPrint instance in a shared external database.
+                            <br />
+                            <div class="alert">If you change this name, the print jobs already stored under the old name will no longer be shown for this instance. You would have to rename them manually in the database.</div>
                         </span>
                     </div>
                 </div>
@@ -593,10 +722,16 @@ M300 S440 P100 ;Playing a beep
 
                 <div class="controls">
                     <label class="radio">
-                        <input type="radio" name="externalDatabaseGroup" data-bind="checked: pluginSettings.useExternal, checkedValue: false"> Use local SQLite3 database
+                        <input type="radio"
+                               name="externalDatabaseGroup"
+                               data-bind="checked: pluginSettings.useExternal, checkedValue: false">
+                        Use local SQLite3 database
                     </label>
                     <label class="radio">
-                        <input type="radio" name="externalDatabaseGroup" data-bind="checked: pluginSettings.useExternal, checkedValue: true"> Use external database
+                        <input type="radio"
+                               name="externalDatabaseGroup"
+                               data-bind="checked: pluginSettings.useExternal, checkedValue: true">
+                        Use external database
                     </label>
                     <span class="help-block">You need to save the settings before a change of the backend takes effect.</span>
                 </div>
@@ -607,9 +742,19 @@ M300 S440 P100 ;Playing a beep
                     <label class="control-label">Database file location</label>
                     <div class="controls">
                         <div class="input-append">
-                            <input type="text" disabled class="input-xlarge text-right" data-bind="value: databaseFileLocation"/>
-                            <a href="#" class="btn btn-danger" title="ReCreate Database" data-bind="click: deleteDatabaseAction"><i class="icon-trash"></i></a>
-                            <a href="#" class="btn btn-primary" title="Download Database" data-bind="attr: {href: downloadDatabaseUrl}, visible: !pluginSettings.useExternal()" target="_blank"><i class="icon-download"></i></a>
+                            <input type="text"
+                                   disabled
+                                   class="input-xlarge text-right"
+                                   data-bind="value: databaseFileLocation" />
+                            <a href="#"
+                               class="btn btn-danger"
+                               title="ReCreate Database"
+                               data-bind="click: deleteDatabaseAction"><i class="icon-trash"></i></a>
+                            <a href="#"
+                               class="btn btn-primary"
+                               title="Download Database"
+                               data-bind="attr: {href: downloadDatabaseUrl}, visible: !pluginSettings.useExternal()"
+                               target="_blank"><i class="icon-download"></i></a>
                         </div>
                         <span class="help-block" data-bind="visible: pluginSettings.useExternal()">An external database is in use. Back it up with the database server's own tools (e.g. <code>mysqldump</code>).</span>
                     </div>
@@ -617,7 +762,10 @@ M300 S440 P100 ;Playing a beep
                 <div class="control-group">
                     <label class="control-label">Snapshot file location</label>
                     <div class="controls">
-                        <input type="text" disabled class="input-xlarge text-right" data-bind="value: snapshotFileLocation"/>
+                        <input type="text"
+                               disabled
+                               class="input-xlarge text-right"
+                               data-bind="value: snapshotFileLocation" />
                         <span class="help-block">Snapshot images are always stored as files on this OctoPrint instance. They are never stored in the database and are not shared with other instances.</span>
                     </div>
                 </div>
@@ -635,7 +783,8 @@ M300 S440 P100 ;Playing a beep
                     <div class="control-group">
                         <label class="control-label">Type</label>
                         <div class="controls">
-                            <select class="input-medium" data-bind="value: pluginSettings.databaseType">
+                            <select class="input-medium"
+                                    data-bind="value: pluginSettings.databaseType">
                                 <option value="mysql">MySQL / MariaDB</option>
                             </select>
                         </div>
@@ -643,42 +792,57 @@ M300 S440 P100 ;Playing a beep
                     <div class="control-group">
                         <label class="control-label">Host</label>
                         <div class="controls">
-                            <input type="text" placeholder="e.g. 127.0.0.1" data-bind="value: pluginSettings.databaseHost"/>
+                            <input type="text"
+                                   placeholder="e.g. 127.0.0.1"
+                                   data-bind="value: pluginSettings.databaseHost" />
                         </div>
                     </div>
                     <div class="control-group">
                         <label class="control-label">Port</label>
                         <div class="controls">
-                            <input type="text" placeholder="e.g. 3306" data-bind="value: pluginSettings.databasePort"/>
+                            <input type="text"
+                                   placeholder="e.g. 3306"
+                                   data-bind="value: pluginSettings.databasePort" />
                         </div>
                     </div>
                     <div class="control-group">
                         <label class="control-label">Database Name</label>
                         <div class="controls">
-                            <input type="text" placeholder="name of the existing, empty database" data-bind="value: pluginSettings.databaseName"/>
+                            <input type="text"
+                                   placeholder="name of the existing, empty database"
+                                   data-bind="value: pluginSettings.databaseName" />
                         </div>
                     </div>
                     <div class="control-group">
                         <label class="control-label">User</label>
                         <div class="controls">
-                            <input type="text" placeholder="database user" data-bind="value: pluginSettings.databaseUser"/>
+                            <input type="text"
+                                   placeholder="database user"
+                                   data-bind="value: pluginSettings.databaseUser" />
                         </div>
                     </div>
                     <div class="control-group">
                         <label class="control-label">Password</label>
                         <div class="controls">
-                            <input type="password" data-bind="value: pluginSettings.databasePassword"/>
+                            <input type="password"
+                                   data-bind="value: pluginSettings.databasePassword" />
                         </div>
                     </div>
 
                     <div class="control-group">
                         <div class="controls">
-                            <button class="btn btn-info" data-bind="click: testDatabaseConnection, enable: !databaseBusy()">Test connection</button>
-                            <button class="btn" data-bind="click: copyDatabaseAction, enable: !databaseBusy()" title="Copy all print jobs from the local SQLite database to the external database">Copy local data to external database</button>
-                            <button class="btn btn-warning" data-bind="click: upgradeDatabaseSchemeAction, enable: !databaseBusy(), visible: databaseSchemeUpgradeNeeded()" title="Run the pending database scheme migration">Upgrade database scheme</button>
+                            <button class="btn btn-info"
+                                    data-bind="click: testDatabaseConnection, enable: !databaseBusy()">Test connection</button>
+                            <button class="btn"
+                                    data-bind="click: copyDatabaseAction, enable: !databaseBusy()"
+                                    title="Copy all print jobs from the local SQLite database to the external database">Copy local data to external database</button>
+                            <button class="btn btn-warning"
+                                    data-bind="click: upgradeDatabaseSchemeAction, enable: !databaseBusy(), visible: databaseSchemeUpgradeNeeded()"
+                                    title="Run the pending database scheme migration">Upgrade database scheme</button>
                         </div>
                     </div>
-                    <div class="control-group" data-bind="visible: databaseSchemeUpgradeNeeded()">
+                    <div class="control-group"
+                         data-bind="visible: databaseSchemeUpgradeNeeded()">
                         <div class="controls">
                             <div class="alert">The external database needs a scheme upgrade. It is not done automatically, because several OctoPrint instances may share this database. Make sure the other instances are not writing to it, then press "Upgrade database scheme".</div>
                         </div>
@@ -696,17 +860,23 @@ M300 S440 P100 ;Playing a beep
                     <div class="controls">
                         <table class="table table-condensed table-hover">
                             <thead>
-                                <tr><th></th><th>Scheme version</th><th>Print jobs</th></tr>
+                                <tr>
+                                    <th></th>
+                                    <th>Scheme version</th>
+                                    <th>Print jobs</th>
+                                </tr>
                             </thead>
                             <tbody>
                                 <tr>
                                     <td>Local SQLite</td>
-                                    <td data-bind="text: databaseLocalSchemeVersion"></td>
+                                    <td data-bind="text: databaseLocalSchemeVersion">
+                                    </td>
                                     <td data-bind="text: databaseLocalJobCount"></td>
                                 </tr>
                                 <tr data-bind="visible: pluginSettings.useExternal()">
                                     <td>External</td>
-                                    <td data-bind="text: databaseExternalSchemeVersion"></td>
+                                    <td data-bind="text: databaseExternalSchemeVersion">
+                                    </td>
                                     <td data-bind="text: databaseExternalJobCount"></td>
                                 </tr>
                             </tbody>
@@ -722,7 +892,9 @@ M300 S440 P100 ;Playing a beep
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
-                            <input type="checkbox" data-bind="checked: pluginSettings.sqlLoggingEnabled" > SQL Logging enabled
+                            <input type="checkbox"
+                                   data-bind="checked: pluginSettings.sqlLoggingEnabled">
+                            SQL Logging enabled
                         </label>
                         <span class="help-inline">Hint: You need to restart your server after you changed the checkbox value.</span>
                     </div>
@@ -733,5 +905,3 @@ M300 S440 P100 ;Playing a beep
     </div>
 
 </form>
-
-

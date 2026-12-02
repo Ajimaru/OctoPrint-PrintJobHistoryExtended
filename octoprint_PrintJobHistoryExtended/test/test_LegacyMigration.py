@@ -1,4 +1,3 @@
-# coding=utf-8
 """
 Tests for adopting the data of a previous "PrintJobHistory" install.
 
@@ -6,7 +5,7 @@ The plugin class cannot be instantiated without a running OctoPrint, so the migr
 methods are exercised on a stand-in that provides only what they touch: a data folder, a
 settings namespace and a logger.
 """
-import json
+
 import os
 import shutil
 import sqlite3
@@ -17,9 +16,9 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from octoprint_PrintJobHistoryExtended import (
-    LEGACY_IDENTIFIER,
-    LEGACY_DATABASE_FILE_NAME,
     DATABASE_FILE_NAME,
+    LEGACY_DATABASE_FILE_NAME,
+    LEGACY_IDENTIFIER,
     PrintJobHistoryExtendedPlugin,
 )
 
@@ -55,10 +54,17 @@ class FakeSettings:
 
 
 class FakeLogger:
-    def info(self, *a, **k): pass
-    def warning(self, *a, **k): pass
-    def error(self, *a, **k): pass
-    def exception(self, *a, **k): pass
+    def info(self, *a, **k):
+        pass
+
+    def warning(self, *a, **k):
+        pass
+
+    def error(self, *a, **k):
+        pass
+
+    def exception(self, *a, **k):
+        pass
 
 
 def createDatabase(path, jobCount):
@@ -82,7 +88,6 @@ def createDatabase(path, jobCount):
 
 
 class LegacyMigrationTest(unittest.TestCase):
-
     def setUp(self):
         self.baseFolder = tempfile.mkdtemp()
         self.dataFolder = os.path.join(self.baseFolder, "data", "PrintJobHistoryExtended")
@@ -129,7 +134,9 @@ class LegacyMigrationTest(unittest.TestCase):
         self.assertTrue(os.path.isfile(target))
         self.assertTrue(self.plugin._databaseHoldsPrintJobs(target))
         # copy, never move - the old install has to keep working
-        self.assertTrue(os.path.isfile(os.path.join(self.legacyFolder, LEGACY_DATABASE_FILE_NAME)))
+        self.assertTrue(
+            os.path.isfile(os.path.join(self.legacyFolder, LEGACY_DATABASE_FILE_NAME))
+        )
 
     def test_migrationCopiesSnapshotFolder(self):
         self.legacyDatabase()
@@ -141,18 +148,24 @@ class LegacyMigrationTest(unittest.TestCase):
         self.plugin._performLegacyMigration()
 
         self.assertTrue(
-            os.path.isfile(os.path.join(self.dataFolder, "snapshots", "20260101-120000.jpg"))
+            os.path.isfile(
+                os.path.join(self.dataFolder, "snapshots", "20260101-120000.jpg")
+            )
         )
 
     def test_fileNamesRestrictsWhatIsCopied(self):
         self.legacyDatabase()
-        with open(os.path.join(self.legacyFolder, "printJobHistory-backup-old.db"), "w") as handle:
+        with open(
+            os.path.join(self.legacyFolder, "printJobHistory-backup-old.db"), "w"
+        ) as handle:
             handle.write("backup")
 
         self.plugin._performLegacyMigration(fileNames=[LEGACY_DATABASE_FILE_NAME])
 
         self.assertTrue(os.path.isfile(os.path.join(self.dataFolder, DATABASE_FILE_NAME)))
-        self.assertFalse(os.path.isfile(os.path.join(self.dataFolder, "printJobHistory-backup-old.db")))
+        self.assertFalse(
+            os.path.isfile(os.path.join(self.dataFolder, "printJobHistory-backup-old.db"))
+        )
 
     # ------------------------------------------------------------------ conflict guard
 
@@ -167,7 +180,9 @@ class LegacyMigrationTest(unittest.TestCase):
         # nothing was touched
         target = os.path.join(self.dataFolder, DATABASE_FILE_NAME)
         connection = sqlite3.connect(target)
-        self.assertEqual(5, connection.execute("SELECT COUNT(*) FROM pjh_printjobmodel").fetchone()[0])
+        self.assertEqual(
+            5, connection.execute("SELECT COUNT(*) FROM pjh_printjobmodel").fetchone()[0]
+        )
         connection.close()
 
     def test_emptyOwnDatabaseIsNotAConflict(self):
@@ -192,12 +207,15 @@ class LegacyMigrationTest(unittest.TestCase):
     # ------------------------------------------------------------------ settings
 
     def test_settingsAreMigratedButPathKeysAreNot(self):
-        self.plugin._settings = FakeSettings(self.baseFolder, {
-            "currencySymbol": "GBP",
-            "databaseFileLocation": "/old/path/printJobHistory.db",
-            "snapshotFileLocation": "/old/path/snapshots",
-            "installed_version": "1.17.5",
-        })
+        self.plugin._settings = FakeSettings(
+            self.baseFolder,
+            {
+                "currencySymbol": "GBP",
+                "databaseFileLocation": "/old/path/printJobHistory.db",
+                "snapshotFileLocation": "/old/path/snapshots",
+                "installed_version": "1.17.5",
+            },
+        )
         self.legacyDatabase()
 
         result = self.plugin._performLegacyMigration(includeSettings=True)
@@ -210,10 +228,13 @@ class LegacyMigrationTest(unittest.TestCase):
         self.assertIsNone(self.plugin._settings.get(["installed_version"]))
 
     def test_applyLegacySettingsOnlyWritesSelectedKeys(self):
-        self.plugin._settings = FakeSettings(self.baseFolder, {
-            "currencySymbol": "GBP",
-            "currencyFormat": "%v %s",
-        })
+        self.plugin._settings = FakeSettings(
+            self.baseFolder,
+            {
+                "currencySymbol": "GBP",
+                "currencyFormat": "%v %s",
+            },
+        )
 
         result = self.plugin._applyLegacySettings(["currencySymbol"])
 
@@ -223,11 +244,14 @@ class LegacyMigrationTest(unittest.TestCase):
 
     def test_oldCameraSwitchesArriveAsImageSource(self):
         # copied as they are, the old switches would be dead keys that control nothing
-        self.plugin._settings = FakeSettings(self.baseFolder, {
-            "currencySymbol": "GBP",
-            "takePluginThumbnailAfterPrint": False,
-            "takeSnapshotOnM118Commnd": True,
-        })
+        self.plugin._settings = FakeSettings(
+            self.baseFolder,
+            {
+                "currencySymbol": "GBP",
+                "takePluginThumbnailAfterPrint": False,
+                "takeSnapshotOnM118Commnd": True,
+            },
+        )
         self.legacyDatabase()
 
         result = self.plugin._performLegacyMigration(includeSettings=True)
@@ -239,15 +263,21 @@ class LegacyMigrationTest(unittest.TestCase):
         self.assertEqual("GBP", self.plugin._settings.get(["currencySymbol"]))
 
     def test_comparisonOffersTheImageSourceInsteadOfTheOldCameraSwitches(self):
-        self.plugin._settings = FakeSettings(self.baseFolder, {"preferedImageSource": "camera"})
+        self.plugin._settings = FakeSettings(
+            self.baseFolder, {"preferedImageSource": "camera"}
+        )
 
         comparison = self.plugin._getLegacySettingsComparison()
 
-        self.assertEqual(["imageSourceAfterPrint"], [entry["key"] for entry in comparison])
+        self.assertEqual(
+            ["imageSourceAfterPrint"], [entry["key"] for entry in comparison]
+        )
         self.assertEqual("camera", comparison[0]["legacyValue"])
 
     def test_applyingTheTranslatedImageSource(self):
-        self.plugin._settings = FakeSettings(self.baseFolder, {"preferedImageSource": "camera"})
+        self.plugin._settings = FakeSettings(
+            self.baseFolder, {"preferedImageSource": "camera"}
+        )
 
         result = self.plugin._applyLegacySettings(["imageSourceAfterPrint"])
 
@@ -257,7 +287,9 @@ class LegacyMigrationTest(unittest.TestCase):
 
     def test_settingsVersionOfThePreviousInstallIsNotCopied(self):
         # it describes the other plugin's settings format, and would skip our own migrations
-        self.plugin._settings = FakeSettings(self.baseFolder, {"_config_version": 3, "currencySymbol": "GBP"})
+        self.plugin._settings = FakeSettings(
+            self.baseFolder, {"_config_version": 3, "currencySymbol": "GBP"}
+        )
 
         result = self.plugin._performLegacyMigration(includeSettings=True)
 
@@ -276,7 +308,9 @@ class LegacyMigrationTest(unittest.TestCase):
         self.assertTrue(undo["success"], undo["errorMessage"])
         self.assertEqual(1, undo["restoredFiles"])
         connection = sqlite3.connect(os.path.join(self.dataFolder, DATABASE_FILE_NAME))
-        self.assertEqual(5, connection.execute("SELECT COUNT(*) FROM pjh_printjobmodel").fetchone()[0])
+        self.assertEqual(
+            5, connection.execute("SELECT COUNT(*) FROM pjh_printjobmodel").fetchone()[0]
+        )
         connection.close()
 
     def test_undoRemovesSettingsThatHadNoValueBefore(self):
@@ -431,7 +465,9 @@ class LegacyMigrationTest(unittest.TestCase):
     def test_databaseAndSnapshotsArePreselectedBackupsAreNot(self):
         self.legacyDatabase()
         os.makedirs(os.path.join(self.legacyFolder, "snapshots"))
-        with open(os.path.join(self.legacyFolder, "printJobHistory-backup-old.db"), "w") as handle:
+        with open(
+            os.path.join(self.legacyFolder, "printJobHistory-backup-old.db"), "w"
+        ) as handle:
             handle.write("backup")
 
         entries = {entry["name"]: entry for entry in self.plugin._getLegacyFileEntries()}

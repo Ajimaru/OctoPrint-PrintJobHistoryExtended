@@ -1,7 +1,5 @@
-
-function StatisticDialog(){
+function StatisticDialog() {
     "use strict";
-
 
     var self = this;
 
@@ -23,41 +21,46 @@ function StatisticDialog(){
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// INIT
 
-    this.init = function(apiClient){
+    this.init = function (apiClient) {
         self.apiClient = apiClient;
 
         self.statisticDialog = $("#dialog_printJobHistoryExtended_statistic");
-    }
+    };
 
-    this.isInitialized = function() {
+    this.isInitialized = function () {
         return self.apiClient != null;
-    }
+    };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SHOW DIALOG
-    this.showDialog = function(tableQuery, closeDialogHandler){
+    this.showDialog = function (tableQuery, closeDialogHandler) {
         self.tableQuery = tableQuery;
         self.closeDialogHandler = closeDialogHandler;
 
-        self.statisticDialog.modal({
-            //minHeight: function() { return Math.max($.fn.modal.defaults.maxHeight() - 80, 250); }
-            keyboard: true,
-            clickClose: false,
-            showClose: false,
-            backdrop: true
-//            backdrop: "static"
-        }).css({
-            width: 'auto',
-            'margin-left': function() { return -($(this).width() /2); }
-        });
+        self.statisticDialog
+            .modal({
+                //minHeight: function() { return Math.max($.fn.modal.defaults.maxHeight() - 80, 250); }
+                keyboard: true,
+                clickClose: false,
+                showClose: false,
+                backdrop: true
+                //            backdrop: "static"
+            })
+            .css({
+                "width": "auto",
+                "margin-left": function () {
+                    return -($(this).width() / 2);
+                }
+            });
 
-//        self.busyIcon(true);
+        //        self.busyIcon(true);
         self.loadStatistics();
-    }
+    };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SOME FUNCTIONs
-    self.loadStatistics = function(){
-        self.apiClient.callLoadStatisticsByQuery(self.tableQuery, function(responseData){
-
+    self.loadStatistics = function () {
+        self.apiClient.callLoadStatisticsByQuery(
+            self.tableQuery,
+            function (responseData) {
                 self.printJobCount(responseData["printJobCount"]);
                 self.query(responseData["query"]);
                 self.fromToDate(responseData["fromToDate"]);
@@ -68,16 +71,14 @@ function StatisticDialog(){
                 self.printResults(responseData["printStatus"]);
                 self.materials(responseData["material"]);
                 self.spools(responseData["spools"]);
-
-            });
-    }
+            }
+        );
+    };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE
-    this.closeDialog  = function(){
-        self.statisticDialog.modal('hide');
+    this.closeDialog = function () {
+        self.statisticDialog.modal("hide");
 
         self.closeDialogHandler();
-    }
-
-
+    };
 }

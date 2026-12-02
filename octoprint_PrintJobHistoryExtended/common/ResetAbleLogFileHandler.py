@@ -1,12 +1,8 @@
-# coding=utf-8
-from __future__ import absolute_import
-
 import logging
 import os
 
 
 class ResetAbleLogFileHandler(logging.FileHandler):
-
     def __init__(self, filename, loggerNameToCapture):
         logging.FileHandler.__init__(self, filename)
 
@@ -17,9 +13,9 @@ class ResetAbleLogFileHandler(logging.FileHandler):
     # 	self.loggerNameToCapture = loggerNameToCapture
 
     def emit(self, record):
-        if (self.loggingStarted):
+        if self.loggingStarted:
             name = record.name  # octoprint.plugins.SpoolManager
-            if (name.startswith(self.loggerNameToCapture)):
+            if name.startswith(self.loggerNameToCapture):
                 # super(logging.FileHandler, self).emit(record)
                 logging.FileHandler.emit(self, record)
 

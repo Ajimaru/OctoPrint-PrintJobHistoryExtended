@@ -1,9 +1,7 @@
-# coding=utf-8
-from __future__ import absolute_import
-
 import logging
 
 from octoprint.filemanager import FileDestinations
+
 from octoprint_PrintJobHistoryExtended.common import StringUtils
 
 # The path a printer reports when it has a job but will not say which file it is. The Bambu
@@ -39,37 +37,56 @@ def _localPathCandidates(filePath):
 
 def _storagePathOf(fileManager, fileOrigin, filePath, logger):
     """
-	The path as the storage knows it: relative to the storage root, no leading slash.
+    The path as the storage knows it: relative to the storage root, no leading slash.
 
-	This is the only form that may be handed to the file manager. A path that is already
-	relative passes through unchanged, and one that is absolute - as this plugin stored it
-	before, and as `path_on_disk` returns it - is turned back into its relative form.
-	"""
+    This is the only form that may be handed to the file manager. A path that is already
+    relative passes through unchanged, and one that is absolute - as this plugin stored it
+    before, and as `path_on_disk` returns it - is turned back into its relative form.
+    """
     try:
         return fileManager.path_in_storage(fileOrigin, filePath)
     except Exception as e:
         # Storage could not make sense of the path. Carry on with what the job recorded:
         # it is what the old code used, and the readability check decides in the end.
-        logger.warning("Could not resolve '" + str(filePath) + "' inside the '" + str(fileOrigin) + "' storage: " + str(e))
+        logger.warning(
+            "Could not resolve '"
+            + str(filePath)
+            + "' inside the '"
+            + str(fileOrigin)
+            + "' storage: "
+            + str(e)
+        )
         return filePath
 
 
 def _resolveLocal(fileManager, filePath, logger):
     resultOfLastCandidate = None
     for candidate in _localPathCandidates(filePath):
-        storagePath = _storagePathOf(fileManager, FileDestinations.LOCAL, candidate, logger)
+        storagePath = _storagePathOf(
+            fileManager, FileDestinations.LOCAL, candidate, logger
+        )
         try:
-            fullFileLocation = fileManager.path_on_disk(FileDestinations.LOCAL, storagePath)
+            fullFileLocation = fileManager.path_on_disk(
+                FileDestinations.LOCAL, storagePath
+            )
         except Exception as e:
             # Not a missing file - the storage could not even say where it would be.
-            logger.warning("Could not locate '" + str(storagePath) + "' on disk: " + str(e))
-            resultOfLastCandidate = _buildResult(False, storagePath,
-                                                 FileDestinations.LOCAL + ":/" + str(storagePath), "unresolvable")
+            logger.warning(
+                "Could not locate '" + str(storagePath) + "' on disk: " + str(e)
+            )
+            resultOfLastCandidate = _buildResult(
+                False,
+                storagePath,
+                FileDestinations.LOCAL + ":/" + str(storagePath),
+                "unresolvable",
+            )
             continue
 
-        if (_isFileReadable(fullFileLocation, logger) == True):
+        if _isFileReadable(fullFileLocation, logger) == True:
             return _buildResult(True, storagePath, fullFileLocation, None)
-        resultOfLastCandidate = _buildResult(False, storagePath, fullFileLocation, "notFound")
+        resultOfLastCandidate = _buildResult(
+            False, storagePath, fullFileLocation, "notFound"
+        )
 
     return resultOfLastCandidate
 
@@ -79,7 +96,9 @@ def _resolveLocal(fileManager, filePath, logger):
 # job is offered for selection and a printer that will not take it says so when asked.
 def _resolvePrinter(fileManager, fileOrigin, filePath, logger):
     storagePath = _storagePathOf(fileManager, fileOrigin, filePath, logger)
-    return _buildResult(True, storagePath, str(fileOrigin) + ":/" + str(storagePath), None)
+    return _buildResult(
+        True, storagePath, str(fileOrigin) + ":/" + str(storagePath), None
+    )
 
 
 def _buildResult(isRePrintable, storagePath, fullFileLocation, notReprintableReason):
@@ -90,24 +109,24 @@ def _buildResult(isRePrintable, storagePath, fullFileLocation, notReprintableRea
         # for people to read: an error message, a tooltip. Never pass this to the file manager.
         "fullFileLocation": fullFileLocation,
         # why it is not reprintable: None, "placeholder", "notFound" or "unresolvable"
-        "notReprintableReason": notReprintableReason
+        "notReprintableReason": notReprintableReason,
     }
 
 
 def isPrintJobReprintable(fileManager, fileOrigin, filePathName, fileName, logger=None):
-    if (logger == None):
+    if logger == None:
         logger = logging.getLogger(__name__)
 
     filePath = filePathName if StringUtils.isNotEmpty(filePathName) else fileName
 
-    if (isPlaceholderFilePath(filePath) == True):
+    if isPlaceholderFilePath(filePath) == True:
         # Nothing was recorded about the file, so there is nothing to select.
         return _buildResult(False, None, PLACEHOLDER_FILE_PATH, "placeholder")
 
     # could be during csv import, assumption it is local
     fileOrigin = fileOriginOrLocal(fileOrigin)
 
-    if (isPrinterHosted(fileOrigin) == False):
+    if isPrinterHosted(fileOrigin) == False:
         return _resolveLocal(fileManager, filePath, logger)
     return _resolvePrinter(fileManager, fileOrigin, filePath, logger)
 
@@ -118,5 +137,7 @@ def _isFileReadable(fullFileLocation, logger):
         with open(fullFileLocation):
             result = True
     except OSError as err:
-        logger.info("Print job file is not readable '" + str(fullFileLocation) + "': " + str(err))
+        logger.info(
+            "Print job file is not readable '" + str(fullFileLocation) + "': " + str(err)
+        )
     return result

@@ -1,6 +1,3 @@
-# coding=utf-8
-from __future__ import absolute_import
-
 import copy
 import datetime
 import logging
@@ -11,24 +8,38 @@ import sqlite3
 import threading
 from contextlib import contextmanager
 
-from octoprint_PrintJobHistoryExtended.WrappedLoggingHandler import WrappedLoggingHandler
+# Explicit imports instead of "from peewee import *": the star-import is what silently made
+# PostgresqlDatabase available, and an explicit list makes the supported backends visible.
+from peewee import (
+    DatabaseError,
+    DateField,
+    DateTimeField,
+    DecimalField,
+    FloatField,
+    IntegerField,
+    InterfaceError,
+    MySQLDatabase,
+    OperationalError,
+    SqliteDatabase,
+    chunked,
+    fn,
+)
+from playhouse.pool import PooledMySQLDatabase
+from playhouse.shortcuts import model_to_dict
+
 from octoprint_PrintJobHistoryExtended.api import TransformPrintJob2JSON
 from octoprint_PrintJobHistoryExtended.common import StringUtils
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
+from octoprint_PrintJobHistoryExtended.models.PluginMetaDataModel import (
+    PluginMetaDataModel,
+)
 from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
-from octoprint_PrintJobHistoryExtended.models.PluginMetaDataModel import PluginMetaDataModel
+
 # from octoprint_PrintJobHistoryExtended.models.PrintJobSpoolMapModel import PrintJobSpoolMapModel
 from octoprint_PrintJobHistoryExtended.models.TemperatureModel import TemperatureModel
-# Explicit imports instead of "from peewee import *": the star-import is what silently made
-# PostgresqlDatabase available, and an explicit list makes the supported backends visible.
-from peewee import SqliteDatabase, MySQLDatabase, chunked, fn, \
-    OperationalError, InterfaceError, IntegrityError, DatabaseError, \
-    FloatField, IntegerField, DecimalField, DateTimeField, DateField
-from playhouse.pool import PooledMySQLDatabase
-from playhouse.shortcuts import model_to_dict
-
+from octoprint_PrintJobHistoryExtended.WrappedLoggingHandler import WrappedLoggingHandler
 
 FORCE_CREATE_TABLES = False
 SQL_LOGGING = False
@@ -62,15 +73,14 @@ SAFE_SQL_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 MODELS = [PluginMetaDataModel, PrintJobModel, FilamentModel, TemperatureModel, CostModel]
 
 
-class DatabaseManager(object):
-
+class DatabaseManager:
     class DatabaseSettings:
         """Carrier for everything needed to open a database connection.
 
-		Deliberately a plain object and not the plugin settings themselves, because the
-		connection test and the meta-data reader build a connection from a candidate
-		configuration, and the local -> external copy swaps one in and restores it afterwards.
-		"""
+        Deliberately a plain object and not the plugin settings themselves, because the
+        connection test and the meta-data reader build a connection from a candidate
+        configuration, and the local -> external copy swaps one in and restores it afterwards.
+        """
 
         def __init__(self):
             self.baseFolder = ""
@@ -86,22 +96,34 @@ class DatabaseManager(object):
         def __str__(self):
             # The password is masked on purpose: this object is logged to octoprint.log.
             return (
-                "DatabaseSettings[useExternal=" + str(self.useExternal) +
-                ", type=" + str(self.type) +
-                ", host=" + str(self.host) +
-                ", port=" + str(self.port) +
-                ", name=" + str(self.name) +
-                ", user=" + str(self.user) +
-                ", password=" + ("***" if self.password else "") +
-                ", fileLocation=" + str(self.fileLocation) + "]"
+                "DatabaseSettings[useExternal="
+                + str(self.useExternal)
+                + ", type="
+                + str(self.type)
+                + ", host="
+                + str(self.host)
+                + ", port="
+                + str(self.port)
+                + ", name="
+                + str(self.name)
+                + ", user="
+                + str(self.user)
+                + ", password="
+                + ("***" if self.password else "")
+                + ", fileLocation="
+                + str(self.fileLocation)
+                + "]"
             )
-
 
     def __init__(self, parentLogger, sqlLoggingEnabled):
 
         self.sqlLoggingEnabled = sqlLoggingEnabled
-        self._logger = logging.getLogger(parentLogger.name + "." + self.__class__.__name__)
-        self._sqlLogger = logging.getLogger(parentLogger.name + "." + self.__class__.__name__ + ".SQL")
+        self._logger = logging.getLogger(
+            parentLogger.name + "." + self.__class__.__name__
+        )
+        self._sqlLogger = logging.getLogger(
+            parentLogger.name + "." + self.__class__.__name__ + ".SQL"
+        )
 
         self._database = None
         self._databaseFileLocation = None
@@ -123,18 +145,21 @@ class DatabaseManager(object):
 
     def _isMissingTableError(self, errorMessage):
         """Does this error mean "the table is not there yet"? The wording differs per backend."""
-        return (errorMessage.startswith("no such table")		# SQLite
-                or "doesn't exist" in errorMessage)			# MySQL, error 1146
+        return (
+            errorMessage.startswith("no such table")  # SQLite
+            or "doesn't exist" in errorMessage
+        )  # MySQL, error 1146
 
     def _createOrUpgradeSchemeIfNecessary(self):
         schemeVersionFromDatabaseModel = None
         try:
-            schemeVersionFromDatabaseModel = PluginMetaDataModel.get(PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION)
+            schemeVersionFromDatabaseModel = PluginMetaDataModel.get(
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+            )
             pass
         except Exception as e:
             errorMessage = str(e)
             if self._isMissingTableError(errorMessage):
-
                 self._logger.info("Create database-table, because didn't exists")
                 self._createDatabaseTables()
             else:
@@ -142,24 +167,33 @@ class DatabaseManager(object):
 
         if not schemeVersionFromDatabaseModel == None:
             currentDatabaseSchemeVersion = int(schemeVersionFromDatabaseModel.value)
-            if (currentDatabaseSchemeVersion < CURRENT_DATABASE_SCHEME_VERSION):
+            if currentDatabaseSchemeVersion < CURRENT_DATABASE_SCHEME_VERSION:
                 # An external database can be shared by several OctoPrint instances. Letting
                 # each of them start an ALTER TABLE on it at boot is a corruption path, so the
                 # migration is deferred to an explicit button in the settings.
-                if (self._databaseSettings.useExternal == True):
+                if self._databaseSettings.useExternal == True:
                     self._logger.warning(
                         "Database-scheme upgrade needed, but it is not done automatically for an "
                         "external database. Use the 'Upgrade database scheme' button in the plugin "
-                        "settings (Storage tab).")
+                        "settings (Storage tab)."
+                    )
                     self._schemeUpgradeNeeded = True
                     return
 
                 # evautate upgrade steps (from 1-2 , 1...6)
-                self._logger.info("We need to upgrade the database scheme from: '" + str(currentDatabaseSchemeVersion) + "' to: '" + str(CURRENT_DATABASE_SCHEME_VERSION) + "'")
+                self._logger.info(
+                    "We need to upgrade the database scheme from: '"
+                    + str(currentDatabaseSchemeVersion)
+                    + "' to: '"
+                    + str(CURRENT_DATABASE_SCHEME_VERSION)
+                    + "'"
+                )
 
                 try:
                     self.backupDatabaseFile(self._databasePath)
-                    self._upgradeDatabase(currentDatabaseSchemeVersion, CURRENT_DATABASE_SCHEME_VERSION)
+                    self._upgradeDatabase(
+                        currentDatabaseSchemeVersion, CURRENT_DATABASE_SCHEME_VERSION
+                    )
                 except Exception as e:
                     self._logger.error("Error during database upgrade!!!!")
                     self._logger.exception(e)
@@ -170,29 +204,28 @@ class DatabaseManager(object):
                 self._schemeUpgradeNeeded = False
         pass
 
-
     def upgradeDatabaseScheme(self):
         """Run the pending migration explicitly. Used for external databases, where the
-		automatic upgrade at startup is refused on purpose."""
-        result = {
-            "success": False,
-            "errorMessage": None,
-            "schemeVersion": None
-        }
+        automatic upgrade at startup is refused on purpose."""
+        result = {"success": False, "errorMessage": None, "schemeVersion": None}
         try:
             schemeVersionModel = PluginMetaDataModel.get(
-                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION)
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+            )
             currentDatabaseSchemeVersion = int(schemeVersionModel.value)
 
-            if (currentDatabaseSchemeVersion >= CURRENT_DATABASE_SCHEME_VERSION):
+            if currentDatabaseSchemeVersion >= CURRENT_DATABASE_SCHEME_VERSION:
                 result["success"] = True
                 result["schemeVersion"] = currentDatabaseSchemeVersion
                 return result
 
-            self._upgradeDatabase(currentDatabaseSchemeVersion, CURRENT_DATABASE_SCHEME_VERSION)
+            self._upgradeDatabase(
+                currentDatabaseSchemeVersion, CURRENT_DATABASE_SCHEME_VERSION
+            )
 
             schemeVersionModel = PluginMetaDataModel.get(
-                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION)
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+            )
             result["schemeVersion"] = int(schemeVersionModel.value)
             result["success"] = True
             self._schemeUpgradeNeeded = False
@@ -206,13 +239,19 @@ class DatabaseManager(object):
     # download the backup BEFORE the scheme upgrade runs.
     def createLocalDatabaseBackup(self):
         result = {"success": False, "backupFileName": None, "errorMessage": None}
-        if (self._databaseSettings.useExternal == True):
-            result["errorMessage"] = "A database file backup is only available for the local SQLite database."
+        if self._databaseSettings.useExternal == True:
+            result["errorMessage"] = (
+                "A database file backup is only available for the local SQLite database."
+            )
             return result
         try:
-            backupFilePath = self.backupDatabaseFile(os.path.dirname(self._databaseFileLocation))
-            if (backupFilePath == None):
-                result["errorMessage"] = "Could not create the database file backup (no database file found)."
+            backupFilePath = self.backupDatabaseFile(
+                os.path.dirname(self._databaseFileLocation)
+            )
+            if backupFilePath == None:
+                result["errorMessage"] = (
+                    "Could not create the database file backup (no database file found)."
+                )
                 return result
             result["backupFileName"] = os.path.basename(backupFilePath)
             result["success"] = True
@@ -223,18 +262,27 @@ class DatabaseManager(object):
 
     # Plain-SQL dump of the external MySQL database, so no mysqldump binary is required on the host.
     def exportMySQLDatabaseDump(self):
-        if (self._databaseSettings.useExternal == False or
-            self._databaseSettings.type != SettingsKeys.KEY_DATABASE_TYPE_MYSQL):
+        if (
+            self._databaseSettings.useExternal == False
+            or self._databaseSettings.type != SettingsKeys.KEY_DATABASE_TYPE_MYSQL
+        ):
             return {
                 "success": False,
                 "dump": None,
-                "errorMessage": "Database dump export is only supported for external MySQL databases."
+                "errorMessage": "Database dump export is only supported for external MySQL databases.",
             }
         try:
-            if (self.connectToDatabase() == False):
-                return {"success": False, "dump": None,
-                        "errorMessage": "Could not connect to the external MySQL database."}
-            return {"success": True, "dump": self._generateMySQLDumpText(), "errorMessage": None}
+            if self.connectToDatabase() == False:
+                return {
+                    "success": False,
+                    "dump": None,
+                    "errorMessage": "Could not connect to the external MySQL database.",
+                }
+            return {
+                "success": True,
+                "dump": self._generateMySQLDumpText(),
+                "errorMessage": None,
+            }
         except Exception as e:
             self._logger.exception("exportMySQLDatabaseDump")
             return {"success": False, "dump": None, "errorMessage": str(e)}
@@ -245,10 +293,16 @@ class DatabaseManager(object):
 
         schemeVersion = str(CURRENT_DATABASE_SCHEME_VERSION)
         try:
-            schemeVersion = str(PluginMetaDataModel.get(
-                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION).value)
+            schemeVersion = str(
+                PluginMetaDataModel.get(
+                    PluginMetaDataModel.key
+                    == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+                ).value
+            )
         except Exception:
-            self._logger.warning("Could not read the database scheme version for the dump header, using default.")
+            self._logger.warning(
+                "Could not read the database scheme version for the dump header, using default."
+            )
 
         now = datetime.datetime.now()
         dumpLines = [
@@ -258,7 +312,7 @@ class DatabaseManager(object):
             "-- exportDate: " + now.strftime("%Y-%m-%d %H:%M:%S"),
             "",
             "SET NAMES utf8mb4;",
-            ""
+            "",
         ]
 
         for model in MODELS:
@@ -271,40 +325,66 @@ class DatabaseManager(object):
             dumpLines.append("")
 
             cursor = self._database.execute_sql("SHOW COLUMNS FROM `" + tableName + "`")
-            columnNames = [self._assertSafeSQLIdentifier(column[0]) for column in cursor.fetchall()]
+            columnNames = [
+                self._assertSafeSQLIdentifier(column[0]) for column in cursor.fetchall()
+            ]
             columnList = ", ".join(["`" + columnName + "`" for columnName in columnNames])
 
-            cursor = self._database.execute_sql("SELECT " + columnList + " FROM `" + tableName + "`")
+            cursor = self._database.execute_sql(
+                "SELECT " + columnList + " FROM `" + tableName + "`"
+            )
             for row in cursor.fetchall():
                 valueList = ", ".join([rawConnection.escape(value) for value in row])
-                dumpLines.append("INSERT INTO `" + tableName + "` (" + columnList + ") VALUES (" + valueList + ");")
+                dumpLines.append(
+                    "INSERT INTO `"
+                    + tableName
+                    + "` ("
+                    + columnList
+                    + ") VALUES ("
+                    + valueList
+                    + ");"
+                )
             dumpLines.append("")
 
         return "\n".join(dumpLines)
 
-    def _upgradeDatabase(self,currentDatabaseSchemeVersion, targetDatabaseSchemeVersion):
+    def _upgradeDatabase(self, currentDatabaseSchemeVersion, targetDatabaseSchemeVersion):
 
-        migrationFunctions = [self._upgradeFrom1To2,
-                              self._upgradeFrom2To3,
-                              self._upgradeFrom3To4,
-                              self._upgradeFrom4To5,
-                              self._upgradeFrom5To6,
-                              self._upgradeFrom6To7,
-                              self._upgradeFrom7To8,
-                              self._upgradeFrom8To9,
-                              self._upgradeFrom9To10
-                              ]
+        migrationFunctions = [
+            self._upgradeFrom1To2,
+            self._upgradeFrom2To3,
+            self._upgradeFrom3To4,
+            self._upgradeFrom4To5,
+            self._upgradeFrom5To6,
+            self._upgradeFrom6To7,
+            self._upgradeFrom7To8,
+            self._upgradeFrom8To9,
+            self._upgradeFrom9To10,
+        ]
 
         # Migrations 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted identifiers, the
         # SQLite table-rebuild idiom) and cannot run against MySQL.
-        if (self._databaseSettings.useExternal == True and currentDatabaseSchemeVersion < FIRST_PORTABLE_SCHEME_VERSION):
+        if (
+            self._databaseSettings.useExternal == True
+            and currentDatabaseSchemeVersion < FIRST_PORTABLE_SCHEME_VERSION
+        ):
             raise DatabaseError(
-                "Upgrades from scheme version " + str(currentDatabaseSchemeVersion) +
-                " are not supported for external databases. Migrate the local database first, "
-                "then copy it to the external database.")
+                "Upgrades from scheme version "
+                + str(currentDatabaseSchemeVersion)
+                + " are not supported for external databases. Migrate the local database first, "
+                "then copy it to the external database."
+            )
 
-        for migrationMethodIndex in range(currentDatabaseSchemeVersion -1, targetDatabaseSchemeVersion -1):
-            self._logger.info("Database migration from '" + str(migrationMethodIndex + 1) + "' to '" + str(migrationMethodIndex + 2) + "'")
+        for migrationMethodIndex in range(
+            currentDatabaseSchemeVersion - 1, targetDatabaseSchemeVersion - 1
+        ):
+            self._logger.info(
+                "Database migration from '"
+                + str(migrationMethodIndex + 1)
+                + "' to '"
+                + str(migrationMethodIndex + 2)
+                + "'"
+            )
             migrationFunctions[migrationMethodIndex]()
             pass
         pass
@@ -324,21 +404,35 @@ class DatabaseManager(object):
 
         # SQLite spells a float REAL, MySQL treats REAL as an alias whose precision depends on
         # REAL_AS_FLOAT, so name DOUBLE explicitly there.
-        floatColumnType = "DOUBLE" if self._databaseSettings.useExternal == True else "REAL"
+        floatColumnType = (
+            "DOUBLE" if self._databaseSettings.useExternal == True else "REAL"
+        )
 
         # Each column is checked on its own so a half-applied migration still completes.
-        if ("electricityKwh" in columnNames):
-            self._logger.info("  column 'electricityKwh' already present, skipping ALTER TABLE")
+        if "electricityKwh" in columnNames:
+            self._logger.info(
+                "  column 'electricityKwh' already present, skipping ALTER TABLE"
+            )
         else:
-            self._database.execute_sql("ALTER TABLE " + tableName + " ADD COLUMN electricityKwh " + floatColumnType)
+            self._database.execute_sql(
+                "ALTER TABLE "
+                + tableName
+                + " ADD COLUMN electricityKwh "
+                + floatColumnType
+            )
 
-        if ("costSource" in columnNames):
-            self._logger.info("  column 'costSource' already present, skipping ALTER TABLE")
+        if "costSource" in columnNames:
+            self._logger.info(
+                "  column 'costSource' already present, skipping ALTER TABLE"
+            )
         else:
-            self._database.execute_sql("ALTER TABLE " + tableName + " ADD COLUMN costSource VARCHAR(255)")
+            self._database.execute_sql(
+                "ALTER TABLE " + tableName + " ADD COLUMN costSource VARCHAR(255)"
+            )
 
         PluginMetaDataModel.update(value="10").where(
-            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION).execute()
+            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+        ).execute()
 
         self._logger.info(" Successfully 9 -> 10")
         pass
@@ -355,21 +449,38 @@ class DatabaseManager(object):
         # of them will reach this code.
         tableName = self._assertSafeSQLIdentifier("pjh_printjobmodel")
         columnNames = [column.name for column in self._database.get_columns(tableName)]
-        if ("instanceName" in columnNames):
-            self._logger.info("  column 'instanceName' already present, skipping ALTER TABLE")
+        if "instanceName" in columnNames:
+            self._logger.info(
+                "  column 'instanceName' already present, skipping ALTER TABLE"
+            )
         else:
-            self._database.execute_sql("ALTER TABLE " + tableName + " ADD COLUMN instanceName VARCHAR(255)")
+            self._database.execute_sql(
+                "ALTER TABLE " + tableName + " ADD COLUMN instanceName VARCHAR(255)"
+            )
 
         # Rows that existed before this migration came from this instance's own local database,
         # so they can be attributed. On an external database a NULL may belong to any instance,
         # so it is left alone.
-        if (self._databaseSettings.useExternal == False and StringUtils.isEmpty(self._instanceName) == False):
-            updatedRows = PrintJobModel.update(instanceName=self._instanceName).where(
-                PrintJobModel.instanceName.is_null()).execute()
-            self._logger.info("  assigned instance name '" + self._instanceName + "' to " + str(updatedRows) + " existing print jobs")
+        if (
+            self._databaseSettings.useExternal == False
+            and StringUtils.isEmpty(self._instanceName) == False
+        ):
+            updatedRows = (
+                PrintJobModel.update(instanceName=self._instanceName)
+                .where(PrintJobModel.instanceName.is_null())
+                .execute()
+            )
+            self._logger.info(
+                "  assigned instance name '"
+                + self._instanceName
+                + "' to "
+                + str(updatedRows)
+                + " existing print jobs"
+            )
 
         PluginMetaDataModel.update(value="9").where(
-            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION).execute()
+            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+        ).execute()
 
         self._logger.info(" Successfully 8 -> 9")
         pass
@@ -408,9 +519,9 @@ class DatabaseManager(object):
 
         ## Changeset
         # - NEW CostModel
-        # - Droping costUnit, because now there is a general plugin-setting
+        # - Dropping costUnit, because now there is a general plugin-setting
 
-        # 			ALTER TABLE "pjh_filamentmodel" DROP COLUMN "spoolCostUnit"; Not working for DB Release < 3.30.0 (offical 3.35.0)
+        # 			ALTER TABLE "pjh_filamentmodel" DROP COLUMN "spoolCostUnit"; Not working for DB Release < 3.30.0 (official 3.35.0)
         sql = """
 		PRAGMA foreign_keys=off;
 		BEGIN TRANSACTION;
@@ -507,8 +618,8 @@ class DatabaseManager(object):
 
 			INSERT INTO 'pjh_filamentmodel'
 			(databaseId, created, printJob_id, vendor, diameter, density, material, spoolName, spoolCost, spoolCostUnit, weight, usedLength, calculatedLength, usedWeight, usedCost, toolId)
-			 SELECT databaseId, created, printJob_id, profileVendor, diameter, density, material, spoolName, spoolCost, spoolCostUnit, spoolWeight, usedLength, calculatedLength, usedWeight, usedCost, toolId
-			 FROM 'pjh_filamentmodel_old';
+			SELECT databaseId, created, printJob_id, profileVendor, diameter, density, material, spoolName, spoolCost, spoolCostUnit, spoolWeight, usedLength, calculatedLength, usedWeight, usedCost, toolId
+			FROM 'pjh_filamentmodel_old';
 
 			DROP TABLE 'pjh_filamentmodel_old';
 
@@ -607,8 +718,8 @@ class DatabaseManager(object):
 				FOREIGN KEY ("printJob_id") REFERENCES "pjh_printjobmodel" ("databaseId") ON DELETE CASCADE);
 
 				INSERT INTO 'pjh_filamentmodel' (databaseId, created, printJob_id, profileVendor, diameter, density, material, spoolName, spoolCost, spoolCostUnit, spoolWeight, usedLength, calculatedLength, usedWeight, usedCost)
-				  SELECT databaseId, created, printJob_id, profileVendor, diameter, density, material, spoolName, spoolCost, spoolCostUnit, spoolWeight, usedLength, calculatedLength, usedWeight, usedCost
-				  FROM 'pjh_filamentmodel_old';
+				SELECT databaseId, created, printJob_id, profileVendor, diameter, density, material, spoolName, spoolCost, spoolCostUnit, spoolWeight, usedLength, calculatedLength, usedWeight, usedCost
+				FROM 'pjh_filamentmodel_old';
 
 				DROP TABLE 'pjh_filamentmodel_old';
 
@@ -621,8 +732,6 @@ class DatabaseManager(object):
         connection.close()
         pass
 
-
-
     def _createDatabaseTables(self):
         self._database.connect(reuse_if_open=True)
         # MySQL/InnoDB really enforces the foreign keys (SQLite does not by default), so the
@@ -631,13 +740,12 @@ class DatabaseManager(object):
         self._database.drop_tables(MODELS, safe=True)
         self._database.create_tables(MODELS)
 
-        PluginMetaDataModel.create(key=PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION, value=CURRENT_DATABASE_SCHEME_VERSION)
+        PluginMetaDataModel.create(
+            key=PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,
+            value=CURRENT_DATABASE_SCHEME_VERSION,
+        )
         self._database.close()
         self._logger.info("Database tables created")
-
-
-
-
 
     ################################################################################################### public functions
 
@@ -647,59 +755,60 @@ class DatabaseManager(object):
             raise ValueError("Unsafe SQL identifier: '" + str(identifier) + "'")
         return identifier
 
-
     def _isLostConnection(self, exception):
         """True when the exception means the connection died and a reconnect would help."""
         errorArgs = getattr(exception, "args", None)
-        if (errorArgs and len(errorArgs) > 0 and errorArgs[0] in LOST_CONNECTION_ERROR_CODES):
+        if (
+            errorArgs
+            and len(errorArgs) > 0
+            and errorArgs[0] in LOST_CONNECTION_ERROR_CODES
+        ):
             return True
         errorMessage = str(exception).lower()
         for lostConnectionMessage in LOST_CONNECTION_MESSAGES:
-            if (lostConnectionMessage in errorMessage):
+            if lostConnectionMessage in errorMessage:
                 return True
         return False
-
 
     def _closeDatabaseObject(self, database):
         """Hand every connection of this database object back.
 
-		A pool's plain close() only returns the CALLING thread's connection; the ones other
-		threads checked out stay open and the object keeps them even after it is replaced.
-		close_all() is what actually empties it. Plain Sqlite/MySQL objects have no such
-		method, hence the fallback.
-		"""
-        if (database == None):
+        A pool's plain close() only returns the CALLING thread's connection; the ones other
+        threads checked out stay open and the object keeps them even after it is replaced.
+        close_all() is what actually empties it. Plain Sqlite/MySQL objects have no such
+        method, hence the fallback.
+        """
+        if database == None:
             return
         try:
             closeAll = getattr(database, "close_all", None)
-            if (closeAll != None):
+            if closeAll != None:
                 closeAll()
             else:
                 database.close()
         except Exception as e:
             self._logger.warning("Could not close database connection: " + str(e))
 
-
     @contextmanager
     def _connectionScope(self):
         """Hold a connection for the duration of the block, then give it back to the pool.
 
-		Without this every worker thread keeps the slot it once checked out - peewee stores
-		the connection in threading.local and autoconnect opens one silently - so the pool
-		runs dry after max_connections threads have touched the database.
+        Without this every worker thread keeps the slot it once checked out - peewee stores
+        the connection in threading.local and autoconnect opens one silently - so the pool
+        runs dry after max_connections threads have touched the database.
 
-		Re-entrant: only the outermost scope on a thread closes. Nested calls
-		(calculatePrintJobsStatisticByQuery -> loadPrintJobsByQuery) therefore share one
-		connection instead of the inner one closing it under the outer one's feet.
+        Re-entrant: only the outermost scope on a thread closes. Nested calls
+        (calculatePrintJobsStatisticByQuery -> loadPrintJobsByQuery) therefore share one
+        connection instead of the inner one closing it under the outer one's feet.
 
-		The database object is captured once on entry and only that local is used to close.
-		Re-reading self._database in the finally would close a slot on the wrong object
-		after a concurrent reconnect replaced it.
-		"""
-        if (self._database == None):
+        The database object is captured once on entry and only that local is used to close.
+        Re-reading self._database in the finally would close a slot on the wrong object
+        after a concurrent reconnect replaced it.
+        """
+        if self._database == None:
             self.connectToDatabase()
         database = self._database
-        if (database == None):
+        if database == None:
             # Nothing to hold open - let the operation fail with its own error.
             yield
             return
@@ -707,35 +816,45 @@ class DatabaseManager(object):
         depth = getattr(self._connectionDepth, "value", 0)
         self._connectionDepth.value = depth + 1
         try:
-            if (depth == 0 and database.is_closed() == True):
+            if depth == 0 and database.is_closed() == True:
                 database.connect(reuse_if_open=True)
             yield
         finally:
             self._connectionDepth.value = depth
-            if (depth == 0):
+            if depth == 0:
                 try:
                     # close() raises while a transaction is open, which would bury the real
                     # exception on a rollback path.
-                    if (database.is_closed() == False and database.in_transaction() == False):
+                    if (
+                        database.is_closed() == False
+                        and database.in_transaction() == False
+                    ):
                         database.close()
                 except Exception as e:
-                    self._logger.debug("Could not return the connection to the pool: " + str(e))
-
+                    self._logger.debug(
+                        "Could not return the connection to the pool: " + str(e)
+                    )
 
     def _materializePrintJobs(self, query, operationName):
         """Run the query and pull everything it needs while the connection is still held.
 
-		Returning peewee's lazy ModelSelect made the caller trigger the query AFTER the
-		connection had gone back to the pool. Worse, transformPrintJobModel reaches for
-		filaments, temperatures and costs per job, so a page of N jobs fired 3N more
-		queries outside any scope. Priming those caches here keeps all of it inside.
-		"""
+        Returning peewee's lazy ModelSelect made the caller trigger the query AFTER the
+        connection had gone back to the pool. Worse, transformPrintJobModel reaches for
+        filaments, temperatures and costs per job, so a page of N jobs fired 3N more
+        queries outside any scope. Priming those caches here keeps all of it inside.
+        """
         allPrintJobs = list(query)
 
-        if (len(allPrintJobs) > MATERIALIZE_WARNING_THRESHOLD):
+        if len(allPrintJobs) > MATERIALIZE_WARNING_THRESHOLD:
             self._logger.warning(
-                "'" + operationName + "' loaded " + str(len(allPrintJobs))
-                + " print jobs into memory (threshold " + str(MATERIALIZE_WARNING_THRESHOLD) + ")")
+                "'"
+                + operationName
+                + "' loaded "
+                + str(len(allPrintJobs))
+                + " print jobs into memory (threshold "
+                + str(MATERIALIZE_WARNING_THRESHOLD)
+                + ")"
+            )
 
         for printJob in allPrintJobs:
             # Each of these memoises on the model, so the later call in the transformer
@@ -746,87 +865,90 @@ class DatabaseManager(object):
 
         return allPrintJobs
 
-
     def _executeWithRetry(self, operation, operationName):
         """Run a database operation, reconnecting once if the connection was lost.
 
-		Only safe for single statements and for operations wrapped in their own atomic()
-		block: the server rolls an interrupted transaction back, so the retry is a clean
-		re-run rather than a partial duplicate. Never use this around a multi-statement
-		sequence that is not inside a transaction.
+        Only safe for single statements and for operations wrapped in their own atomic()
+        block: the server rolls an interrupted transaction back, so the retry is a clean
+        re-run rather than a partial duplicate. Never use this around a multi-statement
+        sequence that is not inside a transaction.
 
-		The connection scope sits INSIDE each attempt on purpose: a scope around the retry
-		would capture the database object from before the reconnect and then close a slot
-		on the object that was just thrown away.
-		"""
+        The connection scope sits INSIDE each attempt on purpose: a scope around the retry
+        would capture the database object from before the reconnect and then close a slot
+        on the object that was just thrown away.
+        """
         try:
             with self._connectionScope():
                 return operation()
         except (OperationalError, InterfaceError) as e:
-            if (not self._isLostConnection(e)):
+            if not self._isLostConnection(e):
                 raise
-            self._logger.warning("Lost database connection during '" + operationName + "', reconnecting...")
+            self._logger.warning(
+                "Lost database connection during '" + operationName + "', reconnecting..."
+            )
             try:
                 self.closeDatabase()
             except Exception:
-                pass	# the connection is gone anyway
+                pass  # the connection is gone anyway
             self.connectToDatabase()
             with self._connectionScope():
                 return operation()
 
-
     def _sanitizeRowForStrictDatabase(self, model, rowDict):
         """Make a row read from SQLite acceptable to MySQL.
 
-		SQLite does not enforce column types, so historic rows can hold an empty string in a
-		numeric column. MySQL rejects that with "Incorrect double value: ''". Empty strings in
-		numeric and date fields therefore become NULL, which is what they always meant.
-		"""
+        SQLite does not enforce column types, so historic rows can hold an empty string in a
+        numeric column. MySQL rejects that with "Incorrect double value: ''". Empty strings in
+        numeric and date fields therefore become NULL, which is what they always meant.
+        """
         for field in model._meta.sorted_fields:
             fieldName = field.name
-            if (fieldName not in rowDict):
+            if fieldName not in rowDict:
                 continue
             value = rowDict[fieldName]
-            if (isinstance(value, str) == False or value.strip() != ""):
+            if isinstance(value, str) == False or value.strip() != "":
                 continue
-            if (isinstance(field, (FloatField, IntegerField, DecimalField, DateTimeField, DateField))):
+            if isinstance(
+                field, (FloatField, IntegerField, DecimalField, DateTimeField, DateField)
+            ):
                 rowDict[fieldName] = None
         return rowDict
-
 
     def _buildDatabaseConnection(self, databaseSettings=None, pooled=True):
         """Create the peewee database object matching the given (or the current) settings.
 
-		The object is NOT bound to the models and is not stored on self. Callers that want a
-		throwaway connection can therefore use it without touching global state.
+        The object is NOT bound to the models and is not stored on self. Callers that want a
+        throwaway connection can therefore use it without touching global state.
 
-		pooled=False returns an unpooled MySQL connection. A pool is worth its overhead only
-		for the long-lived connection; building one per request means every short-lived reader
-		opens its own pool, and those connections compete with the live pool for the server's
-		connection slots.
-		"""
-        if (databaseSettings == None):
+        pooled=False returns an unpooled MySQL connection. A pool is worth its overhead only
+        for the long-lived connection; building one per request means every short-lived reader
+        opens its own pool, and those connections compete with the live pool for the server's
+        connection slots.
+        """
+        if databaseSettings == None:
             databaseSettings = self._databaseSettings
 
-        if (databaseSettings.useExternal == False):
+        if databaseSettings.useExternal == False:
             # check_same_thread is an sqlite3 kwarg. peewee forwards unknown kwargs straight
             # to the driver, so it must never reach the MySQL branch.
             return SqliteDatabase(databaseSettings.fileLocation, check_same_thread=False)
 
         databaseType = databaseSettings.type
-        if (databaseType != SettingsKeys.KEY_DATABASE_TYPE_MYSQL):
-            raise ValueError("Unsupported external database type: '" + str(databaseType) + "'")
+        if databaseType != SettingsKeys.KEY_DATABASE_TYPE_MYSQL:
+            raise ValueError(
+                "Unsupported external database type: '" + str(databaseType) + "'"
+            )
 
         # charset is set explicitly: MySQL's default "utf8" is 3-byte and cannot store emoji
         # in file names or notes.
-        if (pooled == False):
+        if pooled == False:
             return MySQLDatabase(
                 databaseSettings.name,
                 user=databaseSettings.user,
                 password=databaseSettings.password,
                 host=databaseSettings.host,
                 port=int(databaseSettings.port),
-                charset="utf8mb4"
+                charset="utf8mb4",
             )
 
         # Pooled, because stale_timeout recycles connections before MySQL's wait_timeout (or a
@@ -846,9 +968,8 @@ class DatabaseManager(object):
             max_connections=POOL_MAX_CONNECTIONS,
             stale_timeout=280,
             timeout=POOL_WAIT_TIMEOUT_IN_SECONDS,
-            charset="utf8mb4"
+            charset="utf8mb4",
         )
-
 
     def connectToDatabase(self, sendErrorPopUp=True):
         """(Re)build the connection from the current settings and bind the models to it."""
@@ -862,81 +983,76 @@ class DatabaseManager(object):
                 DatabaseManager.db = self._database
                 self._database.bind(MODELS)
                 self._database.connect(reuse_if_open=True)
-                if (previousDatabase != None and previousDatabase is not self._database):
+                if previousDatabase != None and previousDatabase is not self._database:
                     self._closeDatabaseObject(previousDatabase)
             return True
         except Exception as e:
-            self._logger.error("Could not connect to database " + str(self._databaseSettings))
+            self._logger.error(
+                "Could not connect to database " + str(self._databaseSettings)
+            )
             self._logger.exception(e)
-            if (sendErrorPopUp == True and self.sendErrorMessageToClient != None):
-                self.sendErrorMessageToClient("PJH-DatabaseManager",
-                                              "Could not connect to the database. See OctoPrint.log for details!")
+            if sendErrorPopUp == True and self.sendErrorMessageToClient != None:
+                self.sendErrorMessageToClient(
+                    "PJH-DatabaseManager",
+                    "Could not connect to the database. See OctoPrint.log for details!",
+                )
             return False
-
 
     def closeDatabase(self):
         # close_all(), not close(): see _closeDatabaseObject. on_settings_save closes and
         # rebuilds the database, so a plain close() here leaked a pool per settings save.
         self._closeDatabaseObject(self._database)
 
-
     def releaseThreadConnection(self):
         """Give back a connection this thread holds outside any _connectionScope.
 
-		peewee's autoconnect opens a connection silently for any query that runs outside a
-		scope, and the thread then keeps it in threading.local for ever. On a long-lived
-		thread like OctoPrint's event dispatcher that connection idles for hours until MySQL
-		(or a router) drops it, and the next query on the thread fails with "server has gone
-		away". Returning it to the pool means the next checkout gets a pinged, live one.
+        peewee's autoconnect opens a connection silently for any query that runs outside a
+        scope, and the thread then keeps it in threading.local for ever. On a long-lived
+        thread like OctoPrint's event dispatcher that connection idles for hours until MySQL
+        (or a router) drops it, and the next query on the thread fails with "server has gone
+        away". Returning it to the pool means the next checkout gets a pinged, live one.
 
-		A no-op while a scope is active on this thread or a transaction is open.
-		"""
-        if (getattr(self._connectionDepth, "value", 0) != 0):
+        A no-op while a scope is active on this thread or a transaction is open.
+        """
+        if getattr(self._connectionDepth, "value", 0) != 0:
             return
         database = self._database
-        if (database == None):
+        if database == None:
             return
         try:
-            if (database.is_closed() == False and database.in_transaction() == False):
+            if database.is_closed() == False and database.in_transaction() == False:
                 database.close()
         except Exception as e:
             # A dead connection may refuse to close cleanly - it is gone either way.
             self._logger.debug("Could not release the thread's connection: " + str(e))
 
-
     def isExternalDatabase(self):
         return self._databaseSettings.useExternal == True
 
-
     def isSchemeUpgradeNeeded(self):
         return self._schemeUpgradeNeeded
-
 
     def getDatabaseSettings(self):
         # A copy, because callers back up / mutate / restore these settings. With a shared
         # object the "backup" would be mutated too and the restore would be a no-op.
         return copy.copy(self._databaseSettings)
 
-
     def assignNewDatabaseSettings(self, databaseSettings):
         self._databaseSettings = databaseSettings
-        if (databaseSettings.useExternal == False):
+        if databaseSettings.useExternal == False:
             self._databaseFileLocation = databaseSettings.fileLocation
-
 
     def setInstanceName(self, instanceName):
         self._instanceName = instanceName if instanceName != None else ""
 
-
     def getInstanceName(self):
         return self._instanceName
-
 
     def testDatabaseConnection(self, databaseSettings):
         """Try the given settings without disturbing the live connection.
 
-		Returns None on success, otherwise an error message.
-		"""
+        Returns None on success, otherwise an error message.
+        """
         # The candidate connection is built, used and discarded locally. Nothing is bound and
         # nothing is stored on self, so the live connection is untouched even on failure.
         errorMessage = None
@@ -949,19 +1065,20 @@ class DatabaseManager(object):
             self._logger.warning("Test database-connection failed: " + errorMessage)
         return errorMessage
 
-
     def _readSchemeVersionAndJobCount(self, databaseSettings):
         """Read scheme version and job count over a short-lived, UNBOUND connection.
 
-		Deliberately raw SQL instead of the ORM: peewee's Model.bind writes the class-level
-		_meta.database, which every OctoPrint worker thread shares. Reading through the models
-		would mean rebinding them, and a request running concurrently in another thread would
-		then silently execute against this database instead of the configured one.
-		"""
+        Deliberately raw SQL instead of the ORM: peewee's Model.bind writes the class-level
+        _meta.database, which every OctoPrint worker thread shares. Reading through the models
+        would mean rebinding them, and a request running concurrently in another thread would
+        then silently execute against this database instead of the configured one.
+        """
         schemeVersion = None
         jobCount = None
 
-        metaDataTableName = self._assertSafeSQLIdentifier(PluginMetaDataModel._meta.table_name)
+        metaDataTableName = self._assertSafeSQLIdentifier(
+            PluginMetaDataModel._meta.table_name
+        )
         printJobTableName = self._assertSafeSQLIdentifier(PrintJobModel._meta.table_name)
 
         database = self._buildDatabaseConnection(databaseSettings, pooled=False)
@@ -974,17 +1091,23 @@ class DatabaseManager(object):
 
             try:
                 cursor = database.execute_sql(
-                    "SELECT value FROM " + metaDataTableName + " WHERE " + keyColumnName + " = " + placeholder,
-                    (PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,))
+                    "SELECT value FROM "
+                    + metaDataTableName
+                    + " WHERE "
+                    + keyColumnName
+                    + " = "
+                    + placeholder,
+                    (PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,),
+                )
                 row = cursor.fetchone()
-                if (row != None):
+                if row != None:
                     schemeVersion = int(row[0])
 
                 cursor = database.execute_sql("SELECT COUNT(*) FROM " + printJobTableName)
                 jobCount = cursor.fetchone()[0]
             except Exception as e:
                 # A table that does not exist yet means "no data", not a failure.
-                if (self._isMissingTableError(str(e)) == False):
+                if self._isMissingTableError(str(e)) == False:
                     raise
         finally:
             try:
@@ -994,16 +1117,15 @@ class DatabaseManager(object):
 
         return (schemeVersion, jobCount)
 
-
     def loadDatabaseMetaInformations(self, databaseSettings=None):
         """Report scheme version and job count for the local and (if configured) external database.
 
-		databaseSettings: candidate external settings to probe, or None to use the stored ones.
+        databaseSettings: candidate external settings to probe, or None to use the stored ones.
 
-		This runs on every page load, concurrently with ordinary history queries in other
-		worker threads, so it must never rebind the global models. See
-		_readSchemeVersionAndJobCount.
-		"""
+        This runs on every page load, concurrently with ordinary history queries in other
+        worker threads, so it must never rebind the global models. See
+        _readSchemeVersionAndJobCount.
+        """
         result = {
             "success": True,
             "errorMessage": None,
@@ -1013,11 +1135,13 @@ class DatabaseManager(object):
             "externalSchemeVersion": None,
             "externalJobCount": None,
             "schemeUpgradeNeeded": self._schemeUpgradeNeeded,
-            "instanceName": self._instanceName
+            "instanceName": self._instanceName,
         }
 
         currentSettings = self._databaseSettings
-        externalSettings = databaseSettings if databaseSettings != None else copy.copy(currentSettings)
+        externalSettings = (
+            databaseSettings if databaseSettings != None else copy.copy(currentSettings)
+        )
 
         # --- local SQLite
         localSettings = copy.copy(currentSettings)
@@ -1025,42 +1149,50 @@ class DatabaseManager(object):
         localSettings.type = SettingsKeys.KEY_DATABASE_TYPE_SQLITE
         localSettings.fileLocation = self._databaseFileLocation
         try:
-            (result["localSchemeVersion"], result["localJobCount"]) = self._readSchemeVersionAndJobCount(localSettings)
+            (result["localSchemeVersion"], result["localJobCount"]) = (
+                self._readSchemeVersionAndJobCount(localSettings)
+            )
         except Exception as e:
             self._logger.warning("Could not read local database meta data: " + str(e))
 
         # --- external database, only when one is configured
-        if (externalSettings.useExternal == True):
+        if externalSettings.useExternal == True:
             try:
-                (result["externalSchemeVersion"], result["externalJobCount"]) = self._readSchemeVersionAndJobCount(externalSettings)
+                (result["externalSchemeVersion"], result["externalJobCount"]) = (
+                    self._readSchemeVersionAndJobCount(externalSettings)
+                )
             except Exception as e:
                 result["success"] = False
                 result["errorMessage"] = str(e)
-                self._logger.warning("Could not read external database meta data: " + str(e))
+                self._logger.warning(
+                    "Could not read external database meta data: " + str(e)
+                )
 
         return result
-
 
     # datapasePath '/Users/o0632/Library/Application Support/OctoPrint/data/PrintJobHistoryExtended'
     def initDatabase(self, databasePath, sendErrorMessageToClient, databaseSettings=None):
         self._logger.info("Init DatabaseManager")
         self.sendErrorMessageToClient = sendErrorMessageToClient
         self._databasePath = databasePath
-        self._databaseFileLocation = os.path.join(databasePath, "printJobHistoryExtended.db")
+        self._databaseFileLocation = os.path.join(
+            databasePath, "printJobHistoryExtended.db"
+        )
 
-        if (databaseSettings == None):
+        if databaseSettings == None:
             databaseSettings = DatabaseManager.DatabaseSettings()
         databaseSettings.baseFolder = databasePath
         databaseSettings.fileLocation = self._databaseFileLocation
         self._databaseSettings = databaseSettings
 
-        if (databaseSettings.useExternal == True):
+        if databaseSettings.useExternal == True:
             self._logger.info("Using external database: " + str(databaseSettings))
         else:
             self._logger.info("Using database in: " + str(self._databaseFileLocation))
 
         import logging
-        logger = logging.getLogger('peewee')
+
+        logger = logging.getLogger("peewee")
         # we need only the single logger without parent
         logger.parent = None
         # logger.addHandler(logging.StreamHandler())
@@ -1079,44 +1211,61 @@ class DatabaseManager(object):
 
     def showSQLLogging(self, enabled):
         import logging
-        logger = logging.getLogger('peewee')
 
-        if (enabled):
+        logger = logging.getLogger("peewee")
+
+        if enabled:
             logger.setLevel(logging.DEBUG)
             self._sqlLogger.setLevel(logging.DEBUG)
         else:
             logger.setLevel(logging.ERROR)
             self._sqlLogger.setLevel(logging.ERROR)
 
-
     def backupDatabaseFile(self, backupFolder):
         # A file copy only makes sense for the local SQLite file. An external database is
         # backed up with the server's own tools (mysqldump).
-        if (self._databaseSettings.useExternal == True):
-            self._logger.warning("No database file backup created, because an external database is in use.")
+        if self._databaseSettings.useExternal == True:
+            self._logger.warning(
+                "No database file backup created, because an external database is in use."
+            )
             return None
 
         now = datetime.datetime.now()
         currentDate = now.strftime("%Y%m%d-%H%M")
         currentSchemeVersion = "unknown"
         try:
-            currentSchemeVersion = PluginMetaDataModel.get(PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION)
-            if (currentSchemeVersion != None):
+            currentSchemeVersion = PluginMetaDataModel.get(
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+            )
+            if currentSchemeVersion != None:
                 currentSchemeVersion = str(currentSchemeVersion.value)
         except Exception as e:
             self._logger.exception("Could not read databasescheme version:" + str(e))
-        backupDatabaseFileName = "printJobHistoryExtended-backup-"+currentDate+"-V"+currentSchemeVersion +".db"
+        backupDatabaseFileName = (
+            "printJobHistoryExtended-backup-"
+            + currentDate
+            + "-V"
+            + currentSchemeVersion
+            + ".db"
+        )
         backupDatabaseFilePath = os.path.join(backupFolder, backupDatabaseFileName)
         if not os.path.exists(backupDatabaseFilePath):
             shutil.copy(self._databaseFileLocation, backupDatabaseFilePath)
-            self._logger.info("Backup of printjobhistoryextended database created '"+backupDatabaseFilePath+"'")
+            self._logger.info(
+                "Backup of printjobhistoryextended database created '"
+                + backupDatabaseFilePath
+                + "'"
+            )
         else:
-            self._logger.warning("Backup of printjobhistoryextended database ('" + backupDatabaseFilePath + "') is already present. No backup created.")
+            self._logger.warning(
+                "Backup of printjobhistoryextended database ('"
+                + backupDatabaseFilePath
+                + "') is already present. No backup created."
+            )
         return backupDatabaseFilePath
 
-
     def _createDatabase(self, forceCreateTables):
-        if (self.connectToDatabase() == False):
+        if self.connectToDatabase() == False:
             return
 
         if forceCreateTables:
@@ -1128,62 +1277,62 @@ class DatabaseManager(object):
             self._createOrUpgradeSchemeIfNecessary()
         self._logger.info("Done DatabaseManager.createDatabase")
 
-
     def copyPrintJobDataToExternalDatabase(self, databaseSettings):
         """Copy the local print jobs into the external database, one copy at a time.
 
-		The lock only excludes a second copy (a double-clicked button, or two admins): both
-		contenders take it. It does NOT protect concurrent readers - see the hazard note on
-		_copyPrintJobDataToExternalDatabase.
-		"""
-        if (self._copyDatabaseLock.acquire(blocking=False) == False):
-            self._logger.warning("A database copy is already running, ignoring the second request")
+        The lock only excludes a second copy (a double-clicked button, or two admins): both
+        contenders take it. It does NOT protect concurrent readers - see the hazard note on
+        _copyPrintJobDataToExternalDatabase.
+        """
+        if self._copyDatabaseLock.acquire(blocking=False) == False:
+            self._logger.warning(
+                "A database copy is already running, ignoring the second request"
+            )
             return {
                 "success": False,
                 "errorMessage": "A database copy is already running.",
                 "copiedJobCount": 0,
-                "totalJobCountAfterCopy": None
+                "totalJobCountAfterCopy": None,
             }
         try:
             return self._copyPrintJobDataToExternalDatabase(databaseSettings)
         finally:
             self._copyDatabaseLock.release()
 
-
     def _copyPrintJobDataToExternalDatabase(self, databaseSettings):
         """Copy every print job (and its filaments, temperatures and costs) from the local
-		SQLite database into the configured external database.
+        SQLite database into the configured external database.
 
-		HAZARD: this rebinds the global MODELS. peewee's Model.bind writes the class-level
-		_meta.database, which every OctoPrint worker thread shares, so for the duration of the
-		copy a request running in another thread executes against whichever database is bound
-		here rather than the configured one. A print finishing mid-copy can therefore be
-		written to the wrong database.
+        HAZARD: this rebinds the global MODELS. peewee's Model.bind writes the class-level
+        _meta.database, which every OctoPrint worker thread shares, so for the duration of the
+        copy a request running in another thread executes against whichever database is bound
+        here rather than the configured one. A print finishing mid-copy can therefore be
+        written to the wrong database.
 
-		This is tolerated only because the copy is a manual, one-off migration step that an
-		admin triggers from the settings dialog. Do NOT copy this pattern:
-		loadDatabaseMetaInformations shows the right way, reading over a short-lived
-		connection that is never bound.
+        This is tolerated only because the copy is a manual, one-off migration step that an
+        admin triggers from the settings dialog. Do NOT copy this pattern:
+        loadDatabaseMetaInformations shows the right way, reading over a short-lived
+        connection that is never bound.
 
-		The print job ids are NOT preserved: on a shared database instance A's id 47 would
-		collide with instance B's. MySQL assigns new ids and the child rows are remapped onto
-		them.
+        The print job ids are NOT preserved: on a shared database instance A's id 47 would
+        collide with instance B's. MySQL assigns new ids and the child rows are remapped onto
+        them.
 
-		The copy is additive: the external database is never emptied, because it may already
-		hold the print jobs of other OctoPrint instances. Only the tables that do not exist
-		yet are created.
+        The copy is additive: the external database is never emptied, because it may already
+        hold the print jobs of other OctoPrint instances. Only the tables that do not exist
+        yet are created.
 
-		Deliberately NOT wrapped in _connectionScope: this manages its own connections and
-		swaps self._database while it runs, so a scope would capture and close the wrong
-		object. _copyDatabaseLock already serialises it.
+        Deliberately NOT wrapped in _connectionScope: this manages its own connections and
+        swaps self._database while it runs, so a scope would capture and close the wrong
+        object. _copyDatabaseLock already serialises it.
 
-		Snapshot images are files on this instance and are not copied.
-		"""
+        Snapshot images are files on this instance and are not copied.
+        """
         result = {
             "success": False,
             "errorMessage": None,
             "copiedJobCount": 0,
-            "totalJobCountAfterCopy": None
+            "totalJobCountAfterCopy": None,
         }
 
         backupDatabaseSettings = self._databaseSettings
@@ -1197,31 +1346,50 @@ class DatabaseManager(object):
             localSettings.fileLocation = self._databaseFileLocation
             self._databaseSettings = localSettings
 
-            if (self.connectToDatabase(sendErrorPopUp=False) == False):
+            if self.connectToDatabase(sendErrorPopUp=False) == False:
                 result["errorMessage"] = "Could not connect to the local database."
                 return result
 
             # Materialise before closing: a peewee select() is lazy and would otherwise be
             # evaluated against the external database.
             # recurse=False keeps the foreign keys as plain ids instead of nested objects.
-            allJobs = [self._sanitizeRowForStrictDatabase(PrintJobModel, model_to_dict(job, backrefs=False, recurse=False))
-                       for job in PrintJobModel.select()]
-            allFilaments = [self._sanitizeRowForStrictDatabase(FilamentModel, model_to_dict(filament, backrefs=False, recurse=False))
-                            for filament in FilamentModel.select()]
-            allTemperatures = [self._sanitizeRowForStrictDatabase(TemperatureModel, model_to_dict(temperature, backrefs=False, recurse=False))
-                               for temperature in TemperatureModel.select()]
-            allCosts = [self._sanitizeRowForStrictDatabase(CostModel, model_to_dict(cost, backrefs=False, recurse=False))
-                        for cost in CostModel.select()]
+            allJobs = [
+                self._sanitizeRowForStrictDatabase(
+                    PrintJobModel, model_to_dict(job, backrefs=False, recurse=False)
+                )
+                for job in PrintJobModel.select()
+            ]
+            allFilaments = [
+                self._sanitizeRowForStrictDatabase(
+                    FilamentModel, model_to_dict(filament, backrefs=False, recurse=False)
+                )
+                for filament in FilamentModel.select()
+            ]
+            allTemperatures = [
+                self._sanitizeRowForStrictDatabase(
+                    TemperatureModel,
+                    model_to_dict(temperature, backrefs=False, recurse=False),
+                )
+                for temperature in TemperatureModel.select()
+            ]
+            allCosts = [
+                self._sanitizeRowForStrictDatabase(
+                    CostModel, model_to_dict(cost, backrefs=False, recurse=False)
+                )
+                for cost in CostModel.select()
+            ]
             self.closeDatabase()
 
-            self._logger.info("Copying " + str(len(allJobs)) + " print jobs to the external database")
+            self._logger.info(
+                "Copying " + str(len(allJobs)) + " print jobs to the external database"
+            )
 
             # ---------- phase B: write them to the external database
             externalSettings = copy.copy(databaseSettings)
             externalSettings.useExternal = True
             self._databaseSettings = externalSettings
 
-            if (self.connectToDatabase(sendErrorPopUp=False) == False):
+            if self.connectToDatabase(sendErrorPopUp=False) == False:
                 result["errorMessage"] = "Could not connect to the external database."
                 return result
 
@@ -1229,20 +1397,34 @@ class DatabaseManager(object):
             # print jobs of every other instance sharing this database. safe=True creates only
             # what is missing and leaves existing data untouched.
             self._database.create_tables(MODELS, safe=True)
-            if (PluginMetaDataModel.get_or_none(
-                    PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION) == None):
-                PluginMetaDataModel.create(key=PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,
-                                           value=CURRENT_DATABASE_SCHEME_VERSION)
+            if (
+                PluginMetaDataModel.get_or_none(
+                    PluginMetaDataModel.key
+                    == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+                )
+                == None
+            ):
+                PluginMetaDataModel.create(
+                    key=PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,
+                    value=CURRENT_DATABASE_SCHEME_VERSION,
+                )
 
             # Refuse a second copy from the same instance: the jobs carry no stable external id,
             # so copying again would simply duplicate all of them.
-            existingOwnJobCount = PrintJobModel.select().where(
-                PrintJobModel.instanceName == self._instanceName).count()
-            if (existingOwnJobCount > 0):
+            existingOwnJobCount = (
+                PrintJobModel.select()
+                .where(PrintJobModel.instanceName == self._instanceName)
+                .count()
+            )
+            if existingOwnJobCount > 0:
                 result["errorMessage"] = (
-                    "The external database already contains " + str(existingOwnJobCount) +
-                    " print job(s) for instance '" + self._instanceName + "'. Copying again would "
-                    "create duplicates. Delete those jobs first if you really want to copy again.")
+                    "The external database already contains "
+                    + str(existingOwnJobCount)
+                    + " print job(s) for instance '"
+                    + self._instanceName
+                    + "'. Copying again would "
+                    "create duplicates. Delete those jobs first if you really want to copy again."
+                )
                 return result
 
             # One transaction for the whole copy: InnoDB actually enforces the foreign keys,
@@ -1251,19 +1433,21 @@ class DatabaseManager(object):
                 printJobIdMapping = {}
                 for jobDict in allJobs:
                     oldDatabaseId = jobDict.pop("databaseId")
-                    if (StringUtils.isEmpty(jobDict.get("instanceName")) == True):
+                    if StringUtils.isEmpty(jobDict.get("instanceName")) == True:
                         jobDict["instanceName"] = self._instanceName
                     newDatabaseId = PrintJobModel.insert(jobDict).execute()
                     printJobIdMapping[oldDatabaseId] = newDatabaseId
 
-                for (childRows, childModel) in ((allFilaments, FilamentModel),
-                                                (allTemperatures, TemperatureModel),
-                                                (allCosts, CostModel)):
+                for childRows, childModel in (
+                    (allFilaments, FilamentModel),
+                    (allTemperatures, TemperatureModel),
+                    (allCosts, CostModel),
+                ):
                     remappedRows = []
                     for childRow in childRows:
                         childRow.pop("databaseId", None)
                         oldPrintJobId = childRow.get("printJob")
-                        if (oldPrintJobId not in printJobIdMapping):
+                        if oldPrintJobId not in printJobIdMapping:
                             # Orphaned row in the source database, nothing to attach it to.
                             continue
                         childRow["printJob"] = printJobIdMapping[oldPrintJobId]
@@ -1279,7 +1463,11 @@ class DatabaseManager(object):
 
             self.closeDatabase()
             result["success"] = True
-            self._logger.info("Copied " + str(result["copiedJobCount"]) + " print jobs to the external database")
+            self._logger.info(
+                "Copied "
+                + str(result["copiedJobCount"])
+                + " print jobs to the external database"
+            )
 
         except Exception as e:
             result["errorMessage"] = str(e)
@@ -1293,12 +1481,11 @@ class DatabaseManager(object):
                 pass
             self._databaseSettings = backupDatabaseSettings
             self._database = backupDatabase
-            if (self._database != None):
+            if self._database != None:
                 self._database.bind(MODELS)
                 DatabaseManager.db = self._database
 
         return result
-
 
     def getDatabase(self):
         return self._database
@@ -1311,12 +1498,14 @@ class DatabaseManager(object):
         self._createDatabase(True)
 
     def insertPrintJob(self, printJobModel):
-        return self._executeWithRetry(lambda: self._insertPrintJob(printJobModel), "insertPrintJob")
+        return self._executeWithRetry(
+            lambda: self._insertPrintJob(printJobModel), "insertPrintJob"
+        )
 
     def _insertPrintJob(self, printJobModel):
         databaseId = None
         # Identify the originating instance, so a shared database stays attributable.
-        if (StringUtils.isEmpty(printJobModel.instanceName) == True):
+        if StringUtils.isEmpty(printJobModel.instanceName) == True:
             printJobModel.instanceName = self._instanceName
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
@@ -1332,7 +1521,7 @@ class DatabaseManager(object):
                     temperatureModel.printJob = printJobModel
                     temperatureModel.save()
                 # - Costs
-                if (printJobModel.getCosts() != None):
+                if printJobModel.getCosts() != None:
                     printJobModel.getCosts().save()
             except Exception as e:
                 # Because this block of code is wrapped with "atomic", a
@@ -1340,21 +1529,32 @@ class DatabaseManager(object):
                 # to rollback().
                 transaction.rollback()
                 databaseId = None
-                self._logger.exception("Could not insert printJob into database:" + str(e))
+                self._logger.exception(
+                    "Could not insert printJob into database:" + str(e)
+                )
 
-                self.sendErrorMessageToClient("PJH-DatabaseManager", "Could not insert the printjob into the database. See OctoPrint.log for details!")
+                self.sendErrorMessageToClient(
+                    "PJH-DatabaseManager",
+                    "Could not insert the printjob into the database. See OctoPrint.log for details!",
+                )
             pass
 
         return databaseId
 
-    def updatePrintJob(self, printJobModel, rollbackHandler = None, withTemperatures = False):
-        return self._executeWithRetry(lambda: self._updatePrintJob(printJobModel, rollbackHandler, withTemperatures), "updatePrintJob")
+    def updatePrintJob(self, printJobModel, rollbackHandler=None, withTemperatures=False):
+        return self._executeWithRetry(
+            lambda: self._updatePrintJob(
+                printJobModel, rollbackHandler, withTemperatures
+            ),
+            "updatePrintJob",
+        )
 
-    def _updatePrintJob(self, printJobModel, rollbackHandler = None, withTemperatures = False):
+    def _updatePrintJob(
+        self, printJobModel, rollbackHandler=None, withTemperatures=False
+    ):
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
                 printJobModel.save()
-                databaseId = printJobModel.get_id()
                 # save all relations
                 # - Filament
                 for filamentModel in printJobModel.getFilamentModels():
@@ -1362,25 +1562,32 @@ class DatabaseManager(object):
 
                 # - Temperature, only for the edit dialog: it is the one caller that changes
                 #   them. Leaving them out there silently dropped every temperature edit.
-                if (withTemperatures == True):
+                if withTemperatures == True:
                     for temperatureModel in printJobModel.getTemperatureModels():
                         temperatureModel.printJob = printJobModel
                         temperatureModel.save()
 
                 # - Costs
-                if (printJobModel.getCosts() != None):
+                if printJobModel.getCosts() != None:
                     printJobModel.getCosts().save()
             except Exception as e:
                 # Because this block of code is wrapped with "atomic", a
                 # new transaction will begin automatically after the call
                 # to rollback().
                 transaction.rollback()
-                self._logger.exception("Could not update printJob into database:" + str(e))
+                self._logger.exception(
+                    "Could not update printJob into database:" + str(e)
+                )
                 # The parameter is optional, so calling it unconditionally would raise a
                 # TypeError that hides the actual database error.
-                if (rollbackHandler != None):
+                if rollbackHandler != None:
                     rollbackHandler()
-                self.sendErrorMessageToClient("PJH-DatabaseManager", "Could not update the printjob ('"+ printJobModel.fileName +"') into the database. See OctoPrint.log for details!")
+                self.sendErrorMessageToClient(
+                    "PJH-DatabaseManager",
+                    "Could not update the printjob ('"
+                    + printJobModel.fileName
+                    + "') into the database. See OctoPrint.log for details!",
+                )
             pass
 
     #
@@ -1390,7 +1597,6 @@ class DatabaseManager(object):
         # hand the connection back while this method is still walking the results.
         with self._connectionScope():
             return self._calculatePrintJobsStatisticByQuery(tableQuery)
-
 
     def _calculatePrintJobsStatisticByQuery(self, tableQuery):
 
@@ -1413,18 +1619,18 @@ class DatabaseManager(object):
 
         for job in allJobModels:
             printJobCount = printJobCount + 1
-            if (firstDate == None):
+            if firstDate == None:
                 firstDate = job.printStartDateTime
-            if (job.printEndDateTime != None):
+            if job.printEndDateTime != None:
                 lastDate = job.printEndDateTime
             tempJobFileSize = job.fileSize
-            if (tempJobFileSize == None):
+            if tempJobFileSize == None:
                 tempJobFileSize = 0
             fileSize = fileSize + tempJobFileSize
             duration = duration + job.duration
             statusResult = job.printStatusResult
 
-            if (statusResult in statusDict):
+            if statusResult in statusDict:
                 currentCount = statusDict[statusResult]
                 currentCount = currentCount + 1
                 statusDict[statusResult] = currentCount
@@ -1437,23 +1643,23 @@ class DatabaseManager(object):
                     if filla.toolId == "total":
                         # exclude totals, otherwise everything is counted twice
                         continue
-                    if (StringUtils.isEmpty(filla.usedLength) == False):
+                    if StringUtils.isEmpty(filla.usedLength) == False:
                         length = length + filla.usedLength
-                    if (StringUtils.isEmpty(filla.usedWeight) == False):
+                    if StringUtils.isEmpty(filla.usedWeight) == False:
                         weight = weight + filla.usedWeight
 
-                    if (StringUtils.isEmpty(filla.spoolName) == False):
+                    if StringUtils.isEmpty(filla.spoolName) == False:
                         # spoolsSet.add(filla.spoolName)
-                        if (filla.spoolName in spoolDict):
+                        if filla.spoolName in spoolDict:
                             currentCount = spoolDict[filla.spoolName]
                             currentCount = currentCount + 1
                             spoolDict[filla.spoolName] = currentCount
                         else:
                             spoolDict[filla.spoolName] = 1
 
-                    if (StringUtils.isEmpty(filla.material) == False):
+                    if StringUtils.isEmpty(filla.material) == False:
                         # materialsSet.add(filla.material)
-                        if (filla.material in materialDict):
+                        if filla.material in materialDict:
                             currentCount = materialDict[filla.material]
                             currentCount = currentCount + 1
                             materialDict[filla.material] = currentCount
@@ -1463,9 +1669,9 @@ class DatabaseManager(object):
         # do formatting
         queryString = self._buildQueryString(tableQuery)
         lastDateString = ""
-        if (lastDate != None):
-            lastDateString = lastDate.strftime('%d.%m.%Y %H:%M')
-        fromToString = firstDate.strftime('%d.%m.%Y %H:%M') + " - " + lastDateString
+        if lastDate != None:
+            lastDateString = lastDate.strftime("%d.%m.%Y %H:%M")
+        fromToString = firstDate.strftime("%d.%m.%Y %H:%M") + " - " + lastDateString
         durationString = StringUtils.secondsToText(duration)
         lengthString = self._buildLengthString(length)
         weightString = self._buildWeightString(weight)
@@ -1483,54 +1689,56 @@ class DatabaseManager(object):
             "fileSize": fileSizeString,
             "printStatus": statusString,
             "material": materialString,
-            "spools": spoolString
+            "spools": spoolString,
         }
 
     def _buildLengthString(self, length):
-        lengthString = StringUtils.formatFloatSave("{:.02f}", TransformPrintJob2JSON.convertMM2M(length), "-")
-        if (lengthString != "-"):
+        lengthString = StringUtils.formatFloatSave(
+            "{:.02f}", TransformPrintJob2JSON.convertMM2M(length), "-"
+        )
+        if lengthString != "-":
             lengthString = lengthString + "m"
         return lengthString
 
     def _buildWeightString(self, weight):
         weightString = StringUtils.formatFloatSave("{:.02f}", weight, "-")
-        if (weightString != "-"):
+        if weightString != "-":
             weightString = weightString + "g"
         return weightString
 
     def _buildQueryString(self, tableQuery):
         result = ""
-        if ("startDate" in tableQuery):
+        if "startDate" in tableQuery:
             startDate = tableQuery["startDate"]
             endDate = tableQuery["endDate"]
-            if (len(startDate) > 0 and len(endDate) > 0):
+            if len(startDate) > 0 and len(endDate) > 0:
                 # EndDay + 1
                 # startDateTime = datetime.datetime.strptime(startDate, "%d.%m.%Y")
                 # endDateTime = datetime.datetime.strptime(endDate, "%d.%m.%Y") + datetime.timedelta(days=1)
                 result = "Timeframe: " + startDate + " - " + endDate + ","
 
-        if (len(result)== 0):
+        if len(result) == 0:
             result = "Timeframe: all,"
 
-        if (tableQuery["filterName"] == "onlySuccess"):
+        if tableQuery["filterName"] == "onlySuccess":
             result = result + " Filter: only successful"
-        if (tableQuery["filterName"] == "onlyFailed"):
+        if tableQuery["filterName"] == "onlyFailed":
             result = result + " Filter: only failed"
-        if (tableQuery["filterName"] == "all"):
+        if tableQuery["filterName"] == "all":
             result = result + " Filter: all"
 
         return result
 
     def _buildStatusString(self, statusDict):
         result = ""
-        if ("success" in statusDict):
+        if "success" in statusDict:
             result = "success(" + str(statusDict["success"]) + ")"
-        if ("canceled" in statusDict):
-            if (len(result) != 0):
+        if "canceled" in statusDict:
+            if len(result) != 0:
                 result += ", "
             result = result + "canceled(" + str(statusDict["canceled"]) + ")"
-        if ("failed" in statusDict):
-            if (len(result) != 0):
+        if "failed" in statusDict:
+            if len(result) != 0:
                 result += ", "
             result = result + "failed(" + str(statusDict["failed"]) + ")"
 
@@ -1542,14 +1750,13 @@ class DatabaseManager(object):
         keys = myDict.keys()
         for key in keys:
             count = myDict[key]
-            if (len(result) != 0):
+            if len(result) != 0:
                 result = result + ", "
             result = result + key + "(" + str(count) + ")"
 
-        if (len(result) == 0):
+        if len(result) == 0:
             result = "-"
         return result
-
 
     def countPrintJobsByQuery(self, tableQuery):
 
@@ -1564,7 +1771,6 @@ class DatabaseManager(object):
         # 	myQuery = myQuery.where(PrintJobModel.printStatusResult != "success")
 
         return self._executeWithRetry(lambda: myQuery.count(), "countPrintJobsByQuery")
-
 
     def loadPrintJobsByQuery(self, tableQuery):
         offset = int(tableQuery["from"])
@@ -1607,9 +1813,8 @@ class DatabaseManager(object):
 
         return self._executeWithRetry(
             lambda: self._materializePrintJobs(myQuery, "loadPrintJobsByQuery"),
-            "loadPrintJobsByQuery")
-
-
+            "loadPrintJobsByQuery",
+        )
 
     def _addTableQueryToSelect(self, myQuery, tableQuery):
 
@@ -1618,80 +1823,92 @@ class DatabaseManager(object):
         filterName = tableQuery["filterName"]
 
         # - status
-        if (filterName == "onlySuccess"):
+        if filterName == "onlySuccess":
             myQuery = myQuery.where(PrintJobModel.printStatusResult == "success")
-        elif (filterName == "onlyFailed"):
+        elif filterName == "onlyFailed":
             myQuery = myQuery.where(PrintJobModel.printStatusResult != "success")
         # -sorting
-        if ("printStartDateTime" == sortColumn):
-            if ("desc" == sortOrder):
+        if "printStartDateTime" == sortColumn:
+            if "desc" == sortOrder:
                 myQuery = myQuery.order_by(PrintJobModel.printStartDateTime.desc())
             else:
                 myQuery = myQuery.order_by(PrintJobModel.printStartDateTime)
-        if ("fileName" == sortColumn):
-            if ("desc" == sortOrder):
+        if "fileName" == sortColumn:
+            if "desc" == sortOrder:
                 myQuery = myQuery.order_by(fn.Lower(PrintJobModel.fileName).desc())
             else:
                 myQuery = myQuery.order_by(fn.Lower(PrintJobModel.fileName))
         # - date range
-        if ("startDate" in tableQuery):
+        if "startDate" in tableQuery:
             startDate = tableQuery["startDate"]
             endDate = tableQuery["endDate"]
-            if (len(startDate) > 0 and len(endDate) > 0):
+            if len(startDate) > 0 and len(endDate) > 0:
                 # EndDay + 1
                 startDateTime = datetime.datetime.strptime(startDate, "%d.%m.%Y")
-                endDateTime = datetime.datetime.strptime(endDate, "%d.%m.%Y") + datetime.timedelta(days=1)
+                endDateTime = datetime.datetime.strptime(
+                    endDate, "%d.%m.%Y"
+                ) + datetime.timedelta(days=1)
 
                 # myQuery = myQuery.where( (( PrintJobModel.printStartDateTime == startDate) | ( PrintJobModel.printStartDateTime >  startDate))
                 # 						 &
                 # 						 ((PrintJobModel.printStartDateTime == endDate) | ( PrintJobModel.printStartDateTime <  startDate)) )
-                myQuery = myQuery.where( ( ( PrintJobModel.printStartDateTime > startDateTime) & ( PrintJobModel.printStartDateTime < endDateTime))
-                                         )
+                myQuery = myQuery.where(
+                    (PrintJobModel.printStartDateTime > startDateTime)
+                    & (PrintJobModel.printStartDateTime < endDateTime)
+                )
         # - search query (only filename)
-        if ("searchQuery" in tableQuery):
+        if "searchQuery" in tableQuery:
             searchQueryValue = tableQuery["searchQuery"]
-            if (len(searchQueryValue) > 0):
+            if len(searchQueryValue) > 0:
                 myQuery = myQuery.where(PrintJobModel.fileName.contains(searchQueryValue))
                 pass
         # - instance (only relevant when several OctoPrint instances share one database).
         #   Absent or "all" means: show everything.
-        if ("instanceName" in tableQuery):
+        if "instanceName" in tableQuery:
             instanceNameValue = tableQuery["instanceName"]
-            if (StringUtils.isEmpty(instanceNameValue) == False and instanceNameValue != "all"):
+            if (
+                StringUtils.isEmpty(instanceNameValue) == False
+                and instanceNameValue != "all"
+            ):
                 myQuery = myQuery.where(PrintJobModel.instanceName == instanceNameValue)
                 pass
         return myQuery
 
-
     def loadKnownInstanceNames(self):
         """Distinct instance names present in the database, for the filter UI."""
+
         def doLoad():
             allNames = []
             for job in PrintJobModel.select(PrintJobModel.instanceName).distinct():
-                if (StringUtils.isEmpty(job.instanceName) == False):
+                if StringUtils.isEmpty(job.instanceName) == False:
                     allNames.append(job.instanceName)
             return sorted(allNames)
+
         return self._executeWithRetry(doLoad, "loadKnownInstanceNames")
 
-
     def loadSelectedPrintJobs(self, selectedDatabaseIds):
-        selectedDatabaseIdsSplitted = selectedDatabaseIds.split(',')
+        selectedDatabaseIdsSplitted = selectedDatabaseIds.split(",")
         databaseArray = []
 
         for dbId in selectedDatabaseIdsSplitted:
             databaseArray.append(dbId)
 
-        myQuery = PrintJobModel.select().where(PrintJobModel.databaseId << databaseArray).order_by(PrintJobModel.printStartDateTime.desc())
+        myQuery = (
+            PrintJobModel.select()
+            .where(PrintJobModel.databaseId << databaseArray)
+            .order_by(PrintJobModel.printStartDateTime.desc())
+        )
         return self._executeWithRetry(
             lambda: self._materializePrintJobs(myQuery, "loadSelectedPrintJobs"),
-            "loadSelectedPrintJobs")
-
+            "loadSelectedPrintJobs",
+        )
 
     def loadAllPrintJobs(self):
         myQuery = PrintJobModel.select().order_by(PrintJobModel.printStartDateTime.desc())
         return self._executeWithRetry(
             lambda: self._materializePrintJobs(myQuery, "loadAllPrintJobs"),
-            "loadAllPrintJobs")
+            "loadAllPrintJobs",
+        )
 
         # return PrintJobModel.select().offset(offset).limit(limit).order_by(PrintJobModel.printStartDateTime.desc())
         # all = PrintJobModel.select().join(FilamentModel).switch(PrintJobModel).join(TemperatureModel).order_by(PrintJobModel.printStartDateTime.desc())
@@ -1702,26 +1919,50 @@ class DatabaseManager(object):
 
     def loadPrintJob(self, databaseId):
         databaseIdAsInt = StringUtils.transformToIntOrNone(databaseId)
-        if (databaseIdAsInt == None):
-            self._logger.error("Could not load PrintJob, because not a valid databaseId '"+str(databaseId)+"' maybe not a number")
+        if databaseIdAsInt == None:
+            self._logger.error(
+                "Could not load PrintJob, because not a valid databaseId '"
+                + str(databaseId)
+                + "' maybe not a number"
+            )
             return None
-        return self._executeWithRetry(lambda: PrintJobModel.get_or_none(databaseIdAsInt), "loadPrintJob")
+        return self._executeWithRetry(
+            lambda: PrintJobModel.get_or_none(databaseIdAsInt), "loadPrintJob"
+        )
 
     def deletePrintJob(self, databaseId):
-        return self._executeWithRetry(lambda: self._deletePrintJob(databaseId), "deletePrintJob")
+        return self._executeWithRetry(
+            lambda: self._deletePrintJob(databaseId), "deletePrintJob"
+        )
 
     def _deletePrintJob(self, databaseId):
         databaseIdAsInt = StringUtils.transformToIntOrNone(databaseId)
-        if (databaseIdAsInt == None):
-            self._logger.error("Could not delete PrintJob, because not a valid databaseId '"+str(databaseId)+"' maybe not a number")
+        if databaseIdAsInt == None:
+            self._logger.error(
+                "Could not delete PrintJob, because not a valid databaseId '"
+                + str(databaseId)
+                + "' maybe not a number"
+            )
             return None
 
         with self._database.atomic() as transaction:  # Opens new transaction.
             try:
                 # first delete relations
-                n = FilamentModel.delete().where(FilamentModel.printJob == databaseIdAsInt).execute()
-                n = TemperatureModel.delete().where(TemperatureModel.printJob == databaseIdAsInt).execute()
-                n = CostModel.delete().where(CostModel.printJob == databaseIdAsInt).execute()
+                (
+                    FilamentModel.delete()
+                    .where(FilamentModel.printJob == databaseIdAsInt)
+                    .execute()
+                )
+                (
+                    TemperatureModel.delete()
+                    .where(TemperatureModel.printJob == databaseIdAsInt)
+                    .execute()
+                )
+                (
+                    CostModel.delete()
+                    .where(CostModel.printJob == databaseIdAsInt)
+                    .execute()
+                )
 
                 PrintJobModel.delete_by_id(databaseIdAsInt)
             except Exception as e:
@@ -1729,7 +1970,14 @@ class DatabaseManager(object):
                 # new transaction will begin automatically after the call
                 # to rollback().
                 transaction.rollback()
-                self._logger.exception("Could not delete printJob from database:" + str(e))
+                self._logger.exception(
+                    "Could not delete printJob from database:" + str(e)
+                )
 
-                self.sendErrorMessageToClient("PJH-DatabaseManager", "Could not delete the printjob ('"+ str(databaseId) +"') from the database. See OctoPrint.log for details!")
+                self.sendErrorMessageToClient(
+                    "PJH-DatabaseManager",
+                    "Could not delete the printjob ('"
+                    + str(databaseId)
+                    + "') from the database. See OctoPrint.log for details!",
+                )
             pass

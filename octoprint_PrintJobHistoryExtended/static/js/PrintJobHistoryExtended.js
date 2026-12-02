@@ -4,16 +4,15 @@
  * Author: vojtakaniok
  * License: AGPLv3
  */
-$(function() {
+$(function () {
     "use strict";
 
-
     ////////////////////////////////////////////////////////////
-//    function formatFilamentLength(length){
-//        var pattern = "%.02fm"
-//        var result = _.sprintf(pattern, length)
-//        return result
-//    }
+    //    function formatFilamentLength(length){
+    //        var pattern = "%.02fm"
+    //        var result = _.sprintf(pattern, length)
+    //        return result
+    //    }
 
     var global = this;
     global.componentFactory = new PrintJobComponentFactory();
@@ -21,22 +20,21 @@ $(function() {
     dayjs.extend(window.dayjs_plugin_customParseFormat);
 
     // Helper
-    var toFloatOrZero = function(floatNumber){
-        var result = 0.0
-        try{
+    var toFloatOrZero = function (floatNumber) {
+        var result = 0.0;
+        try {
             result = parseFloat(floatNumber);
-            if (Number.isNaN(result)){
+            if (Number.isNaN(result)) {
                 return 0.0;
             }
         } catch (e) {
             result = 0.0;
         }
         return result;
-    }
+    };
 
     ////////////////////////////////////////////////////////////
-    var PrintJobItem = function(data) {
-
+    var PrintJobItem = function (data) {
         // "self" without var overwrote the browser's own window.self, which must point at
         // window: that broke other plugins on the page as soon as this tab was opened once.
         // It also made every table row share one reference, so the cost subscriptions below
@@ -50,15 +48,19 @@ $(function() {
         this.fileSize = ko.observable();
         this.fileSizeFormatted = ko.observable();
 
-        var printStartDateTimeViewModel = global.componentFactory.createDateTimePicker("printStartDateTimeExtended-picker");
+        var printStartDateTimeViewModel = global.componentFactory.createDateTimePicker(
+            "printStartDateTimeExtended-picker"
+        );
         this.printStartDateTimeFormatted = printStartDateTimeViewModel.currentDateTime;
         this.printStartDateTime = ko.observable();
-//		this.printStartDateTimeFormatted = ko.observable();
+        //		this.printStartDateTimeFormatted = ko.observable();
 
-        var printEndDateTimeViewModel = global.componentFactory.createDateTimePicker("printEndDateTimeExtended-picker");
+        var printEndDateTimeViewModel = global.componentFactory.createDateTimePicker(
+            "printEndDateTimeExtended-picker"
+        );
         this.printEndDateTimeFormatted = printEndDateTimeViewModel.currentDateTime;
         this.printEndDateTime = ko.observable();
-//		this.printEndDateTimeFormatted = ko.observable();
+        //		this.printEndDateTimeFormatted = ko.observable();
 
         this.printStatusResult = ko.observable();
         this.duration = ko.observable();
@@ -71,8 +73,8 @@ $(function() {
         this.temperatureBed = ko.observable();
         this.temperatureNozzle = ko.observable();
 
-//        this.usedSpoolManagerPlugin = ko.observable();
-//        this.spoolItem = ko.observable();
+        //        this.usedSpoolManagerPlugin = ko.observable();
+        //        this.spoolItem = ko.observable();
         this.diameter = ko.observable();
         this.density = ko.observable();
         this.material = ko.observable();
@@ -81,7 +83,7 @@ $(function() {
         this.weight = ko.observable();
         this.usedLengthFormatted = ko.observable();
         this.calculatedLengthFormatted = ko.observable();
-        this.usedWeight = ko.observable(""); // empty sting, because length-check is needed in PringHistory_tab.jinja2
+        this.usedWeight = ko.observable(""); // empty string, because length-check is needed in PringHistory_tab.jinja2
         this.usedCost = ko.observable();
 
         // Tab costs
@@ -94,14 +96,19 @@ $(function() {
         this.currencySymbol = ko.observable();
         this.withDefaultSpoolValues = ko.observable();
 
-        var recalculateTotalCosts = function(newValue){
+        var recalculateTotalCosts = function (newValue) {
             var filamentCost = toFloatOrZero(self.filamentCost());
             var electricityCost = toFloatOrZero(self.electricityCost());
             var printerCost = toFloatOrZero(self.printerCost());
             var otherCost = toFloatOrZero(self.otherCost());
-            var newTotal = (filamentCost + electricityCost + printerCost + otherCost).toFixed(2);
+            var newTotal = (
+                filamentCost +
+                electricityCost +
+                printerCost +
+                otherCost
+            ).toFixed(2);
             self.totalCosts(newTotal);
-        }
+        };
 
         this.filamentCost.subscribe(recalculateTotalCosts);
         this.electricityCost.subscribe(recalculateTotalCosts);
@@ -116,7 +123,7 @@ $(function() {
         this.isCostsAvailable = ko.observable(false);
         this.isRePrintable = ko.observable(false);
         this.fullFileLocation = ko.observable();
-/*
+        /*
         this.successful = ko.computed(function() {
             return this.success() == 1;
         }, this);
@@ -128,17 +135,17 @@ $(function() {
 */
         // Fill Item with data
         this.update(data);
-    }
+    };
 
     PrintJobItem.prototype.update = function (data) {
-        var updateData = data || {}
+        var updateData = data || {};
 
         this.databaseId(updateData.databaseId);
         this.userName(updateData.userName);
         this.fileName(updateData.fileName);
         this.filePathName(updateData.filePathName);
-        this.fileSize(updateData.fileSize)
-        this.fileSizeFormatted(updateData.fileSizeFormatted)
+        this.fileSize(updateData.fileSize);
+        this.fileSizeFormatted(updateData.fileSizeFormatted);
         this.printStartDateTime(updateData.printStartDateTime);
         this.printEndDateTime(updateData.printEndDateTime);
         this.printStartDateTimeFormatted(updateData.printStartDateTimeFormatted);
@@ -148,7 +155,7 @@ $(function() {
         this.durationFormatted(updateData.durationFormatted);
         this.noteText(updateData.noteText);
         this.noteDeltaFormat(updateData.noteDeltaFormat);
-        if (updateData.noteHtml != null){
+        if (updateData.noteHtml != null) {
             this.noteHtml(updateData.noteHtml);
         } else {
             // Fallback text
@@ -158,11 +165,11 @@ $(function() {
         this.printedLayers(updateData.printedLayers);
         this.printedHeight(updateData.printedHeight);
 
-        // Flatten all releations
+        // Flatten all relations
         // Temperature
         var tempDataArray = updateData["temperatureModels"];
         // Just grab the first value
-        if (tempDataArray != null && tempDataArray.length >=2) {
+        if (tempDataArray != null && tempDataArray.length >= 2) {
             this.temperatureBed(tempDataArray[0].sensorValue);
             this.temperatureNozzle(tempDataArray[1].sensorValue);
         } else {
@@ -170,45 +177,50 @@ $(function() {
             this.temperatureNozzle(updateData.temperatureNozzle);
         }
 
-//        this.usedSpoolManagerPlugin(updateData.usedSpoolManagerPlugin);
-//        if (updateData.spoolItemData != null){
-//            this.spoolItem = self.spoolDialog.createSpoolItemForTable(updateData.spoolItemData);
-//        } else {
-//            this.spoolItem = null;
-//        }
+        //        this.usedSpoolManagerPlugin(updateData.usedSpoolManagerPlugin);
+        //        if (updateData.spoolItemData != null){
+        //            this.spoolItem = self.spoolDialog.createSpoolItemForTable(updateData.spoolItemData);
+        //        } else {
+        //            this.spoolItem = null;
+        //        }
 
         //Filament
-        if (updateData.filamentModels == null){
+        if (updateData.filamentModels == null) {
             if (updateData.allFilamentModels != null) {
                 updateData.filamentModels = updateData.allFilamentModels;
             }
         }
-        if (updateData.filamentModels != null && Object.keys(updateData.filamentModels).length != 0){
+        if (
+            updateData.filamentModels != null &&
+            Object.keys(updateData.filamentModels).length != 0
+        ) {
             // result from backend
             this.allFilamentModels = updateData.filamentModels;
             this.allToolKeys = Object.keys(this.allFilamentModels);
             this.allToolKeys = this.allToolKeys.sort(); // total must be on the bottom
-            this.isMultiToolPrint(Object.keys(this.allFilamentModels).length > 1)
-            var totalFilamentModel = updateData.filamentModels["total"];    // should always be present
+            this.isMultiToolPrint(Object.keys(this.allFilamentModels).length > 1);
+            var totalFilamentModel = updateData.filamentModels["total"]; // should always be present
             // should never happen, but in the past we have some jobs where "total" is missing
-            if (totalFilamentModel != null){
+            if (totalFilamentModel != null) {
                 this.diameter(totalFilamentModel.diameter);
                 this.density(totalFilamentModel.density);
                 this.material(totalFilamentModel.material);
                 this.vendor(totalFilamentModel.vendor);
                 this.spoolName(totalFilamentModel.spoolName);
                 this.weight(totalFilamentModel.weight);
-    //            this.usedLength( formatFilamentLength(updateData.filamentEntity.usedLength) );
-    //            this.calculatedLength( formatFilamentLength(updateData.filamentEntity.calculatedLength) );
-                this.usedLengthFormatted(totalFilamentModel.usedLengthFormatted );
-                this.calculatedLengthFormatted(totalFilamentModel.calculatedLengthFormatted );
-                this.usedWeight(totalFilamentModel.usedWeight );
-                this.usedCost(totalFilamentModel.usedCost );
+                //            this.usedLength( formatFilamentLength(updateData.filamentEntity.usedLength) );
+                //            this.calculatedLength( formatFilamentLength(updateData.filamentEntity.calculatedLength) );
+                this.usedLengthFormatted(totalFilamentModel.usedLengthFormatted);
+                this.calculatedLengthFormatted(
+                    totalFilamentModel.calculatedLengthFormatted
+                );
+                this.usedWeight(totalFilamentModel.usedWeight);
+                this.usedCost(totalFilamentModel.usedCost);
             }
         }
 
         this.isCostsAvailable(updateData.isCostsAvailable);
-        if  (this.isCostsAvailable() == true && updateData.hasOwnProperty("costs")){
+        if (this.isCostsAvailable() == true && updateData.hasOwnProperty("costs")) {
             // data from backend
             this.totalCosts(updateData.costs.totalCosts?.toFixed(2));
             this.filamentCost(updateData.costs.filamentCost?.toFixed(2));
@@ -230,20 +242,19 @@ $(function() {
         }
 
         this.snapshotFilename(updateData.snapshotFilename);
-        this.slicerSettingsAsText(updateData.slicerSettingsAsText)
-        this.technicalLog(updateData.technicalLog)
+        this.slicerSettingsAsText(updateData.slicerSettingsAsText);
+        this.technicalLog(updateData.technicalLog);
         // Both are answered by the edit dialog on its own (the table does not carry them any
         // more), so only overwrite what was fetched if this update actually brings a value.
-        if (updateData.isRePrintable !== undefined){
+        if (updateData.isRePrintable !== undefined) {
             this.isRePrintable(updateData.isRePrintable);
         }
-        if (updateData.fullFileLocation !== undefined){
+        if (updateData.fullFileLocation !== undefined) {
             this.fullFileLocation(updateData.fullFileLocation);
         }
     };
 
-
-    var TableAttributeVisibility = function (){
+    var TableAttributeVisibility = function () {
         this.status = ko.observable(true);
         this.user = ko.observable(true);
         this.date = ko.observable(true);
@@ -266,112 +277,110 @@ $(function() {
         this.note = ko.observable(true);
         this.costs = ko.observable(true);
         this.image = ko.observable(true);
-    }
-
+    };
 
     ////////////////////////////////////////////////////////////////////////////// VIEW MODEL
     function PrintjobhistoryExtendedViewModel(parameters) {
-
         var PLUGIN_ID = "PrintJobHistoryExtended"; // from setup.py plugin_identifier
 
         var self = this;
 
-/// START MOCK MODEL
+        /// START MOCK MODEL
         var emptyPrintJobItemAsJson = {
-                "databaseId" : null,
-                "printStartDateTimeFormatted" : "",
-                "printEndDateTimeFormatted" : "",
-                "printStatusResult" : "success",
-                "duration" : "",
-                "durationFormatted" : "",
-                "fileName" : "",
-                "fileSize" : "",
-                "fileSizeFormatted" : "",
-                "temperatureBed" : "0.0",
-                "temperatureNozzle" : "0.0",
-                "printedHeight" : "0.0 / 0.0",
-                "printedLayers" : "0 / 0",
-                "spoolName" : "",
-                "spoolCost" : "",
-                "material" : "",
-                "usedLengthFormatted" : "",
-                "calculatedLengthFormatted" : "",
-                "usedWeight" : "",
-                "usedCost" : "",
-                "noteText" : "",
-                "noteDeltaFormat" : null,
-                "noteHtml" : "",
-                "snapshotFilename" : "empty",
-                "slicerSettingsAsText" : "",
-                "technicalLog" : ""
-        }
+            databaseId: null,
+            printStartDateTimeFormatted: "",
+            printEndDateTimeFormatted: "",
+            printStatusResult: "success",
+            duration: "",
+            durationFormatted: "",
+            fileName: "",
+            fileSize: "",
+            fileSizeFormatted: "",
+            temperatureBed: "0.0",
+            temperatureNozzle: "0.0",
+            printedHeight: "0.0 / 0.0",
+            printedLayers: "0 / 0",
+            spoolName: "",
+            spoolCost: "",
+            material: "",
+            usedLengthFormatted: "",
+            calculatedLengthFormatted: "",
+            usedWeight: "",
+            usedCost: "",
+            noteText: "",
+            noteDeltaFormat: null,
+            noteHtml: "",
+            snapshotFilename: "empty",
+            slicerSettingsAsText: "",
+            technicalLog: ""
+        };
         var printHistoryJobItems = [];
 
-//         var printHistoryJobItems = [
-//              {
-//                 "databaseId" : ko.observable(1),
-//                 "success" : ko.observable("1"),
-//                 "printStartDateTimeFormatted" : "19.09.2019 16:25",
-//                 "printEndDateTimeFormatted" : "19.09.2019 17:25",
-//                 "printStatusResult" : ko.observable("success"),
-//                 "duration" : "123",
-//                 "durationFormatted" : "1h12min",
-//                 "fileName" : "Legolas.gcode",
-//                 "fileSize" : "134",
-//                 "fileSizeFormatted" : "134KB",
-//                 "temperatureBed" : "50C",
-//                 "temperatureNozzle" : "200C",
-//                 "printedHeight" : "23 / 23mm",
-//                 "printedLayers" : "149 / 149",
-//                 "spoolName" : "myspool",
-//                 "spoolCost" : "2,23",
-//                 "material" : "PLA",
-//                 "usedLengthFormatted" : "1m22mm",
-//                 "calculatedLengthFormatted" : "12,5g",
-//                 "usedWeight" : "12,5g",
-//                 "usedCost" : "0,003",
-//                  "isCostsAvailable": ko.observable(false),
-//                 "noteText" : "Good output of Legolas",
-//                 "noteDeltaFormat" : "Good output of Legolas",
-//                 "noteHtml" : "<h1>Good output of Legolas</h1>",
-//                 "snapshotFilename" : ko.observable("20191003-123322"),
-//                 "slicerSettingsAsText" : ko.observable()
-// //                "usedSpoolManagerPlugin": ko.observable()
-//             },{
-//                 "databaseId" : ko.observable(2),
-//                 "success" : ko.observable("0"),
-//                 "printStartDateTimeFormatted" : "20.09.2019 15:25",
-//                 "printEndDateTimeFormatted" : "20.09.2019 17:25",
-//                 "printStatusResult" : ko.observable("fail"),
-//                 "duration" : "321",
-//                 "durationFormatted" : "2h34min",
-//                 "fileName" : "Benchy3D.gcode",
-//                 "fileSize" : "324",
-//                 "fileSizeFormatted" : "324KB",
-//                 "temperatureBed" : "60C",
-//                 "temperatureNozzle" : "220C",
-//
-//                 "printedHeight" : "13 / 143mm",
-//                 "printedLayers" : "3 / 68",
-//                 "spoolName" : "Master",
-//                 "spoolCost" : "2,23",
-//                 "material" : "ABS",
-//                 "usedLengthFormatted" : "2m22mm",
-//                 "calculatedLengthFormatted" : "312,6g",
-//                 "usedWeight" : "312,6g",
-//                 "usedCost" : "1,34",
-//
-//                 "noteText" : "Bad quality",
-//                 "noteDeltaFormat" : "Bad quality",
-//                 "noteHtml" : "<h2>Bad quality,/h2>",
-//                 "snapshotFilename" : ko.observable("20191003-153312"),
-//                 "slicerSettingsAsText" : ko.observable()
-// //                "usedSpoolManagerPlugin": ko.observable()
-//             }
-//         ];
-//        self.printJobHistoryExtendedListHelper.updateItems(printHistoryJobItems);
+        //         var printHistoryJobItems = [
+        //              {
+        //                 "databaseId" : ko.observable(1),
+        //                 "success" : ko.observable("1"),
+        //                 "printStartDateTimeFormatted" : "19.09.2019 16:25",
+        //                 "printEndDateTimeFormatted" : "19.09.2019 17:25",
+        //                 "printStatusResult" : ko.observable("success"),
+        //                 "duration" : "123",
+        //                 "durationFormatted" : "1h12min",
+        //                 "fileName" : "Legolas.gcode",
+        //                 "fileSize" : "134",
+        //                 "fileSizeFormatted" : "134KB",
+        //                 "temperatureBed" : "50C",
+        //                 "temperatureNozzle" : "200C",
+        //                 "printedHeight" : "23 / 23mm",
+        //                 "printedLayers" : "149 / 149",
+        //                 "spoolName" : "myspool",
+        //                 "spoolCost" : "2,23",
+        //                 "material" : "PLA",
+        //                 "usedLengthFormatted" : "1m22mm",
+        //                 "calculatedLengthFormatted" : "12,5g",
+        //                 "usedWeight" : "12,5g",
+        //                 "usedCost" : "0,003",
+        //                  "isCostsAvailable": ko.observable(false),
+        //                 "noteText" : "Good output of Legolas",
+        //                 "noteDeltaFormat" : "Good output of Legolas",
+        //                 "noteHtml" : "<h1>Good output of Legolas</h1>",
+        //                 "snapshotFilename" : ko.observable("20191003-123322"),
+        //                 "slicerSettingsAsText" : ko.observable()
+        // //                "usedSpoolManagerPlugin": ko.observable()
+        //             },{
+        //                 "databaseId" : ko.observable(2),
+        //                 "success" : ko.observable("0"),
+        //                 "printStartDateTimeFormatted" : "20.09.2019 15:25",
+        //                 "printEndDateTimeFormatted" : "20.09.2019 17:25",
+        //                 "printStatusResult" : ko.observable("fail"),
+        //                 "duration" : "321",
+        //                 "durationFormatted" : "2h34min",
+        //                 "fileName" : "Benchy3D.gcode",
+        //                 "fileSize" : "324",
+        //                 "fileSizeFormatted" : "324KB",
+        //                 "temperatureBed" : "60C",
+        //                 "temperatureNozzle" : "220C",
+        //
+        //                 "printedHeight" : "13 / 143mm",
+        //                 "printedLayers" : "3 / 68",
+        //                 "spoolName" : "Master",
+        //                 "spoolCost" : "2,23",
+        //                 "material" : "ABS",
+        //                 "usedLengthFormatted" : "2m22mm",
+        //                 "calculatedLengthFormatted" : "312,6g",
+        //                 "usedWeight" : "312,6g",
+        //                 "usedCost" : "1,34",
+        //
+        //                 "noteText" : "Bad quality",
+        //                 "noteDeltaFormat" : "Bad quality",
+        //                 "noteHtml" : "<h2>Bad quality,/h2>",
+        //                 "snapshotFilename" : ko.observable("20191003-153312"),
+        //                 "slicerSettingsAsText" : ko.observable()
+        // //                "usedSpoolManagerPlugin": ko.observable()
+        //             }
+        //         ];
+        //        self.printJobHistoryExtendedListHelper.updateItems(printHistoryJobItems);
 
-/// END MOCK MODEL
+        /// END MOCK MODEL
 
         // assign the injected parameters, e.g.:
         self.loginStateViewModel = parameters[0];
@@ -383,30 +392,35 @@ $(function() {
         // through these, so a route whose permission changes server-side has a single
         // counterpart here. Without them a read-only user collects a 403 per loader on
         // every page load, in the very tab this permission exists to open up.
-        var permissionOf = function(name){
-            return self.accessViewModel != null && self.accessViewModel.permissions != null
-                   ? self.accessViewModel.permissions[name]
-                   : undefined;
+        var permissionOf = function (name) {
+            return self.accessViewModel != null &&
+                self.accessViewModel.permissions != null
+                ? self.accessViewModel.permissions[name]
+                : undefined;
         };
-        var hasPermission = function(name){
+        var hasPermission = function (name) {
             var permission = permissionOf(name);
             // An unknown permission means the plugin's hook has not been processed yet;
             // treat it as denied rather than firing a request that will 403.
-            return permission !== undefined
-                   && self.loginState.hasPermission(permission) === true;
+            return (
+                permission !== undefined &&
+                self.loginState.hasPermission(permission) === true
+            );
         };
         // Mirrors _canViewHistory server-side: OctoPrint has no implication between
         // permissions, so a holder of a write permission would otherwise be refused the
         // table here while the API hands it over.
-        self.canView = function(){
-            return hasPermission("PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW")
-                   || hasPermission("PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB")
-                   || hasPermission("PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB");
+        self.canView = function () {
+            return (
+                hasPermission("PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW") ||
+                hasPermission("PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB") ||
+                hasPermission("PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB")
+            );
         };
-        self.canEdit = function(){
+        self.canEdit = function () {
             return hasPermission("PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB");
         };
-        self.canChangeSettings = function(){
+        self.canChangeSettings = function () {
             return hasPermission("SETTINGS");
         };
 
@@ -418,7 +432,8 @@ $(function() {
         self.pluginCheckDialog = new PrintJobHistoryExtendedPluginCheckDialog();
         self.statisticDialog = new StatisticDialog();
         self.compareSlicerSettingsDialog = new CompareSlicerSettingsDialog();
-        self.messageConfirmDialog = new PrintJobHistoryExtendedPluginMessageConfirmDialog();
+        self.messageConfirmDialog =
+            new PrintJobHistoryExtendedPluginMessageConfirmDialog();
         self.legacyMigration = new PrintJobHistoryExtendedLegacyMigration();
 
         self.printJobForEditing = ko.observable();
@@ -433,23 +448,23 @@ $(function() {
 
         // Never leave the spinner running forever: an older SpoolManagerExtended never
         // sends the usage, and a promise we cannot keep is worse than no hint at all.
-        self.startFilamentUsagePending = function(databaseId){
+        self.startFilamentUsagePending = function (databaseId) {
             self.stopFilamentUsagePending();
             self.filamentUsagePendingJobId = databaseId;
             self.isFilamentUsagePending(true);
-            self.filamentUsagePendingTimeoutId = window.setTimeout(function(){
+            self.filamentUsagePendingTimeoutId = window.setTimeout(function () {
                 self.stopFilamentUsagePending();
             }, 15000);
-        }
+        };
 
-        self.stopFilamentUsagePending = function(){
-            if (self.filamentUsagePendingTimeoutId != null){
+        self.stopFilamentUsagePending = function () {
+            if (self.filamentUsagePendingTimeoutId != null) {
                 window.clearTimeout(self.filamentUsagePendingTimeoutId);
                 self.filamentUsagePendingTimeoutId = null;
             }
             self.filamentUsagePendingJobId = null;
             self.isFilamentUsagePending(false);
-        }
+        };
 
         self.printJobToShowAfterStartup = null;
         self.missingPluginDialogMessage = null;
@@ -491,7 +506,7 @@ $(function() {
         ////////////////////////////////////////////////////// Knockout model-binding/observer
 
         ///////////////////////////////////////////////////// START: HELPER
-        var loadSettingsFromBrowserStore = function(){
+        var loadSettingsFromBrowserStore = function () {
             initTableVisibilities();
 
             // TODO maybe in a separate js-file
@@ -502,26 +517,30 @@ $(function() {
             }
             // "pjhe.", not "pjh.": the original PrintJobHistory uses "pjh." on the same origin
             var storageKey = "pjhe.table.selectedPageSize";
-            if (localStorage[storageKey] == null){
+            if (localStorage[storageKey] == null) {
                 localStorage[storageKey] = "25"; // default page size
             } else {
-                self.printJobHistoryExtendedTableHelper.selectedPageSize(localStorage[storageKey]);
+                self.printJobHistoryExtendedTableHelper.selectedPageSize(
+                    localStorage[storageKey]
+                );
             }
-            self.printJobHistoryExtendedTableHelper.selectedPageSize.subscribe(function(newValue){
-                localStorage[storageKey] = newValue;
-            });
-        }
+            self.printJobHistoryExtendedTableHelper.selectedPageSize.subscribe(
+                function (newValue) {
+                    localStorage[storageKey] = newValue;
+                }
+            );
+        };
 
-        self.showPopUp = function(popupType, popupTitle, message, hide){
-            if (hide){
+        self.showPopUp = function (popupType, popupTitle, message, hide) {
+            if (hide) {
                 hide = hide;
             } else {
-                hide = false
+                hide = false;
             }
 
             var title = popupType.toUpperCase() + ": " + popupTitle;
-            var popupId = (title+message).replace(/([^a-z0-9]+)/gi, '-');
-            if($("."+popupId).length <1) {
+            var popupId = (title + message).replace(/([^a-z0-9]+)/gi, "-");
+            if ($("." + popupId).length < 1) {
                 new PNotify({
                     title: "PJH:" + title,
                     text: message,
@@ -542,33 +561,35 @@ $(function() {
         // The webcam OctoPrint takes snapshots with ("Webcam & Timelapse"). Same lookup as
         // OctoPrint's own timelapse view model; the old snapshot URL setting is only a
         // deprecated view of the default webcam.
-        self.snapshotWebcam = ko.pureComputed(function(){
+        self.snapshotWebcam = ko.pureComputed(function () {
             var snapshotWebcamName = self.settingsViewModel.webcam_snapshotWebcam();
-            return self.settingsViewModel.webcam_webcams().find(function(webcam){
+            return self.settingsViewModel.webcam_webcams().find(function (webcam) {
                 return webcam.name == snapshotWebcamName;
             });
         });
-        self.canTakeWebcamSnapshot = ko.pureComputed(function(){
+        self.canTakeWebcamSnapshot = ko.pureComputed(function () {
             var webcam = self.snapshotWebcam();
             return webcam != null && webcam.canSnapshot == true;
         });
-        self.snapshotWebcamDisplayName = ko.pureComputed(function(){
+        self.snapshotWebcamDisplayName = ko.pureComputed(function () {
             var webcam = self.snapshotWebcam();
             return webcam != null ? webcam.displayName : "";
         });
 
-        self.deleteDatabaseAction = function() {
+        self.deleteDatabaseAction = function () {
             var confirmMessage = "Do you really want to delete all PrintJobHistory data?";
-            if (self.pluginSettings.useExternal() == true){
+            if (self.pluginSettings.useExternal() == true) {
                 // A shared external database holds the history of every connected instance.
-                confirmMessage = "WARNING: an external database is in use.\n\n"
-                    + "This deletes the print jobs of ALL OctoPrint instances connected to '"
-                    + self.pluginSettings.databaseName() + "', not just this one.\n\n"
-                    + "Do you really want to continue?";
+                confirmMessage =
+                    "WARNING: an external database is in use.\n\n" +
+                    "This deletes the print jobs of ALL OctoPrint instances connected to '" +
+                    self.pluginSettings.databaseName() +
+                    "', not just this one.\n\n" +
+                    "Do you really want to continue?";
             }
             var result = confirm(confirmMessage);
-            if (result == true){
-                self.apiClient.callDeleteDatabase(function(responseData) {
+            if (result == true) {
+                self.apiClient.callDeleteDatabase(function (responseData) {
                     self.printJobHistoryExtendedTableHelper.reloadItems();
                     self.loadDatabaseMetaData();
                 });
@@ -576,126 +597,157 @@ $(function() {
         };
 
         // Collect the database settings from the dialog, so they can be tested before saving.
-        self.buildDatabaseSettings = function() {
+        self.buildDatabaseSettings = function () {
             return {
-                "useExternal": self.pluginSettings.useExternal(),
-                "databaseType": self.pluginSettings.databaseType(),
-                "databaseHost": self.pluginSettings.databaseHost(),
-                "databasePort": self.pluginSettings.databasePort(),
-                "databaseName": self.pluginSettings.databaseName(),
-                "databaseUser": self.pluginSettings.databaseUser(),
-                "databasePassword": self.pluginSettings.databasePassword()
+                useExternal: self.pluginSettings.useExternal(),
+                databaseType: self.pluginSettings.databaseType(),
+                databaseHost: self.pluginSettings.databaseHost(),
+                databasePort: self.pluginSettings.databasePort(),
+                databaseName: self.pluginSettings.databaseName(),
+                databaseUser: self.pluginSettings.databaseUser(),
+                databasePassword: self.pluginSettings.databasePassword()
             };
         };
 
         // reportOutcome is false when the metadata is just being refreshed in the background,
         // so opening the settings does not leave a "Connection successful." the user never asked for.
-        self.handleDatabaseMetaDataResponse = function(metaData, reportOutcome) {
+        self.handleDatabaseMetaDataResponse = function (metaData, reportOutcome) {
             self.databaseBusy(false);
-            if (metaData == null){
+            if (metaData == null) {
                 return;
             }
             self.databaseSchemeVersionFromPlugin(metaData.schemeVersionFromPlugin);
-            self.databaseLocalSchemeVersion(metaData.localSchemeVersion == null ? "-" : metaData.localSchemeVersion);
-            self.databaseLocalJobCount(metaData.localJobCount == null ? "-" : metaData.localJobCount);
-            self.databaseExternalSchemeVersion(metaData.externalSchemeVersion == null ? "-" : metaData.externalSchemeVersion);
-            self.databaseExternalJobCount(metaData.externalJobCount == null ? "-" : metaData.externalJobCount);
+            self.databaseLocalSchemeVersion(
+                metaData.localSchemeVersion == null ? "-" : metaData.localSchemeVersion
+            );
+            self.databaseLocalJobCount(
+                metaData.localJobCount == null ? "-" : metaData.localJobCount
+            );
+            self.databaseExternalSchemeVersion(
+                metaData.externalSchemeVersion == null
+                    ? "-"
+                    : metaData.externalSchemeVersion
+            );
+            self.databaseExternalJobCount(
+                metaData.externalJobCount == null ? "-" : metaData.externalJobCount
+            );
             self.databaseSchemeUpgradeNeeded(metaData.schemeUpgradeNeeded == true);
 
-            if (reportOutcome == false){
+            if (reportOutcome == false) {
                 // A failure still has to surface - it explains why the numbers above are empty.
-                if (metaData.success != true){
+                if (metaData.success != true) {
                     self.databaseConnectionTestSuccess(false);
-                    self.databaseConnectionTestResult("Connection failed: " + metaData.errorMessage);
+                    self.databaseConnectionTestResult(
+                        "Connection failed: " + metaData.errorMessage
+                    );
                 }
                 return;
             }
 
             self.databaseConnectionTestSuccess(metaData.success == true);
-            if (metaData.success == true){
+            if (metaData.success == true) {
                 self.databaseConnectionTestResult("Connection successful.");
             } else {
-                self.databaseConnectionTestResult("Connection failed: " + metaData.errorMessage);
+                self.databaseConnectionTestResult(
+                    "Connection failed: " + metaData.errorMessage
+                );
             }
         };
 
-        self.loadDatabaseMetaData = function() {
-            self.apiClient.callLoadDatabaseMetaData(function(responseData) {
+        self.loadDatabaseMetaData = function () {
+            self.apiClient.callLoadDatabaseMetaData(function (responseData) {
                 self.handleDatabaseMetaDataResponse(responseData.metadata, false);
             });
         };
 
-        self.testDatabaseConnection = function() {
+        self.testDatabaseConnection = function () {
             self.databaseBusy(true);
             self.databaseConnectionTestResult("Testing connection...");
             self.apiClient.callTestDatabaseConnection(
                 self.buildDatabaseSettings(),
-                function(responseData) {
+                function (responseData) {
                     self.handleDatabaseMetaDataResponse(responseData.metadata, true);
                 },
-                function(jqXHR) {
+                function (jqXHR) {
                     self.databaseBusy(false);
                     self.databaseConnectionTestSuccess(false);
-                    self.databaseConnectionTestResult("Connection test failed. See OctoPrint.log for details.");
+                    self.databaseConnectionTestResult(
+                        "Connection test failed. See OctoPrint.log for details."
+                    );
                 }
             );
         };
 
-        self.copyDatabaseAction = function() {
+        self.copyDatabaseAction = function () {
             $("#dialog_printJobHistoryExtended_copyDatabase").modal("show");
         };
 
-        self.cancelCopyDatabaseAction = function() {
+        self.cancelCopyDatabaseAction = function () {
             $("#dialog_printJobHistoryExtended_copyDatabase").modal("hide");
         };
 
-        self.confirmCopyDatabaseAction = function() {
+        self.confirmCopyDatabaseAction = function () {
             self.databaseBusy(true);
             self.databaseConnectionTestResult("Copying data...");
             self.apiClient.callCopyDatabase(
                 self.buildDatabaseSettings(),
-                function(responseData) {
+                function (responseData) {
                     self.databaseBusy(false);
                     $("#dialog_printJobHistoryExtended_copyDatabase").modal("hide");
                     var metaData = responseData.metadata;
-                    if (metaData.success == true){
+                    if (metaData.success == true) {
                         self.databaseConnectionTestSuccess(true);
-                        var message = "Copied " + metaData.copiedJobCount + " print job(s).";
-                        if (metaData.totalJobCountAfterCopy != null){
-                            message = message + " The external database now holds "
-                                + metaData.totalJobCountAfterCopy + " print job(s) in total.";
+                        var message =
+                            "Copied " + metaData.copiedJobCount + " print job(s).";
+                        if (metaData.totalJobCountAfterCopy != null) {
+                            message =
+                                message +
+                                " The external database now holds " +
+                                metaData.totalJobCountAfterCopy +
+                                " print job(s) in total.";
                         }
                         self.databaseConnectionTestResult(message);
                         self.loadDatabaseMetaData();
                         self.loadKnownInstances();
                     } else {
                         self.databaseConnectionTestSuccess(false);
-                        self.databaseConnectionTestResult("Copy failed: " + metaData.errorMessage);
+                        self.databaseConnectionTestResult(
+                            "Copy failed: " + metaData.errorMessage
+                        );
                     }
                 },
-                function(jqXHR) {
+                function (jqXHR) {
                     self.databaseBusy(false);
                     $("#dialog_printJobHistoryExtended_copyDatabase").modal("hide");
                     self.databaseConnectionTestSuccess(false);
-                    self.databaseConnectionTestResult("Copy failed. See OctoPrint.log for details.");
+                    self.databaseConnectionTestResult(
+                        "Copy failed. See OctoPrint.log for details."
+                    );
                 }
             );
         };
 
         // Downloads a URL as a file, rejecting on a failed or empty download.
-        self.downloadBackupFile = function(url, downloadFileName) {
+        self.downloadBackupFile = function (url, downloadFileName) {
             return fetch(url)
-                .then(function(response) {
-                    if (response.ok == false){
-                        return response.text().then(function(text) {
-                            throw new Error(text || "Backup download failed (HTTP " + response.status + ")");
+                .then(function (response) {
+                    if (response.ok == false) {
+                        return response.text().then(function (text) {
+                            throw new Error(
+                                text ||
+                                    "Backup download failed (HTTP " +
+                                        response.status +
+                                        ")"
+                            );
                         });
                     }
                     return response.blob();
                 })
-                .then(function(blob) {
-                    if (blob == null || blob.size == 0){
-                        throw new Error("Backup download failed (empty file), upgrade aborted.");
+                .then(function (blob) {
+                    if (blob == null || blob.size == 0) {
+                        throw new Error(
+                            "Backup download failed (empty file), upgrade aborted."
+                        );
                     }
                     var link = document.createElement("a");
                     link.href = URL.createObjectURL(blob);
@@ -709,84 +761,121 @@ $(function() {
 
         // A scheme upgrade rewrites the database in place, so the backup is downloaded FIRST and
         // the migration only starts once it is safely on disk.
-        self.upgradeDatabaseSchemeAction = function() {
+        self.upgradeDatabaseSchemeAction = function () {
             self.databaseBusy(true);
 
-            var handleUpgradeResponse = function(responseData) {
+            var handleUpgradeResponse = function (responseData) {
                 self.databaseBusy(false);
                 var metaData = responseData.metadata;
-                if (metaData.success == true){
+                if (metaData.success == true) {
                     self.databaseConnectionTestSuccess(true);
-                    self.databaseConnectionTestResult("Database scheme upgraded to version " + metaData.schemeVersion + ".");
+                    self.databaseConnectionTestResult(
+                        "Database scheme upgraded to version " +
+                            metaData.schemeVersion +
+                            "."
+                    );
                     self.databaseSchemeUpgradeNeeded(false);
                     self.loadDatabaseMetaData();
                 } else {
                     self.databaseConnectionTestSuccess(false);
-                    self.databaseConnectionTestResult("Upgrade failed: " + metaData.errorMessage);
+                    self.databaseConnectionTestResult(
+                        "Upgrade failed: " + metaData.errorMessage
+                    );
                 }
             };
 
-            var handleUpgradeFailure = function(jqXHR) {
+            var handleUpgradeFailure = function (jqXHR) {
                 self.databaseBusy(false);
                 self.databaseConnectionTestSuccess(false);
-                self.databaseConnectionTestResult("Upgrade failed. See OctoPrint.log for details.");
+                self.databaseConnectionTestResult(
+                    "Upgrade failed. See OctoPrint.log for details."
+                );
             };
 
-            var abortWithBackupError = function(error) {
+            var abortWithBackupError = function (error) {
                 self.databaseBusy(false);
                 self.databaseConnectionTestSuccess(false);
                 self.databaseConnectionTestResult(
                     "Backup before upgrade failed, upgrade aborted: " +
-                    (error != null && error.message ? error.message : error));
+                        (error != null && error.message ? error.message : error)
+                );
             };
 
             self.databaseConnectionTestResult("Creating backup before upgrade...");
 
-            if (self.pluginSettings.useExternal() == true){
+            if (self.pluginSettings.useExternal() == true) {
                 var now = new Date();
-                var pad = function(value) { return (value < 10 ? "0" : "") + value; };
-                var dumpFileName = "printJobHistoryExtended-mysql-backup-" + now.getFullYear()
-                    + pad(now.getMonth() + 1) + pad(now.getDate()) + "-"
-                    + pad(now.getHours()) + pad(now.getMinutes()) + ".sql";
+                var pad = function (value) {
+                    return (value < 10 ? "0" : "") + value;
+                };
+                var dumpFileName =
+                    "printJobHistoryExtended-mysql-backup-" +
+                    now.getFullYear() +
+                    pad(now.getMonth() + 1) +
+                    pad(now.getDate()) +
+                    "-" +
+                    pad(now.getHours()) +
+                    pad(now.getMinutes()) +
+                    ".sql";
 
-                self.downloadBackupFile(self.apiClient.getDatabaseDumpExportUrl(), dumpFileName)
-                    .then(function() {
-                        self.apiClient.callUpgradeDatabaseScheme(handleUpgradeResponse, handleUpgradeFailure);
+                self.downloadBackupFile(
+                    self.apiClient.getDatabaseDumpExportUrl(),
+                    dumpFileName
+                )
+                    .then(function () {
+                        self.apiClient.callUpgradeDatabaseScheme(
+                            handleUpgradeResponse,
+                            handleUpgradeFailure
+                        );
                     })
                     .catch(abortWithBackupError);
                 return;
             }
 
             self.apiClient.callCreateDatabaseBackup(
-                function(backupResponse) {
-                    if (backupResponse == null || backupResponse.success != true){
-                        abortWithBackupError(new Error(
-                            backupResponse != null && backupResponse.errorMessage
-                                ? backupResponse.errorMessage
-                                : "Could not create the database backup."));
+                function (backupResponse) {
+                    if (backupResponse == null || backupResponse.success != true) {
+                        abortWithBackupError(
+                            new Error(
+                                backupResponse != null && backupResponse.errorMessage
+                                    ? backupResponse.errorMessage
+                                    : "Could not create the database backup."
+                            )
+                        );
                         return;
                     }
                     var backupFileName = backupResponse.backupFileName;
-                    self.downloadBackupFile(self.apiClient.getDatabaseBackupDownloadUrl(backupFileName), backupFileName)
-                        .then(function() {
-                            self.apiClient.callUpgradeDatabaseScheme(handleUpgradeResponse, handleUpgradeFailure);
+                    self.downloadBackupFile(
+                        self.apiClient.getDatabaseBackupDownloadUrl(backupFileName),
+                        backupFileName
+                    )
+                        .then(function () {
+                            self.apiClient.callUpgradeDatabaseScheme(
+                                handleUpgradeResponse,
+                                handleUpgradeFailure
+                            );
                         })
                         .catch(abortWithBackupError);
                 },
-                function(jqXHR) {
-                    abortWithBackupError(new Error("Could not create the database backup."));
+                function (jqXHR) {
+                    abortWithBackupError(
+                        new Error("Could not create the database backup.")
+                    );
                 }
             );
         };
 
-        self.loadKnownInstances = function() {
-            self.apiClient.callLoadKnownInstances(function(responseData) {
-                self.knownInstanceNames(responseData.instanceNames);
-                initInstanceFilter(responseData.currentInstanceName);
-            }, function() {
-                // without the list there is nothing to choose from, the table must still load
-                initInstanceFilter("");
-            });
+        self.loadKnownInstances = function () {
+            self.apiClient.callLoadKnownInstances(
+                function (responseData) {
+                    self.knownInstanceNames(responseData.instanceNames);
+                    initInstanceFilter(responseData.currentInstanceName);
+                },
+                function () {
+                    // without the list there is nothing to choose from, the table must still load
+                    initInstanceFilter("");
+                }
+            );
         };
 
         // The instance filter starts on the instance the user has open and keeps the user's choice,
@@ -816,7 +905,10 @@ $(function() {
                 } catch (e) {
                     // storage blocked, the default applies
                 }
-                if (storedInstanceName == "all" || instanceNames.indexOf(storedInstanceName) >= 0) {
+                if (
+                    storedInstanceName == "all" ||
+                    instanceNames.indexOf(storedInstanceName) >= 0
+                ) {
                     selectedInstanceName = storedInstanceName;
                 } else if (instanceNames.indexOf(currentInstanceName) >= 0) {
                     selectedInstanceName = currentInstanceName;
@@ -825,7 +917,7 @@ $(function() {
             tableHelper.selectedInstanceName(selectedInstanceName);
 
             // subscribe after the start value is set: only the user's own choice is stored
-            tableHelper.selectedInstanceName.subscribe(function(newInstanceName) {
+            tableHelper.selectedInstanceName.subscribe(function (newInstanceName) {
                 try {
                     localStorage.setItem(storageKey, newInstanceName);
                 } catch (e) {
@@ -843,7 +935,7 @@ $(function() {
             maxNumberOfFiles: 1,
             autoUpload: false,
             headers: OctoPrint.getRequestHeaders(),
-            add: function(e, data) {
+            add: function (e, data) {
                 if (data.files.length === 0) {
                     // no files? ignore
                     return false;
@@ -851,66 +943,78 @@ $(function() {
                 self.csvFileUploadName(data.files[0].name);
                 self.csvImportUploadData = data;
             },
-            done: function(e, data) {
+            done: function (e, data) {
                 self.csvImportInProgress(false);
                 self.csvFileUploadName(undefined);
                 self.csvImportUploadData = undefined;
             },
-            error: function(response, data, errorMessage){
+            error: function (response, data, errorMessage) {
                 self.csvImportInProgress(false);
-                var statusCode = response.status;       // e.g. 400
-                var statusText = response.statusText;   // e.g. BAD REQUEST
+                var statusCode = response.status; // e.g. 400
+                var statusText = response.statusText; // e.g. BAD REQUEST
                 var responseText = response.responseText; // e.g. Invalid request
             }
         });
 
-        self.performCSVImportFromUpload = function() {
+        self.performCSVImportFromUpload = function () {
             if (self.csvImportUploadData === undefined) return;
 
             self.csvImportInProgress(true);
-            self.csvImportDialog.showDialog(function(shouldTableReload){
-                    //
-                    if (shouldTableReload == true){
-                        self.printJobHistoryExtendedTableHelper.reloadItems();
-                    }
+            self.csvImportDialog.showDialog(function (shouldTableReload) {
+                //
+                if (shouldTableReload == true) {
+                    self.printJobHistoryExtendedTableHelper.reloadItems();
                 }
-            );
+            });
             self.csvImportUploadData.submit();
         };
 
         // download sample csv-file
-        self.sampleCSVUrl = function(printJobItem){
+        self.sampleCSVUrl = function (printJobItem) {
             return self.apiClient.getSampleCSVUrl();
-        }
+        };
 
         /////// Report - Template handling
-        self.resetPrintJobReportTemplate = function(reportType){
-            var result = confirm("Do you really want reset to the default template report ?");
+        self.resetPrintJobReportTemplate = function (reportType) {
+            var result = confirm(
+                "Do you really want reset to the default template report ?"
+            );
             if (result == true) {
-                self.apiClient.callResetPrintJobReportTemplate(reportType, function(responseData){
-                    // handle response
-                    if (responseData.result == true){
-                        if (reportType == "multi"){
-                            self.pluginSettings.multiPrintJobTemplateName(responseData.printJobTemplateName);
-                        }else {
-                            self.pluginSettings.singlePrintJobTemplateName(responseData.printJobTemplateName);
+                self.apiClient.callResetPrintJobReportTemplate(
+                    reportType,
+                    function (responseData) {
+                        // handle response
+                        if (responseData.result == true) {
+                            if (reportType == "multi") {
+                                self.pluginSettings.multiPrintJobTemplateName(
+                                    responseData.printJobTemplateName
+                                );
+                            } else {
+                                self.pluginSettings.singlePrintJobTemplateName(
+                                    responseData.printJobTemplateName
+                                );
+                            }
                         }
                     }
-                });
+                );
             }
-        }
+        };
 
-        self.downloadPrintJobReportTemplateUrl = function(reportType){
+        self.downloadPrintJobReportTemplateUrl = function (reportType) {
             return self.apiClient.getPrintJobReportTemplateUrl(reportType);
-        }
+        };
 
         self.singlePrintJobReportTemplateUploadName = ko.observable();
         self.multiPrintJobReportTemplateUploadName = ko.observable();
         self.singlePrintJobReportTemplateInProgress = ko.observable(false);
         self.multiPrintJobReportTemplateInProgress = ko.observable(false);
 
-        self.singlePrintJobReportTemplateUploadButton = $("#settings-pjhe-uploadSingleReportTemplate-upload");
-        self.multiPrintJobReportTemplateUploadButton = $("#settings-pjhe-uploadMultiReportTemplate-upload");
+        self.singlePrintJobReportTemplateUploadButton = $(
+            "#settings-pjhe-uploadSingleReportTemplate-upload"
+        );
+        self.multiPrintJobReportTemplateUploadButton = $(
+            "#settings-pjhe-uploadMultiReportTemplate-upload"
+        );
         self.singlePrintJobReportTemplateUploadData = undefined;
         self.multiPrintJobReportTemplateUploadData = undefined;
         self.singlePrintJobReportTemplateUploadButton.fileupload({
@@ -918,7 +1022,7 @@ $(function() {
             maxNumberOfFiles: 1,
             autoUpload: false,
             headers: OctoPrint.getRequestHeaders(),
-            add: function(e, data) {
+            add: function (e, data) {
                 if (data.files.length === 0) {
                     // no files? ignore
                     return false;
@@ -926,19 +1030,21 @@ $(function() {
                 self.singlePrintJobReportTemplateUploadName(data.files[0].name);
                 self.singlePrintJobReportTemplateUploadData = data;
             },
-            done: function(e, data) {
+            done: function (e, data) {
                 self.singlePrintJobReportTemplateInProgress(false);
                 self.singlePrintJobReportTemplateUploadName(undefined);
                 self.singlePrintJobReportTemplateUploadNameUploadData = undefined;
 
-                if (data.result.result == true){
-                    self.pluginSettings.singlePrintJobTemplateName(data.result.printJobTemplateName);
+                if (data.result.result == true) {
+                    self.pluginSettings.singlePrintJobTemplateName(
+                        data.result.printJobTemplateName
+                    );
                 }
             },
-            error: function(response, data, errorMessage){
+            error: function (response, data, errorMessage) {
                 self.singlePrintJobReportTemplateInProgress(false);
-                var statusCode = response.status;       // e.g. 400
-                var statusText = response.statusText;   // e.g. BAD REQUEST
+                var statusCode = response.status; // e.g. 400
+                var statusText = response.statusText; // e.g. BAD REQUEST
                 var responseText = response.responseText; // e.g. Invalid request
             }
         });
@@ -947,7 +1053,7 @@ $(function() {
             maxNumberOfFiles: 1,
             autoUpload: false,
             headers: OctoPrint.getRequestHeaders(),
-            add: function(e, data) {
+            add: function (e, data) {
                 if (data.files.length === 0) {
                     // no files? ignore
                     return false;
@@ -955,31 +1061,33 @@ $(function() {
                 self.multiPrintJobReportTemplateUploadName(data.files[0].name);
                 self.multiPrintJobReportTemplateUploadData = data;
             },
-            done: function(e, data) {
+            done: function (e, data) {
                 self.multiPrintJobReportTemplateInProgress(false);
                 self.multiPrintJobReportTemplateUploadName(undefined);
                 self.multiPrintJobReportTemplateUploadNameUploadData = undefined;
 
-                if (data.result.result == true){
-                    self.pluginSettings.multiPrintJobTemplateName(data.result.printJobTemplateName);
+                if (data.result.result == true) {
+                    self.pluginSettings.multiPrintJobTemplateName(
+                        data.result.printJobTemplateName
+                    );
                 }
             },
-            error: function(response, data, errorMessage){
+            error: function (response, data, errorMessage) {
                 self.multiPrintJobReportTemplateInProgress(false);
-                var statusCode = response.status;       // e.g. 400
-                var statusText = response.statusText;   // e.g. BAD REQUEST
+                var statusCode = response.status; // e.g. 400
+                var statusText = response.statusText; // e.g. BAD REQUEST
                 var responseText = response.responseText; // e.g. Invalid request
             }
         });
 
-        self.performSinglePrintJobReportTemplateUploadNameFromUpload = function() {
+        self.performSinglePrintJobReportTemplateUploadNameFromUpload = function () {
             if (self.singlePrintJobReportTemplateUploadData === undefined) return;
 
             self.singlePrintJobReportTemplateInProgress(true);
 
             self.singlePrintJobReportTemplateUploadData.submit();
         };
-        self.performMultiPrintJobReportTemplateUploadNameFromUpload = function() {
+        self.performMultiPrintJobReportTemplateUploadNameFromUpload = function () {
             if (self.multiPrintJobReportTemplateUploadData === undefined) return;
 
             self.multiPrintJobReportTemplateInProgress(true);
@@ -988,46 +1096,58 @@ $(function() {
         };
 
         // create sample report
-        self.reportSamplePrintJobItem = function(reportType) {
-            if (reportType == "multi"){
+        self.reportSamplePrintJobItem = function (reportType) {
+            if (reportType == "multi") {
                 var tableQuery = self.printJobHistoryExtendedTableHelper.getTableQuery();
-                window.open(self.apiClient.callCreateMultiReportUrl("sample"), '_blank').focus();
-
+                window
+                    .open(self.apiClient.callCreateMultiReportUrl("sample"), "_blank")
+                    .focus();
             } else {
-                window.open(self.apiClient.callCreateSingleReportUrl("sample"), '_blank').focus();
+                window
+                    .open(self.apiClient.callCreateSingleReportUrl("sample"), "_blank")
+                    .focus();
             }
-        }
-        self.reportMultiPrintJobItem = function(reportAll) {
+        };
+        self.reportMultiPrintJobItem = function (reportAll) {
             var tableQuery = null;
             if ("all" == reportAll) {
                 tableQuery = self.printJobHistoryExtendedTableHelper.getTableQuery();
             } else {
-                var selectedTableItems = self.printJobHistoryExtendedTableHelper.selectedTableItems();
-                if (selectedTableItems.length > 0){
-                    tableQuery = "databaseIds="+ self.selectedDatabaseIdsAsCSV
+                var selectedTableItems =
+                    self.printJobHistoryExtendedTableHelper.selectedTableItems();
+                if (selectedTableItems.length > 0) {
+                    tableQuery = "databaseIds=" + self.selectedDatabaseIdsAsCSV;
                 } else {
                     tableQuery = self.printJobHistoryExtendedTableHelper.getTableQuery();
                 }
             }
             return self.apiClient.callCreateMultiReportUrl(tableQuery);
-        }
+        };
 
         ///////////////////////////////////////////////////// END: SETTINGS
 
         ///////////////////////////////////////////////////// START: OctoPrint Hooks
 
-        self.onBeforeBinding = function() {
+        self.onBeforeBinding = function () {
             // assign current pluginSettings
             self.pluginSettings = self.settingsViewModel.settings.plugins[PLUGIN_ID];
             // the view model, not settings.webcam: that is still undefined here when the
             // first settings response has not arrived yet.
             // loginState is needed because /api/util/test demands a recent password entry.
-            self.printJobEditDialog.init(self.apiClient, self.settingsViewModel, self.loginState, self.canEdit);
+            self.printJobEditDialog.init(
+                self.apiClient,
+                self.settingsViewModel,
+                self.loginState,
+                self.canEdit
+            );
             self.pluginCheckDialog.init(self.apiClient, self.pluginSettings);
             self.messageConfirmDialog.init(self.apiClient, self.pluginSettings);
             self.csvImportDialog.init(self.apiClient);
             self.statisticDialog.init(self.apiClient);
-            self.compareSlicerSettingsDialog.init(self.apiClient, self.busyIndicatorActive);
+            self.compareSlicerSettingsDialog.init(
+                self.apiClient,
+                self.busyIndicatorActive
+            );
             self.legacyMigration.init(PLUGIN_ID);
             // its status is loaded from loadWhatThisUserMaySee, once the permissions are known
 
@@ -1035,76 +1155,80 @@ $(function() {
             loadSettingsFromBrowserStore();
 
             // resetSettings-Stuff
-            new PrintJobHistoryExtendedResetSettingsUtilV3(self.pluginSettings).assignResetSettingsFeature(PLUGIN_ID, function(data){
+            new PrintJobHistoryExtendedResetSettingsUtilV3(
+                self.pluginSettings
+            ).assignResetSettingsFeature(PLUGIN_ID, function (data) {
                 // no additional reset function
-             });
-        }
+            });
+        };
 
         // loginState.userneeds is filled from an asynchronous response, and hasPermission
         // answers false while it is still undefined. Binding therefore runs before the
         // permissions are known, so everything permission-dependent is loaded from here and
         // this runs again once they arrive - otherwise the first, premature answer would
         // stand and the table would stay empty even for an admin.
-        var loadWhatThisUserMaySee = function(){
-            if (self.canChangeSettings()){
+        var loadWhatThisUserMaySee = function () {
+            if (self.canChangeSettings()) {
                 self.downloadDatabaseUrl(self.apiClient.getDownloadDatabaseUrl());
                 self.loadDatabaseMetaData();
                 self.legacyMigration.loadStatus();
             }
-            if (self.canView()){
+            if (self.canView()) {
                 // loadKnownInstances resolves the instance filter and releases the table's
                 // held initial load in its callback, so it is what starts the table. Calling
                 // reloadItems here instead would hit the hold and do nothing.
                 self.loadKnownInstances();
             }
-        }
+        };
 
         // OctoPrint calls this whenever the current user's needs change, which includes the
         // moment they first arrive. The core view models (files, connection) hook it for the
         // same reason.
-        self.onUserPermissionsChanged = function() {
+        self.onUserPermissionsChanged = function () {
             loadWhatThisUserMaySee();
-        }
+        };
 
-        self.onAfterBinding = function() {
+        self.onAfterBinding = function () {
             // all inits were done
             loadWhatThisUserMaySee();
 
             // to bring up dialogs the binding must be already done
-            if (self.printJobToShowAfterStartup != null){
-                self.showPrintJobDetailsDialogAction(self.printJobToShowAfterStartup, true);
+            if (self.printJobToShowAfterStartup != null) {
+                self.showPrintJobDetailsDialogAction(
+                    self.printJobToShowAfterStartup,
+                    true
+                );
             }
-            if (self.missingPluginDialogMessage != null){
-                self.pluginCheckDialog.showMissingPluginsDialog(self.missingPluginDialogMessage);
+            if (self.missingPluginDialogMessage != null) {
+                self.pluginCheckDialog.showMissingPluginsDialog(
+                    self.missingPluginDialogMessage
+                );
                 self.missingPluginDialogMessage = null;
             }
-            if (self.messageConfirmDialogData != null){
+            if (self.messageConfirmDialogData != null) {
                 self.messageConfirmDialog.showDialog(self.messageConfirmDialogData);
                 self.messageConfirmDialogData = null;
             }
+        };
 
-
-        }
-
-        self.onUserLoggedIn = function(currentUser) {
+        self.onUserLoggedIn = function (currentUser) {
             self.printJobEditDialog.setCurrentUser(currentUser);
             loadWhatThisUserMaySee();
-        }
+        };
 
-        self.onUserLoggedOut = function() {
+        self.onUserLoggedOut = function () {
             if (self.printJobEditDialog != null) {
                 self.printJobEditDialog.setCurrentUser(null);
             }
-        }
+        };
 
         // receive data from server
         self.onDataUpdaterPluginMessage = function (plugin, data) {
-
             if (plugin != PLUGIN_ID) {
                 return;
             }
 
-            if ("initalData" == data.action){
+            if ("initalData" == data.action) {
                 self.databaseFileLocation(data.databaseFileLocation);
                 self.snapshotFileLocation(data.snapshotFileLocation);
                 self.isPrintHistoryPluginAvailable(data.isPrintHistoryPluginAvailable);
@@ -1112,15 +1236,23 @@ $(function() {
                 self.isTasmotaInstalled(data.isTasmotaInstalled);
                 self.tasmotaPlugs(data.tasmotaPlugs != null ? data.tasmotaPlugs : []);
 
-                if (data.isSpoolManagerInstalled == true){
-                    self.isSpoolManagerInstalledText("<span style='color:green'>available</span>");
+                if (data.isSpoolManagerInstalled == true) {
+                    self.isSpoolManagerInstalledText(
+                        "<span style='color:green'>available</span>"
+                    );
                 } else {
-                    self.isSpoolManagerInstalledText("<span style='color:red'>not available</span>");
+                    self.isSpoolManagerInstalledText(
+                        "<span style='color:red'>not available</span>"
+                    );
                 }
-                if (data.isTasmotaInstalled == true){
-                    self.isTasmotaInstalledText("<span style='color:green'>available</span>");
+                if (data.isTasmotaInstalled == true) {
+                    self.isTasmotaInstalledText(
+                        "<span style='color:green'>available</span>"
+                    );
                 } else {
-                    self.isTasmotaInstalledText("<span style='color:red'>not available</span>");
+                    self.isTasmotaInstalledText(
+                        "<span style='color:red'>not available</span>"
+                    );
                 }
                 self.currencySymbol(data.currencySymbol);
                 self.currencyFormat(data.currencyFormat);
@@ -1128,9 +1260,12 @@ $(function() {
                 return;
             }
 
-            if ("missingPlugin" == data.action){
+            if ("missingPlugin" == data.action) {
                 // NOT POSSIBLE, because init not done
-                if (self.pluginCheckDialog != null && self.pluginCheckDialog.isInitialized()){
+                if (
+                    self.pluginCheckDialog != null &&
+                    self.pluginCheckDialog.isInitialized()
+                ) {
                     self.pluginCheckDialog.showMissingPluginsDialog(data.message);
                 } else {
                     // save message for later use, because binding is also not finished, but we received a message from backend
@@ -1139,9 +1274,12 @@ $(function() {
                 return;
             }
 
-            if ("showMessageConfirmDialog" == data.action){
+            if ("showMessageConfirmDialog" == data.action) {
                 // NOT POSSIBLE, because init not done
-                if (self.messageConfirmDialog != null && self.messageConfirmDialog.isInitialized()){
+                if (
+                    self.messageConfirmDialog != null &&
+                    self.messageConfirmDialog.isInitialized()
+                ) {
                     self.messageConfirmDialog.showDialog(data.confirmMessageData);
                 } else {
                     // save message for later use, because binding is also not finished, but we received a message from backend
@@ -1150,14 +1288,14 @@ $(function() {
                 return;
             }
 
-            if ("printFinished" == data.action){
+            if ("printFinished" == data.action) {
                 self.printJobHistoryExtendedTableHelper.reloadItems();
-                if (data.filamentUsagePending == true && data.printJobItem != null){
+                if (data.filamentUsagePending == true && data.printJobItem != null) {
                     self.startFilamentUsagePending(data.printJobItem.databaseId);
                 } else {
                     self.stopFilamentUsagePending();
                 }
-                if (data.printJobItem != null){
+                if (data.printJobItem != null) {
                     self.printJobToShowAfterStartup = data.printJobItem;
                     self.showPrintJobDetailsDialogAction(data.printJobItem, true);
                 }
@@ -1167,21 +1305,25 @@ $(function() {
             // The filament usage booked by SpoolManagerExtended has landed. Drop the hint and
             // refresh the values in place. The dialog is NOT re-shown, that would pull the
             // focus away from whoever is typing in it.
-            if ("filamentUsageArrived" == data.action){
+            if ("filamentUsageArrived" == data.action) {
                 self.stopFilamentUsagePending();
-                if (data.printJobItem != null){
+                if (data.printJobItem != null) {
                     var openJob = self.printJobForEditing();
                     // loose compare on purpose: the id travels as a number here and may be
                     // a string on the item, and a type mismatch would silently skip the refresh
-                    if (openJob != null && openJob.databaseId() == data.printJobItem.databaseId){
+                    if (
+                        openJob != null &&
+                        openJob.databaseId() == data.printJobItem.databaseId
+                    ) {
                         // Replacing the item would overwrite edits made while the backfill was
                         // in flight. The usage values are worth less than the user's typing, so
                         // keep what is on screen and let the table show the booked numbers.
-                        if (self.printJobEditDialog.hasUnsavedChanges() == true){
+                        if (self.printJobEditDialog.hasUnsavedChanges() == true) {
                             self.printJobHistoryExtendedTableHelper.reloadItems();
                         } else {
                             self.printJobForEditing(new PrintJobItem(data.printJobItem));
-                            self.printJobEditDialog.printJobItemForEdit = self.printJobForEditing();
+                            self.printJobEditDialog.printJobItemForEdit =
+                                self.printJobForEditing();
                             // the fresh item knows nothing about the file yet, so ask again -
                             // without this the selection button would stay disabled
                             self.printJobEditDialog._refreshReprintableState();
@@ -1192,132 +1334,144 @@ $(function() {
                 return;
             }
 
-            if ("reloadTableItems" == data.action){
+            if ("reloadTableItems" == data.action) {
                 self.printJobHistoryExtendedTableHelper.reloadItems();
                 return;
             }
 
             // The image is taken after the job was stored, in the background, so the dialog
             // shown after the print may still show "no image" when it arrives.
-            if ("printJobImageUpdated" == data.action){
+            if ("printJobImageUpdated" == data.action) {
                 self.printJobHistoryExtendedTableHelper.reloadItems();
                 self.printJobEditDialog.refreshSnapshotImage(data.snapshotFilename);
                 return;
             }
 
-            if ("closeEditDialog" == data.action){
+            if ("closeEditDialog" == data.action) {
                 self.printJobEditDialog.closeDialog();
                 return;
             }
 
-            if ("csvImportStatus" == data.action){
+            if ("csvImportStatus" == data.action) {
                 self.csvImportDialog.updateText(data);
                 return;
             }
 
-            if ("showPrintJobDialogAfterClientConnection" == data.action){
-                if (data.printJobItem != null){
+            if ("showPrintJobDialogAfterClientConnection" == data.action) {
+                if (data.printJobItem != null) {
                     self.printJobToShowAfterStartup = data.printJobItem;
                     self.showPrintJobDetailsDialogAction(data.printJobItem, true);
                 }
                 return;
             }
 
-            if ("messagePopUp" == data.action){
-                self.showPopUp("" + data.popupType,
-                               "" + data.title,
-                                "" + data.message,
-                                 data.hide);
+            if ("messagePopUp" == data.action) {
+                self.showPopUp(
+                    "" + data.popupType,
+                    "" + data.title,
+                    "" + data.message,
+                    data.hide
+                );
                 return;
             }
 
-            if ("errorPopUp" == data.action){
-                self.showPopUp("error",
-                                data.title,
-                                "" + data.message);
+            if ("errorPopUp" == data.action) {
+                self.showPopUp("error", data.title, "" + data.message);
                 return;
             }
-        }
+        };
 
-        self.onTabChange = function(next, current){
+        self.onTabChange = function (next, current) {
             //alert("Next:"+next +" Current:"+current);
-            if ("#tab_plugin_PrintJobHistoryExtended" == next){
+            if ("#tab_plugin_PrintJobHistoryExtended" == next) {
                 //self.reloadTableData();
             }
-        }
+        };
 
         ///////////////////////////////////////////////////// END: OctoPrint Hooks
 
         ///////////////////////////////////////////////////// START: DIALOG Stuff
 
-        self.showStatisticDialog = function(){
-            self.statisticDialog.showDialog(self.printJobHistoryExtendedTableHelper.getTableQuery(), function(shouldTableReload){
-            });
-        }
+        self.showStatisticDialog = function () {
+            self.statisticDialog.showDialog(
+                self.printJobHistoryExtendedTableHelper.getTableQuery(),
+                function (shouldTableReload) {}
+            );
+        };
 
-        var printJobDialogCloseHandler = function(shouldTableReload){
+        var printJobDialogCloseHandler = function (shouldTableReload) {
             // refresh snapshotImage
             var printJob = self.printJobForEditing();
-            var snapshotImageId = "#"+self.snapshotImageId(printJob);
+            var snapshotImageId = "#" + self.snapshotImageId(printJob);
             var snapshotImage = $(snapshotImageId);
             var snapshotUrl = snapshotImage.attr("src");
-            snapshotImage.attr("src", snapshotUrl+"?" + new Date().getTime()); // cache - break
+            snapshotImage.attr("src", snapshotUrl + "?" + new Date().getTime()); // cache - break
 
-            if (shouldTableReload == true){
+            if (shouldTableReload == true) {
                 self.printJobHistoryExtendedTableHelper.reloadItems();
             }
 
-            if (self.printJobToShowAfterStartup != null){
+            if (self.printJobToShowAfterStartup != null) {
                 // PrintJob was presented to user and user confirmed
                 self.printJobToShowAfterStartup = null;
                 var payload = {
-                    "showPrintJobDialogAfterPrint_jobId": null
+                    showPrintJobDialogAfterPrint_jobId: null
                 };
                 OctoPrint.settings.savePluginSettings(PLUGIN_ID, payload);
             }
-        }
+        };
 
-        self.showPrintJobDetailsDialogAction = function(selectedPrintJobItem, forceCloseDialog) {
-
-            if (forceCloseDialog == null){
+        self.showPrintJobDetailsDialogAction = function (
+            selectedPrintJobItem,
+            forceCloseDialog
+        ) {
+            if (forceCloseDialog == null) {
                 forceCloseDialog = false;
             }
-            self.printJobForEditing(new PrintJobItem(ko.mapping.toJS(selectedPrintJobItem)));
-//            self.printJobEditDialog.showDialog(self.printJobForEditing(), printJobDialogCloseHandler);
-            self.printJobEditDialog.showDialog(self.printJobForEditing(), function(shouldTableReload){
-                // delegate to default close handler
-                printJobDialogCloseHandler(shouldTableReload);
-                if (forceCloseDialog == true){
-
-                    self.apiClient.callForceCloseEditDialog(function(responseData){
-                        // do nothing
-                    });
+            self.printJobForEditing(
+                new PrintJobItem(ko.mapping.toJS(selectedPrintJobItem))
+            );
+            //            self.printJobEditDialog.showDialog(self.printJobForEditing(), printJobDialogCloseHandler);
+            self.printJobEditDialog.showDialog(
+                self.printJobForEditing(),
+                function (shouldTableReload) {
+                    // delegate to default close handler
+                    printJobDialogCloseHandler(shouldTableReload);
+                    if (forceCloseDialog == true) {
+                        self.apiClient.callForceCloseEditDialog(function (responseData) {
+                            // do nothing
+                        });
+                    }
                 }
-            });
+            );
         };
 
         ///////////////////////////////////////////////////// END: DIALOG Stuff
 
         ///////////////////////////////////////////////////// START: TABLE BEHAVIOR
 
-        var initTableVisibilities = function(){
+        var initTableVisibilities = function () {
             // load all settings from browser storage
             if (!Modernizr.localstorage) {
                 // damn!!!
                 return false;
             }
 
-            var assignVisibility = function(attributeName){
+            var assignVisibility = function (attributeName) {
                 var storageKey = "pjhe.table.visible." + attributeName;
-                if (localStorage[storageKey] == null){
-                    localStorage[storageKey] = true
+                if (localStorage[storageKey] == null) {
+                    localStorage[storageKey] = true;
                 } else {
-                    self.tableAttributeVisibility[attributeName]( "true" == localStorage[storageKey]);
+                    self.tableAttributeVisibility[attributeName](
+                        "true" == localStorage[storageKey]
+                    );
                 }
-                self.tableAttributeVisibility[attributeName].subscribe(function(newValue){
-                    localStorage[storageKey] = newValue;
-                });
-            }
+                self.tableAttributeVisibility[attributeName].subscribe(
+                    function (newValue) {
+                        localStorage[storageKey] = newValue;
+                    }
+                );
+            };
 
             assignVisibility("status");
             assignVisibility("user");
@@ -1341,38 +1495,50 @@ $(function() {
             assignVisibility("note");
             assignVisibility("costs");
             assignVisibility("image");
-        }
+        };
 
-        self.addNewPrintJobItem = function(){
-//            debugger
+        self.addNewPrintJobItem = function () {
+            //            debugger
             var emptyItem = new PrintJobItem(emptyPrintJobItemAsJson);
             self.printJobForEditing(emptyItem);
 
-            self.printJobEditDialog.showDialog(self.printJobForEditing(), printJobDialogCloseHandler, true);
-        }
+            self.printJobEditDialog.showDialog(
+                self.printJobForEditing(),
+                printJobDialogCloseHandler,
+                true
+            );
+        };
 
-        self.cloneNewPrintJobItem = function(){
-            debugger
+        self.cloneNewPrintJobItem = function () {
+            debugger;
 
             var emptyItem = new PrintJobItem(emptyPrintJobItemAsJson);
             self.printJobForEditing(emptyItem);
 
-            self.printJobEditDialog.showDialog(self.printJobForEditing(), printJobDialogCloseHandler, true);
-        }
+            self.printJobEditDialog.showDialog(
+                self.printJobForEditing(),
+                printJobDialogCloseHandler,
+                true
+            );
+        };
 
-
-        var loadJobFunction = function(tableQuery, observableTableModel, observableTotalItemCount, observableCurrentItemCount){
+        var loadJobFunction = function (
+            tableQuery,
+            observableTableModel,
+            observableTotalItemCount,
+            observableCurrentItemCount
+        ) {
             // Every reloadItems() of the table helper lands here, so this is the one place
             // that has to hold back the query for a user without read permission. Present
             // an empty table instead of a 403 in the console.
-            if (self.canView() == false){
+            if (self.canView() == false) {
                 observableTotalItemCount(0);
                 observableCurrentItemCount(0);
                 observableTableModel([]);
                 return;
             }
             // api-call
-            self.apiClient.callLoadPrintJobsByQuery(tableQuery, function(responseData){
+            self.apiClient.callLoadPrintJobsByQuery(tableQuery, function (responseData) {
                 // handle response
                 var totalItemCount = responseData["totalItemCount"];
                 var allPrintJobs = responseData["allPrintJobs"];
@@ -1382,86 +1548,98 @@ $(function() {
                 observableTotalItemCount(totalItemCount);
                 observableCurrentItemCount(dataRows.length);
                 observableTableModel(dataRows);
-
             });
-        }
+        };
 
-        self.printJobHistoryExtendedTableHelper = new PrintJobTableItemHelper(loadJobFunction, 25, "printStartDateTime", "all", true);
+        self.printJobHistoryExtendedTableHelper = new PrintJobTableItemHelper(
+            loadJobFunction,
+            25,
+            "printStartDateTime",
+            "all",
+            true
+        );
 
         // - timeframe query
         self.allTimeFrames = ko.observableArray([
-            { key: "all", label: "all" },
-            { key: "custom", label: "custom" },
-            { key: "lastWeek", label: "last 7 days" },
-            { key: "lastMonth", label: "last 30 days" },
-            { key: "lastThreeMonth", label: "last 90 days" },
-            { key: "lastYear", label: "last 365 days" },
+            {key: "all", label: "all"},
+            {key: "custom", label: "custom"},
+            {key: "lastWeek", label: "last 7 days"},
+            {key: "lastMonth", label: "last 30 days"},
+            {key: "lastThreeMonth", label: "last 90 days"},
+            {key: "lastYear", label: "last 365 days"}
         ]);
 
         self.selectedTimeFrame = ko.observable("all");
         self.isCustomTimeFrame = ko.observable(false);
 
-        self.selectedTimeFrame.subscribe(function(newValue){
-                    self.isCustomTimeFrame("custom" == newValue);
+        self.selectedTimeFrame.subscribe(function (newValue) {
+            self.isCustomTimeFrame("custom" == newValue);
 
+            if ("custom" == newValue) {
+                self.isQueryStartEnabled(true);
+                self.isQueryEndEnabled(true);
+                return;
+            }
+            self.isQueryStartEnabled(false);
+            self.isQueryEndEnabled(false);
+            // calculate new start/end date
+            var startDate = new Date(Date.now());
+            var endDate = new Date(Date.now());
 
-                    if ("custom" == newValue){
-                        self.isQueryStartEnabled(true);
-                        self.isQueryEndEnabled(true);
-                        return
-                    }
-                    self.isQueryStartEnabled(false);
-                    self.isQueryEndEnabled(false);
-                    // calculate new start/end date
-                    var startDate = new Date(Date.now());
-                    var endDate = new Date(Date.now());
+            if ("lastWeek" == newValue) {
+                startDate.setDate(startDate.getDate() - 7);
+            } else if ("lastMonth" == newValue) {
+                startDate.setDate(startDate.getDate() - 30);
+            } else if ("lastThreeMonth" == newValue) {
+                startDate.setDate(startDate.getDate() - 90);
+            } else if ("lastYear" == newValue) {
+                startDate.setDate(startDate.getDate() - 365);
+            } else if ("all" == newValue) {
+                startDate = null;
+                endDate = null;
+                self.printJobHistoryExtendedTableHelper.queryStartDate("");
+                self.printJobHistoryExtendedTableHelper.queryEndDate("");
+            }
 
-                    if ("lastWeek" == newValue){
-                        startDate.setDate(startDate.getDate() - 7);
-                    } else
-                    if ("lastMonth" == newValue){
-                        startDate.setDate(startDate.getDate() - 30);
-                    } else
-                    if ("lastThreeMonth" == newValue){
-                        startDate.setDate(startDate.getDate() - 90);
-                    } else
-                    if ("lastYear" == newValue){
-                        startDate.setDate(startDate.getDate() - 365);
-                    } else
-                    if ("all" == newValue ){
-                        startDate = null;
-                        endDate = null;
-                        self.printJobHistoryExtendedTableHelper.queryStartDate("");
-                        self.printJobHistoryExtendedTableHelper.queryEndDate("");
-                    }
+            if (startDate != null && endDate != null) {
+                var yyyy = startDate.getFullYear().toString();
+                var mm = (startDate.getMonth() + 101).toString().slice(-2);
+                var dd = (startDate.getDate() + 100).toString().slice(-2);
+                self.printJobHistoryExtendedTableHelper.queryStartDate(
+                    dd + "." + mm + "." + yyyy
+                );
 
-                    if (startDate != null && endDate != null){
-                        var yyyy = startDate.getFullYear().toString();
-                        var mm = (startDate.getMonth() + 101).toString().slice(-2);
-                        var dd = (startDate.getDate() + 100).toString().slice(-2);
-                        self.printJobHistoryExtendedTableHelper.queryStartDate(dd + "." + mm + "." + yyyy);
-
-                        yyyy = endDate.getFullYear().toString();
-                        mm = (endDate.getMonth() + 101).toString().slice(-2);
-                        dd = (endDate.getDate() + 100).toString().slice(-2);
-                        self.printJobHistoryExtendedTableHelper.queryEndDate(dd + "." + mm + "." + yyyy);
-                    }
-                    self.printJobHistoryExtendedTableHelper.reloadItems();
-            });
-        var queryStartViewModel = self.componentFactory.createDateTimePicker("queryStartExtended-date-picker", false);
-        self.printJobHistoryExtendedTableHelper.queryStartDate = queryStartViewModel.currentDateTime;
+                yyyy = endDate.getFullYear().toString();
+                mm = (endDate.getMonth() + 101).toString().slice(-2);
+                dd = (endDate.getDate() + 100).toString().slice(-2);
+                self.printJobHistoryExtendedTableHelper.queryEndDate(
+                    dd + "." + mm + "." + yyyy
+                );
+            }
+            self.printJobHistoryExtendedTableHelper.reloadItems();
+        });
+        var queryStartViewModel = self.componentFactory.createDateTimePicker(
+            "queryStartExtended-date-picker",
+            false
+        );
+        self.printJobHistoryExtendedTableHelper.queryStartDate =
+            queryStartViewModel.currentDateTime;
         self.isQueryStartEnabled = queryStartViewModel.isEnabled;
         self.isQueryStartEnabled(false);
 
-        var queryEndViewModel = self.componentFactory.createDateTimePicker("queryEndExtended-date-picker", false);
-        self.printJobHistoryExtendedTableHelper.queryEndDate = queryEndViewModel.currentDateTime;
+        var queryEndViewModel = self.componentFactory.createDateTimePicker(
+            "queryEndExtended-date-picker",
+            false
+        );
+        self.printJobHistoryExtendedTableHelper.queryEndDate =
+            queryEndViewModel.currentDateTime;
         self.isQueryEndEnabled = queryEndViewModel.isEnabled;
         self.isQueryEndEnabled(false);
 
         // - export csv data
-        self.exportUrl = function(exportType) {
+        self.exportUrl = function (exportType) {
             if (self.printJobHistoryExtendedTableHelper.items().length > 0) {
-                var defaultURL =  self.apiClient.getExportUrl(exportType)
+                var defaultURL = self.apiClient.getExportUrl(exportType);
                 return defaultURL;
             } else {
                 return false;
@@ -1472,83 +1650,121 @@ $(function() {
         // Will be filled by table-item checkbox-subscriber
         self.selectedDatabaseIdsAsCSV = "";
 
-        self.deleteSelectedPrintJobs = function(){
-            if (self.selectedDatabaseIdsAsCSV.trim().length >1) {
-                var result = confirm("Do you really want to delete all selected(" + self.printJobHistoryExtendedTableHelper.selectedTableItems().length + ") printjobs?");
+        self.deleteSelectedPrintJobs = function () {
+            if (self.selectedDatabaseIdsAsCSV.trim().length > 1) {
+                var result = confirm(
+                    "Do you really want to delete all selected(" +
+                        self.printJobHistoryExtendedTableHelper.selectedTableItems()
+                            .length +
+                        ") printjobs?"
+                );
                 if (result == true) {
-                    self.apiClient.callRemovePrintJob("0?databaseIds=" + self.selectedDatabaseIdsAsCSV, function (responseData) {
-
-                        self.printJobHistoryExtendedTableHelper.selectedTableItems.removeAll();
-                        self.printJobHistoryExtendedTableHelper.reloadItems();
-
-                    });
+                    self.apiClient.callRemovePrintJob(
+                        "0?databaseIds=" + self.selectedDatabaseIdsAsCSV,
+                        function (responseData) {
+                            self.printJobHistoryExtendedTableHelper.selectedTableItems.removeAll();
+                            self.printJobHistoryExtendedTableHelper.reloadItems();
+                        }
+                    );
                 }
             }
             return false;
-        }
+        };
 
-        self.compareSelectedPrintJobs = function(){
-            if (self.selectedDatabaseIdsAsCSV.split(",").length >=2){
-                self.compareSlicerSettingsDialog.showDialog(self.selectedDatabaseIdsAsCSV, function(shouldTableReload){
-                    // nothing special to do here
-                    });
-            }
-            return false;
-        }
-
-        self.printJobHistoryExtendedTableHelper.selectedTableItems.subscribe(function(newValue) {
-
-            var newCSVUrl = self.apiClient.getExportUrl("CSV");
-            if (newValue != null && newValue.length > 0){
-                var databaseIds = "";
-                for (var itemIndex = 0; itemIndex<newValue.length; itemIndex++){
-                    databaseIds = databaseIds + newValue[itemIndex].databaseId();
-                    if (itemIndex+1 < newValue.length){
-                        databaseIds = databaseIds + ",";
+        self.compareSelectedPrintJobs = function () {
+            if (self.selectedDatabaseIdsAsCSV.split(",").length >= 2) {
+                self.compareSlicerSettingsDialog.showDialog(
+                    self.selectedDatabaseIdsAsCSV,
+                    function (shouldTableReload) {
+                        // nothing special to do here
                     }
-                }
-                newCSVUrl = newCSVUrl + "?databaseIds="+ databaseIds;
-                self.selectedDatabaseIdsAsCSV = databaseIds;
+                );
             }
+            return false;
+        };
 
-            self.exportedSelectedURL(newCSVUrl);
-        });
+        self.printJobHistoryExtendedTableHelper.selectedTableItems.subscribe(
+            function (newValue) {
+                var newCSVUrl = self.apiClient.getExportUrl("CSV");
+                if (newValue != null && newValue.length > 0) {
+                    var databaseIds = "";
+                    for (var itemIndex = 0; itemIndex < newValue.length; itemIndex++) {
+                        databaseIds = databaseIds + newValue[itemIndex].databaseId();
+                        if (itemIndex + 1 < newValue.length) {
+                            databaseIds = databaseIds + ",";
+                        }
+                    }
+                    newCSVUrl = newCSVUrl + "?databaseIds=" + databaseIds;
+                    self.selectedDatabaseIdsAsCSV = databaseIds;
+                }
 
-        self.sortOrderLabel = function(orderType) {
+                self.exportedSelectedURL(newCSVUrl);
+            }
+        );
+
+        self.sortOrderLabel = function (orderType) {
             var order = "";
 
             if (orderType == "fileName") {
-                order = (self.printJobHistoryExtendedListHelper.currentSorting() == 'fileNameAsc') ? '(' + _('ascending') + ')' : (self.printJobHistoryExtendedListHelper.currentSorting() == 'fileNameDesc') ? '(' + _('descending') + ')' : '';
+                order =
+                    self.printJobHistoryExtendedListHelper.currentSorting() ==
+                    "fileNameAsc"
+                        ? "(" + _("ascending") + ")"
+                        : self.printJobHistoryExtendedListHelper.currentSorting() ==
+                            "fileNameDesc"
+                          ? "(" + _("descending") + ")"
+                          : "";
             } else if (orderType == "startDateTime") {
-                order = (self.printJobHistoryExtendedListHelper.currentSorting() == 'startDateTimeAsc') ? '(' + _('ascending') + ')' : (self.printJobHistoryExtendedListHelper.currentSorting() == 'startDateTimeDesc') ? '(' + _('descending') + ')' : '';
+                order =
+                    self.printJobHistoryExtendedListHelper.currentSorting() ==
+                    "startDateTimeAsc"
+                        ? "(" + _("ascending") + ")"
+                        : self.printJobHistoryExtendedListHelper.currentSorting() ==
+                            "startDateTimeDesc"
+                          ? "(" + _("descending") + ")"
+                          : "";
             }
             return order;
         };
 
-        self.changeSortOrder = function(columnToSort) {
-            if ("fileName" == columnToSort){
-                if (self.printJobHistoryExtendedListHelper.currentSorting() == "fileNameAsc") {
+        self.changeSortOrder = function (columnToSort) {
+            if ("fileName" == columnToSort) {
+                if (
+                    self.printJobHistoryExtendedListHelper.currentSorting() ==
+                    "fileNameAsc"
+                ) {
                     self.printJobHistoryExtendedListHelper.changeSorting("fileNameDesc");
                 } else {
                     self.printJobHistoryExtendedListHelper.changeSorting("fileNameAsc");
                 }
             }
-            if ("startDateTime" == columnToSort){
-                if (self.printJobHistoryExtendedListHelper.currentSorting() == "startDateTimeAsc") {
-                    self.printJobHistoryExtendedListHelper.changeSorting("startDateTimeDesc");
+            if ("startDateTime" == columnToSort) {
+                if (
+                    self.printJobHistoryExtendedListHelper.currentSorting() ==
+                    "startDateTimeAsc"
+                ) {
+                    self.printJobHistoryExtendedListHelper.changeSorting(
+                        "startDateTimeDesc"
+                    );
                 } else {
-                    self.printJobHistoryExtendedListHelper.changeSorting("startDateTimeAsc");
+                    self.printJobHistoryExtendedListHelper.changeSorting(
+                        "startDateTimeAsc"
+                    );
                 }
             }
         };
 
-        self.snapshotUrl = function(printJobItem){
-            return self.apiClient.getSnapshotUrl(printJobItem.snapshotFilename()) + "?" + new Date().getTime();
-        }
+        self.snapshotUrl = function (printJobItem) {
+            return (
+                self.apiClient.getSnapshotUrl(printJobItem.snapshotFilename()) +
+                "?" +
+                new Date().getTime()
+            );
+        };
 
-        self.snapshotImageId = function(printJobItem){
+        self.snapshotImageId = function (printJobItem) {
             return "pjh-imageid-" + printJobItem.databaseId();
-        }
+        };
 
         // - tableSearch
         self.clearTableSearchQuery = function () {
@@ -1556,15 +1772,16 @@ $(function() {
             self.printJobHistoryExtendedTableHelper.reloadItems();
         };
 
-        self.printJobHistoryExtendedTableHelper.searchQuery.subscribe(function(newValue){
+        self.printJobHistoryExtendedTableHelper.searchQuery.subscribe(
+            function (newValue) {
                 self.printJobHistoryExtendedTableHelper.reloadItems();
-                    // if (newValue != null && newValue.length > 2){
-                    //     self.printJobHistoryExtendedTableHelper.reloadItems();
-                    // }
-        });
+                // if (newValue != null && newValue.length > 2){
+                //     self.printJobHistoryExtendedTableHelper.reloadItems();
+                // }
+            }
+        );
 
         ///////////////////////////////////////////////////// END: TABLE BEHAVIOR
-
     }
 
     /* view model class, parameters for constructor, container to bind to
@@ -1574,11 +1791,7 @@ $(function() {
     OCTOPRINT_VIEWMODELS.push({
         construct: PrintjobhistoryExtendedViewModel,
         // ViewModels your plugin depends on, e.g. loginStateViewModel, settingsViewModel, ...
-        dependencies: [
-            "loginStateViewModel",
-            "settingsViewModel",
-            "accessViewModel"
-        ],
+        dependencies: ["loginStateViewModel", "settingsViewModel", "accessViewModel"],
         // Elements to bind to, e.g. #settings_plugin_PrintJobHistory, #tab_plugin_PrintJobHistoryExtended, ...
         elements: [
             document.getElementById("tab_printJobHistoryExtended"),

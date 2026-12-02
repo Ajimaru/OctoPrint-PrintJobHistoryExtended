@@ -1,50 +1,46 @@
-# coding=utf-8
-from __future__ import absolute_import
-
+import json
+import os
 import shutil
 import sqlite3
 import tempfile
 import threading
+from datetime import datetime, timedelta
 
-import octoprint.plugin
-from flask import jsonify, request, make_response, Response, send_file
 import flask
-
-import json
-
-import os
-
-from datetime import datetime
-from datetime import timedelta
-
-from werkzeug.datastructures import Headers
-
-from octoprint.access.permissions import Permissions
-from octoprint.server.util.flask import no_firstrun_access
+import octoprint.plugin
+from flask import Response, request, send_file
 from flask_login import current_user
-
+from octoprint.access.permissions import Permissions
 from octoprint.filemanager import FileDestinations
+from octoprint.server.util.flask import no_firstrun_access
 
-from octoprint_PrintJobHistoryExtended import PrintJobModel, TemperatureModel, FilamentModel, CostModel
-from octoprint_PrintJobHistoryExtended.api import TransformPrintJob2JSON, TransformSlicerSettings2JSON
-
-from octoprint_PrintJobHistoryExtended.common import StringUtils
-from octoprint_PrintJobHistoryExtended.common import PrintJobUtils
-
-from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
-
+from octoprint_PrintJobHistoryExtended import (
+    CostModel,
+    FilamentModel,
+    PrintJobModel,
+    TemperatureModel,
+)
+from octoprint_PrintJobHistoryExtended.api import (
+    TransformPrintJob2JSON,
+    TransformSlicerSettings2JSON,
+)
 from octoprint_PrintJobHistoryExtended.CameraManager import CameraManager
-from octoprint_PrintJobHistoryExtended.common import CSVExportImporter
-from octoprint_PrintJobHistoryExtended.services.SlicerSettingsService import SlicerSettingsService
+from octoprint_PrintJobHistoryExtended.common import (
+    CSVExportImporter,
+    PrintJobUtils,
+    StringUtils,
+)
+from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
+from octoprint_PrintJobHistoryExtended.services.SlicerSettingsService import (
+    SlicerSettingsService,
+)
 
 #############################################################
 # Internal API for all Frontend communications
 #############################################################
 
 
-
 class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
-
     def is_blueprint_csrf_protected(self):
         return True
 
@@ -56,8 +52,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         released in DatabaseManager._connectionScope; this just makes a future regression
         show up as a log line instead of as HTTP 500s weeks later.
         """
-        blueprint = super(PrintJobHistoryExtendedAPI, self).get_blueprint()
-        if (blueprint == None or getattr(self, "_connectionLeakCheckRegistered", False) == True):
+        blueprint = super().get_blueprint()
+        if (
+            blueprint == None
+            or getattr(self, "_connectionLeakCheckRegistered", False) == True
+        ):
             return blueprint
 
         self._connectionLeakCheckRegistered = True
@@ -66,15 +65,16 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         def _warnOnUnreleasedConnection(error):
             try:
                 databaseManager = getattr(self, "_databaseManager", None)
-                if (databaseManager == None):
+                if databaseManager == None:
                     return
                 depth = getattr(databaseManager._connectionDepth, "value", 0)
-                if (depth != 0):
+                if depth != 0:
                     self._logger.warning(
                         "A database connection scope was still open at the end of the request"
-                        " (depth " + str(depth) + "). This leaks a pool slot.")
+                        " (depth " + str(depth) + "). This leaks a pool slot."
+                    )
             except Exception:
-                pass    # a diagnostic must never break the request
+                pass  # a diagnostic must never break the request
 
         return blueprint
 
@@ -84,47 +84,65 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     # 147: 562.66 mm became 560 mm, an electricity cost of 0.00175 became 0). A value
     # within the display rounding of the stored one was not changed by the user.
     def _keepStoredUnlessChanged(self, storedValue, newValue, displayStep):
-        if (storedValue == None or newValue == None):
+        if storedValue == None or newValue == None:
             return newValue
         try:
-            if (abs(float(storedValue) - float(newValue)) <= displayStep / 2.0 + 1e-9):
+            if abs(float(storedValue) - float(newValue)) <= displayStep / 2.0 + 1e-9:
                 return storedValue
         except (TypeError, ValueError):
             pass
         return newValue
 
     def _keepStoredDateTimeUnlessChanged(self, storedDateTime, newDateTime):
-        if (storedDateTime == None or newDateTime == None):
+        if storedDateTime == None or newDateTime == None:
             return newDateTime
-        if (storedDateTime.replace(second=0, microsecond=0) == newDateTime):
+        if storedDateTime.replace(second=0, microsecond=0) == newDateTime:
             return storedDateTime
         return newDateTime
 
     def _readDateTimeFromJson(self, key, jsonData, storedDateTime):
-        newDateTime = StringUtils.transformToDateTimeOrNone(self._getValueFromJSONOrNone(key, jsonData))
+        newDateTime = StringUtils.transformToDateTimeOrNone(
+            self._getValueFromJSONOrNone(key, jsonData)
+        )
         return self._keepStoredDateTimeUnlessChanged(storedDateTime, newDateTime)
 
-    def _updatePrintJobFromJson(self, printJobModel,  jsonData):
+    def _updatePrintJobFromJson(self, printJobModel, jsonData):
         # transfer header values
         printJobModel.userName = self._getValueFromJSONOrNone("userName", jsonData)
         printJobModel.fileName = self._getValueFromJSONOrNone("fileName", jsonData)
         # printJobModel.filePathName = self._getValueFromJSONOrNone("fileName", jsonData) # pech
-        printJobModel.printStartDateTime = self._readDateTimeFromJson("printStartDateTimeFormatted", jsonData, printJobModel.printStartDateTime)
-        printJobModel.printEndDateTime = self._readDateTimeFromJson("printEndDateTimeFormatted", jsonData, printJobModel.printEndDateTime)
+        printJobModel.printStartDateTime = self._readDateTimeFromJson(
+            "printStartDateTimeFormatted", jsonData, printJobModel.printStartDateTime
+        )
+        printJobModel.printEndDateTime = self._readDateTimeFromJson(
+            "printEndDateTimeFormatted", jsonData, printJobModel.printEndDateTime
+        )
         printJobModel.duration = self._getValueFromJSONOrNone("duration", jsonData)
-        printJobModel.printedHeight = self._getValueFromJSONOrNone("printedHeight", jsonData)
-        printJobModel.printedLayers = self._getValueFromJSONOrNone("printedLayers", jsonData)
+        printJobModel.printedHeight = self._getValueFromJSONOrNone(
+            "printedHeight", jsonData
+        )
+        printJobModel.printedLayers = self._getValueFromJSONOrNone(
+            "printedLayers", jsonData
+        )
 
-        # changable...
-        printJobModel.printStatusResult = self._getValueFromJSONOrNone("printStatusResult", jsonData)
+        # changeable...
+        printJobModel.printStatusResult = self._getValueFromJSONOrNone(
+            "printStatusResult", jsonData
+        )
         printJobModel.noteText = self._getValueFromJSONOrNone("noteText", jsonData)
-        printJobModel.noteDeltaFormat = json.dumps(self._getValueFromJSONOrNone("noteDeltaFormat", jsonData))
+        printJobModel.noteDeltaFormat = json.dumps(
+            self._getValueFromJSONOrNone("noteDeltaFormat", jsonData)
+        )
         printJobModel.noteHtml = self._getValueFromJSONOrNone("noteHtml", jsonData)
-        printJobModel.printedLayers = self._getValueFromJSONOrNone("printedLayers", jsonData)
-        printJobModel.printedHeight = self._getValueFromJSONOrNone("printedHeight", jsonData)
+        printJobModel.printedLayers = self._getValueFromJSONOrNone(
+            "printedLayers", jsonData
+        )
+        printJobModel.printedHeight = self._getValueFromJSONOrNone(
+            "printedHeight", jsonData
+        )
 
         filamentModelTotal = printJobModel.getFilamentModelByToolId("total")
-        if (filamentModelTotal == None):
+        if filamentModelTotal == None:
             # A capture that failed half way stored the job without its "total" row, and
             # the job could then not be saved at all
             filamentModelTotal = FilamentModel()
@@ -135,17 +153,33 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         filamentModelTotal.spoolName = self._getValueFromJSONOrNone("spoolName", jsonData)
         filamentModelTotal.material = self._getValueFromJSONOrNone("material", jsonData)
         # lengths are shown in metres with two decimals, i.e. in steps of 10 mm
-        filamentModelTotal.usedLength = self._keepStoredUnlessChanged(filamentModelTotal.usedLength,
-            self._convertM2MM(self._getValueFromJSONOrNone("usedLengthFormatted", jsonData)), 10.0)
-        filamentModelTotal.calculatedLength = self._keepStoredUnlessChanged(filamentModelTotal.calculatedLength,
-            self._convertM2MM(self._getValueFromJSONOrNone("calculatedLengthFormatted", jsonData)), 10.0)
-        filamentModelTotal.usedWeight = self._keepStoredUnlessChanged(filamentModelTotal.usedWeight,
-            self._getValueFromJSONOrNone("usedWeight", jsonData), 0.01)
-        filamentModelTotal.usedCost = self._keepStoredUnlessChanged(filamentModelTotal.usedCost,
-            self._getValueFromJSONOrNone("usedCost", jsonData), 0.01)
+        filamentModelTotal.usedLength = self._keepStoredUnlessChanged(
+            filamentModelTotal.usedLength,
+            self._convertM2MM(
+                self._getValueFromJSONOrNone("usedLengthFormatted", jsonData)
+            ),
+            10.0,
+        )
+        filamentModelTotal.calculatedLength = self._keepStoredUnlessChanged(
+            filamentModelTotal.calculatedLength,
+            self._convertM2MM(
+                self._getValueFromJSONOrNone("calculatedLengthFormatted", jsonData)
+            ),
+            10.0,
+        )
+        filamentModelTotal.usedWeight = self._keepStoredUnlessChanged(
+            filamentModelTotal.usedWeight,
+            self._getValueFromJSONOrNone("usedWeight", jsonData),
+            0.01,
+        )
+        filamentModelTotal.usedCost = self._keepStoredUnlessChanged(
+            filamentModelTotal.usedCost,
+            self._getValueFromJSONOrNone("usedCost", jsonData),
+            0.01,
+        )
 
         # temperatureModel = TemperatureModel
-        if (printJobModel.databaseId != None):
+        if printJobModel.databaseId != None:
             allTemperaturesModels = printJobModel.getTemperatureModels()
         else:
             allTemperaturesModels = printJobModel.allTemperatures
@@ -153,14 +187,14 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             sensorName = StringUtils.to_native_str(tempModel.sensorName)
             # sensorValue is NOT NULL: a value the request does not carry keeps the stored
             # one, instead of failing the whole save
-            if (sensorName == "bed"):
+            if sensorName == "bed":
                 newBedTemp = self._getValueFromJSONOrNone("temperatureBed", jsonData)
-                if (newBedTemp != None):
+                if newBedTemp != None:
                     tempModel.sensorValue = newBedTemp
                 continue
-            if (sensorName.startswith("tool")):
+            if sensorName.startswith("tool"):
                 newToolTemp = self._getValueFromJSONOrNone("temperatureNozzle", jsonData)
-                if (newToolTemp != None):
+                if newToolTemp != None:
                     tempModel.sensorValue = newToolTemp
 
         # Costs (if present)
@@ -170,33 +204,54 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         printerCost = self._toFloatFromJSONOrNone("printerCost", jsonData)
         otherCostLabel = self._getValueFromJSONOrNone("otherCostLabel", jsonData)
         otherCost = self._toFloatFromJSONOrNone("otherCost", jsonData)
-        withDefaultSpoolValues = self._getValueFromJSONOrNone("withDefaultSpoolValues", jsonData)
+        withDefaultSpoolValues = self._getValueFromJSONOrNone(
+            "withDefaultSpoolValues", jsonData
+        )
 
-        if (totalCosts != None or
-            filamentCost != None or
-            electricityCost != None or
-            printerCost != None or
-            otherCost != None):
+        if (
+            totalCosts != None
+            or filamentCost != None
+            or electricityCost != None
+            or printerCost != None
+            or otherCost != None
+        ):
             # okay, we need to save the data, update or insert
-            if (printJobModel.getCosts() == None):
+            if printJobModel.getCosts() == None:
                 costs = CostModel()
                 printJobModel.setCosts(costs)
             else:
                 costs = printJobModel.getCosts()
 
-            costs.filamentCost = self._keepStoredUnlessChanged(costs.filamentCost, filamentCost, 0.01)
-            costs.electricityCost = self._keepStoredUnlessChanged(costs.electricityCost, electricityCost, 0.01)
-            costs.printerCost = self._keepStoredUnlessChanged(costs.printerCost, printerCost, 0.01)
+            costs.filamentCost = self._keepStoredUnlessChanged(
+                costs.filamentCost, filamentCost, 0.01
+            )
+            costs.electricityCost = self._keepStoredUnlessChanged(
+                costs.electricityCost, electricityCost, 0.01
+            )
+            costs.printerCost = self._keepStoredUnlessChanged(
+                costs.printerCost, printerCost, 0.01
+            )
             costs.otherCostLabel = otherCostLabel
-            costs.otherCost = self._keepStoredUnlessChanged(costs.otherCost, otherCost, 0.01)
+            costs.otherCost = self._keepStoredUnlessChanged(
+                costs.otherCost, otherCost, 0.01
+            )
             costs.withDefaultSpoolValues = withDefaultSpoolValues
             # The dialog cannot edit the total, it adds up the rounded parts itself. Added up
             # here from the parts as stored, it stays exact.
-            allParts = [costs.filamentCost, costs.electricityCost, costs.printerCost, costs.otherCost]
-            if (any(part != None for part in allParts)):
-                costs.totalCosts = sum(StringUtils.transformToFloatOrZero(part) for part in allParts)
+            allParts = [
+                costs.filamentCost,
+                costs.electricityCost,
+                costs.printerCost,
+                costs.otherCost,
+            ]
+            if any(part != None for part in allParts):
+                costs.totalCosts = sum(
+                    StringUtils.transformToFloatOrZero(part) for part in allParts
+                )
             else:
-                costs.totalCosts = self._keepStoredUnlessChanged(costs.totalCosts, totalCosts, 0.01)
+                costs.totalCosts = self._keepStoredUnlessChanged(
+                    costs.totalCosts, totalCosts, 0.01
+                )
 
         return printJobModel
 
@@ -207,13 +262,20 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
     def _toIntFromJSONOrNone(self, key, json):
         value = self._getValueFromJSONOrNone(key, json)
-        if (value != None):
-            if (StringUtils.isNotEmpty(value)):
+        if value != None:
+            if StringUtils.isNotEmpty(value):
                 try:
                     value = int(value)
                 except Exception as e:
                     errorMessage = str(e)
-                    self._logger.error("could not transform value '"+str(value)+"' for key '"+key+"' to int:" + errorMessage)
+                    self._logger.error(
+                        "could not transform value '"
+                        + str(value)
+                        + "' for key '"
+                        + key
+                        + "' to int:"
+                        + errorMessage
+                    )
                     value = None
             else:
                 value = None
@@ -221,13 +283,20 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
     def _toFloatFromJSONOrNone(self, key, json):
         value = self._getValueFromJSONOrNone(key, json)
-        if (value != None):
-            if (StringUtils.isNotEmpty(value)):
+        if value != None:
+            if StringUtils.isNotEmpty(value):
                 try:
                     value = float(value)
                 except Exception as e:
                     errorMessage = str(e)
-                    self._logger.error("could not transform value '"+str(value)+"' for key '"+key+"' to float:" + errorMessage)
+                    self._logger.error(
+                        "could not transform value '"
+                        + str(value)
+                        + "' for key '"
+                        + key
+                        + "' to float:"
+                        + errorMessage
+                    )
                     value = None
             else:
                 value = None
@@ -235,22 +304,31 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
     #  convert m to mm
     def _convertM2MM(self, value):
-        if (value == None or value == ""):
+        if value == None or value == "":
             return 0.0
         floatValue = float(value)
         return floatValue * 1000.0
 
-
-    def _sendCSVUploadStatusToClient(self, importStatus, currenLineNumber, backupFilePath, backupSnapshotFilePath, successMessages, errorCollection):
-        self._sendDataToClient(dict(action="csvImportStatus",
-                                    importStatus=importStatus,
-                                    currenLineNumber = currenLineNumber,
-                                    backupFilePath = backupFilePath,
-                                    backupSnapshotFilePath = backupSnapshotFilePath,
-                                    successMessages=successMessages,
-                                    errorCollection = errorCollection
-                                    )
-                               )
+    def _sendCSVUploadStatusToClient(
+        self,
+        importStatus,
+        currenLineNumber,
+        backupFilePath,
+        backupSnapshotFilePath,
+        successMessages,
+        errorCollection,
+    ):
+        self._sendDataToClient(
+            dict(
+                action="csvImportStatus",
+                importStatus=importStatus,
+                currenLineNumber=currenLineNumber,
+                backupFilePath=backupFilePath,
+                backupSnapshotFilePath=backupSnapshotFilePath,
+                successMessages=successMessages,
+                errorCollection=errorCollection,
+            )
+        )
 
     def _createSamplePrintModels(self):
         return [
@@ -319,7 +397,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return p1
 
-################################################### APIs
+    ################################################### APIs
 
     def _canViewHistory(self):
         """Whether the current user may read the history.
@@ -331,11 +409,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         keeps an EDIT_JOB/DELETE_JOB holder able to read the table even if an admin takes
         VIEW away from their group.
         """
-        return (Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW.can()
-                or Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can()
-                or Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB.can())
-
-
+        return (
+            Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW.can()
+            or Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can()
+            or Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB.can()
+        )
 
     #######################################################################################   CONFIRM MESSAGE
     @octoprint.plugin.BlueprintPlugin.route("/confirmMessageDialog", methods=["PUT"])
@@ -355,7 +433,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     def put_pluginDependencyCheck(self):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
-        self._settings.setBoolean([SettingsKeys.SETTINGS_KEY_PLUGIN_DEPENDENCY_CHECK], False)
+        self._settings.setBoolean(
+            [SettingsKeys.SETTINGS_KEY_PLUGIN_DEPENDENCY_CHECK], False
+        )
         self._settings.save()
 
         return flask.jsonify([])
@@ -385,7 +465,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             selectedDatabaseIds = flask.request.values["databaseIds"]
 
             # selectedDatabaseIds = "21, 17"
-            allJobsModels = self._databaseManager.loadSelectedPrintJobs(selectedDatabaseIds)
+            allJobsModels = self._databaseManager.loadSelectedPrintJobs(
+                selectedDatabaseIds
+            )
 
             slicerSettingssJobToCompareList = []
             for job in allJobsModels:
@@ -397,17 +479,27 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                 slicerSettingssJobToCompareList.append(settingsForCompare)
 
             slicerService = SlicerSettingsService(self._logger)
-            slicerSettingsExpressions = self._settings.get([SettingsKeys.SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION])
-            if (slicerSettingsExpressions != None and len(slicerSettingsExpressions) != 0):
-                compareResult = slicerService.compareSlicerSettings(slicerSettingssJobToCompareList, slicerSettingsExpressions)
-                compoareResultAsJson = TransformSlicerSettings2JSON.transformSlicerSettingsCompareResult(compareResult)
+            slicerSettingsExpressions = self._settings.get(
+                [SettingsKeys.SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION]
+            )
+            if slicerSettingsExpressions != None and len(slicerSettingsExpressions) != 0:
+                compareResult = slicerService.compareSlicerSettings(
+                    slicerSettingssJobToCompareList, slicerSettingsExpressions
+                )
+                compoareResultAsJson = (
+                    TransformSlicerSettings2JSON.transformSlicerSettingsCompareResult(
+                        compareResult
+                    )
+                )
 
                 return flask.jsonify(compoareResultAsJson)
 
         return flask.jsonify()
 
     #######################################################################################   LOAD ALL JOBS BY QUERY
-    @octoprint.plugin.BlueprintPlugin.route("/loadPrintJobHistoryByQuery", methods=["GET"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/loadPrintJobHistoryByQuery", methods=["GET"]
+    )
     @no_firstrun_access
     def get_printjobhistoryextendedByQuery(self):
 
@@ -418,19 +510,22 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         allJobsModels = self._databaseManager.loadPrintJobsByQuery(tableQuery)
         # allJobsAsDict = self._convertPrintJobHistoryModelsToDict(allJobsModels)
         # selectedFile = self._file_manager.path_on_disk(fileLocation, selectedFilename)
-        allJobsAsDict = TransformPrintJob2JSON.transformAllPrintJobModels(allJobsModels, self._file_manager)
+        allJobsAsDict = TransformPrintJob2JSON.transformAllPrintJobModels(
+            allJobsModels, self._file_manager
+        )
 
         totalItemCount = self._databaseManager.countPrintJobsByQuery(tableQuery)
-        return flask.jsonify({
-                                "totalItemCount": totalItemCount,
-                                "allPrintJobs": allJobsAsDict
-                            })
+        return flask.jsonify(
+            {"totalItemCount": totalItemCount, "allPrintJobs": allJobsAsDict}
+        )
 
     #######################################################################################   IS JOB REPRINTABLE
     # Whether this job's file can still be selected for printing. Asked when the edit dialog
     # opens, not for every row of the table: resolving it touches the disk, and a table page
     # would pay that per row for a button only the dialog shows.
-    @octoprint.plugin.BlueprintPlugin.route("/printJobReprintable/<int:databaseId>", methods=["GET"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/printJobReprintable/<int:databaseId>", methods=["GET"]
+    )
     @no_firstrun_access
     def get_printjob_reprintable(self, databaseId):
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
@@ -438,101 +533,153 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         try:
             printJobModel = self._databaseManager.loadPrintJob(databaseId)
-            if (printJobModel == None):
+            if printJobModel == None:
                 # The table was showing a job that has since been deleted. Not worth a popup,
                 # the dialog just offers no selection.
                 return self._buildReprintableResponse(databaseId, False, "", "missing")
 
             printJobPrintable = self._resolvePrintJobFile(printJobModel)
-            return self._buildReprintableResponse(databaseId,
-                                                  printJobPrintable["isRePrintable"],
-                                                  printJobPrintable["fullFileLocation"],
-                                                  printJobPrintable["notReprintableReason"])
+            return self._buildReprintableResponse(
+                databaseId,
+                printJobPrintable["isRePrintable"],
+                printJobPrintable["fullFileLocation"],
+                printJobPrintable["notReprintableReason"],
+            )
         except Exception as e:
             # Never let this break the dialog - an unknown answer only means no selection.
-            self._logger.exception("Could not check if print job '" + str(databaseId) + "' is reprintable: " + str(e))
+            self._logger.exception(
+                "Could not check if print job '"
+                + str(databaseId)
+                + "' is reprintable: "
+                + str(e)
+            )
             return self._buildReprintableResponse(databaseId, False, "", "unresolvable")
 
-    def _buildReprintableResponse(self, databaseId, isRePrintable, fullFileLocation, notReprintableReason):
+    def _buildReprintableResponse(
+        self, databaseId, isRePrintable, fullFileLocation, notReprintableReason
+    ):
         # the storage path is left out on purpose: the browser has no use for it and the
         # selection resolves it again anyway
-        return flask.jsonify({
-            "databaseId": databaseId,
-            "isRePrintable": isRePrintable,
-            "fullFileLocation": fullFileLocation,
-            "notReprintableReason": notReprintableReason
-        })
+        return flask.jsonify(
+            {
+                "databaseId": databaseId,
+                "isRePrintable": isRePrintable,
+                "fullFileLocation": fullFileLocation,
+                "notReprintableReason": notReprintableReason,
+            }
+        )
 
     def _resolvePrintJobFile(self, printJobModel):
-        return PrintJobUtils.isPrintJobReprintable(self._file_manager,
-                                                   printJobModel.fileOrigin,
-                                                   printJobModel.filePathName,
-                                                   printJobModel.fileName,
-                                                   self._logger)
+        return PrintJobUtils.isPrintJobReprintable(
+            self._file_manager,
+            printJobModel.fileOrigin,
+            printJobModel.filePathName,
+            printJobModel.fileName,
+            self._logger,
+        )
 
     #######################################################################################   SELECT JOB FOR PRINTING
-    @octoprint.plugin.BlueprintPlugin.route("/selectPrintJobForPrint/<int:databaseId>", methods=["PUT"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/selectPrintJobForPrint/<int:databaseId>", methods=["PUT"]
+    )
     @no_firstrun_access
     def put_select_printjob(self, databaseId):
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
 
         printJobModel = self._databaseManager.loadPrintJob(databaseId)
-        if (printJobModel == None):
+        if printJobModel == None:
             # PrintJob was deleted
-            return self._selectionFailed("PrintJob not in database anymore! Selection not possible.", "missing", 404)
+            return self._selectionFailed(
+                "PrintJob not in database anymore! Selection not possible.",
+                "missing",
+                404,
+            )
 
         try:
             printJobPrintable = self._resolvePrintJobFile(printJobModel)
         except Exception as e:
             # The exception text can carry filesystem paths and backend internals, so it goes
             # to the log only; the client gets the reason code and a message without detail.
-            self._logger.exception("Could not resolve the file of print job '" + str(databaseId) + "': " + str(e))
-            return self._selectionFailed("Could not work out where this file is. See the log for details.",
-                                         "unresolvable", 409)
+            self._logger.exception(
+                "Could not resolve the file of print job '"
+                + str(databaseId)
+                + "': "
+                + str(e)
+            )
+            return self._selectionFailed(
+                "Could not work out where this file is. See the log for details.",
+                "unresolvable",
+                409,
+            )
 
-        if (printJobPrintable["isRePrintable"] == False):
+        if printJobPrintable["isRePrintable"] == False:
             reason = printJobPrintable["notReprintableReason"]
-            return self._selectionFailed(self._buildNotSelectableMessage(reason, printJobPrintable["fullFileLocation"]),
-                                         reason, 409)
+            return self._selectionFailed(
+                self._buildNotSelectableMessage(
+                    reason, printJobPrintable["fullFileLocation"]
+                ),
+                reason,
+                409,
+            )
 
         # The file is kept by the printer for everything but local storage; since OctoPrint
         # 2.0 the sd-card and the connectors (Bambu, Klipper) are the same destination.
         isPrinterHosted = PrintJobUtils.isPrinterHosted(printJobModel.fileOrigin)
-        destination = FileDestinations.PRINTER if isPrinterHosted else FileDestinations.LOCAL
+        destination = (
+            FileDestinations.PRINTER if isPrinterHosted else FileDestinations.LOCAL
+        )
         # Only ever the storage path. The absolute one is for people to read: OctoPrint 2.0
         # resolves it against the storage root and would look for it inside itself.
         storagePath = printJobPrintable["storagePath"]
         try:
-            job = self._file_manager.create_job(destination, storagePath, owner=current_user.get_name())
+            job = self._file_manager.create_job(
+                destination, storagePath, owner=current_user.get_name()
+            )
             self._printer.set_job(job)
         except Exception as e:
             # A connector that will not take the file, a file that vanished between the check
             # and here - the user gets told instead of a 500 with nothing in the dialog.
-            self._logger.exception("Could not select '" + str(storagePath) + "' in '" + str(destination) + "': " + str(e))
-            return self._selectionFailed("Could not select this file for printing. See the log for details.",
-                                         "selectFailed", 409)
+            self._logger.exception(
+                "Could not select '"
+                + str(storagePath)
+                + "' in '"
+                + str(destination)
+                + "': "
+                + str(e)
+            )
+            return self._selectionFailed(
+                "Could not select this file for printing. See the log for details.",
+                "selectFailed",
+                409,
+            )
 
         return flask.jsonify({"databaseId": databaseId, "storagePath": storagePath})
 
     def _buildNotSelectableMessage(self, notReprintableReason, fullFileLocation):
-        if (notReprintableReason == "placeholder"):
+        if notReprintableReason == "placeholder":
             return "This print job has no file path - the printer never reported which file it was printing."
-        if (notReprintableReason == "unresolvable"):
-            return "The storage could not work out where this file is: " + str(fullFileLocation)
+        if notReprintableReason == "unresolvable":
+            return "The storage could not work out where this file is: " + str(
+                fullFileLocation
+            )
         return "PrintJob not found in: " + str(fullFileLocation)
 
     # Says no to the browser and tells the user why. The status code matters: the dialog
     # closes on success and would otherwise throw away unsaved edits on a failed selection.
     def _selectionFailed(self, message, reason, statusCode):
         self._logger.error(message)
-        self._sendDataToClient(dict(action="errorPopUp",
-                                    title="Print selection not possible",
-                                    message=message))
+        self._sendDataToClient(
+            dict(
+                action="errorPopUp", title="Print selection not possible", message=message
+            )
+        )
         return flask.jsonify({"error": message, "reason": reason}), statusCode
 
     #######################################################################################   DELETE JOB
-    @octoprint.plugin.BlueprintPlugin.route("/removePrintJob/<int:databaseId>", methods=["DELETE"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/removePrintJob/<int:databaseId>", methods=["DELETE"]
+    )
     @no_firstrun_access
     def delete_printjob(self, databaseId):
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB.can():
@@ -541,21 +688,27 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         allJobsModels = []
         if "databaseIds" in flask.request.values:
             selectedDatabaseIds = flask.request.values["databaseIds"]
-            allJobsModels = self._databaseManager.loadSelectedPrintJobs(selectedDatabaseIds)
+            allJobsModels = self._databaseManager.loadSelectedPrintJobs(
+                selectedDatabaseIds
+            )
         else:
             allJobsModels.append(self._databaseManager.loadPrintJob(databaseId))
 
         for printJob in allJobsModels:
-            if (printJob == None):
+            if printJob == None:
                 continue
             self._databaseManager.deletePrintJob(printJob.databaseId)
-            snapshotFilename = CameraManager.buildSnapshotFilename(printJob.printStartDateTime)
+            snapshotFilename = CameraManager.buildSnapshotFilename(
+                printJob.printStartDateTime
+            )
             self._cameraManager.deleteSnapshot(snapshotFilename)
 
         return flask.jsonify()
 
     #######################################################################################   UPDATE JOB
-    @octoprint.plugin.BlueprintPlugin.route("/storePrintJob/<databaseId>", methods=["PUT"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/storePrintJob/<databaseId>", methods=["PUT"]
+    )
     @no_firstrun_access
     def put_printjob(self, databaseId):
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
@@ -565,7 +718,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         printJobModel = None
         oldStartDateTimeIfChanged = None
         newStartDateTime = None
-        if (databaseId == 'null'):
+        if databaseId == "null":
             printJobModel = PrintJobModel()
 
             filemanentModel = FilamentModel()
@@ -577,7 +730,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             printJobModel.addTemperatureModel(tempModel)
 
             tempModel = TemperatureModel()
-            tempModel.sensorName = self._settings.get([SettingsKeys.SETTINGS_KEY_DEFAULT_TOOL_ID])
+            tempModel.sensorName = self._settings.get(
+                [SettingsKeys.SETTINGS_KEY_DEFAULT_TOOL_ID]
+            )
             printJobModel.addTemperatureModel(tempModel)
 
         else:
@@ -586,43 +741,56 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             currentStartDateTime = printJobModel.printStartDateTime
             # Same rule as for the stored value: the dialog shows the minute only, so an
             # untouched start time must not count as a change and rename the snapshot
-            newStartDateTime = self._readDateTimeFromJson("printStartDateTimeFormatted", jsonData, currentStartDateTime)
+            newStartDateTime = self._readDateTimeFromJson(
+                "printStartDateTimeFormatted", jsonData, currentStartDateTime
+            )
             changed = currentStartDateTime != newStartDateTime
-            if (changed):
+            if changed:
                 oldStartDateTimeIfChanged = currentStartDateTime
                 try:
-                    self._cameraManager.renameSnapshotFilename(oldStartDateTimeIfChanged, newStartDateTime)
-                except (Exception) as error:
+                    self._cameraManager.renameSnapshotFilename(
+                        oldStartDateTimeIfChanged, newStartDateTime
+                    )
+                except Exception as error:
                     self._logger.error(error)
-                    message = errorMessage = str(error)
-                    self._sendDataToClient(dict(action="errorPopUp",
-                                                title= "could not rename snapshot image to new startdatetime",
-                                                message=message))
-
+                    message = str(error)
+                    self._sendDataToClient(
+                        dict(
+                            action="errorPopUp",
+                            title="could not rename snapshot image to new startdatetime",
+                            message=message,
+                        )
+                    )
 
         def imageRollbackHandler():
-            if (oldStartDateTimeIfChanged != None):
+            if oldStartDateTimeIfChanged != None:
                 # do rollback on snapshotimage filename
                 try:
-                    self._cameraManager.renameSnapshotFilename(newStartDateTime, oldStartDateTimeIfChanged)
-                except (Exception) as error:
+                    self._cameraManager.renameSnapshotFilename(
+                        newStartDateTime, oldStartDateTimeIfChanged
+                    )
+                except Exception as error:
                     self._logger.error(error)
-                    message = errorMessage = str(error)
-                    self._sendDataToClient(dict(action="errorPopUp",
-                                                title= "could not rename snapshot image to new startdatetime",
-                                                message=message))
+                    message = str(error)
+                    self._sendDataToClient(
+                        dict(
+                            action="errorPopUp",
+                            title="could not rename snapshot image to new startdatetime",
+                            message=message,
+                        )
+                    )
                 pass
             pass
-
 
         # transfer values from ui to the model
         self._updatePrintJobFromJson(printJobModel, jsonData)
 
-        if (databaseId == 'null'):
+        if databaseId == "null":
             self._databaseManager.insertPrintJob(printJobModel)
         else:
-
-            self._databaseManager.updatePrintJob(printJobModel, imageRollbackHandler, withTemperatures=True)
+            self._databaseManager.updatePrintJob(
+                printJobModel, imageRollbackHandler, withTemperatures=True
+            )
 
         return flask.jsonify()
 
@@ -640,50 +808,62 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         return flask.jsonify()
 
     #######################################################################################   GET SNAPSHOT
-    @octoprint.plugin.BlueprintPlugin.route("/printJobSnapshot/<string:snapshotFilename>", methods=["GET"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/printJobSnapshot/<string:snapshotFilename>", methods=["GET"]
+    )
     @no_firstrun_access
     def get_snapshot(self, snapshotFilename):
         if not self._canViewHistory():
             return "Insufficient rights", 403
 
-        absoluteFilename = self._cameraManager.buildSnapshotFilenameLocation(snapshotFilename)
-        return send_file(absoluteFilename, mimetype='image/png', max_age=86400)
+        absoluteFilename = self._cameraManager.buildSnapshotFilenameLocation(
+            snapshotFilename
+        )
+        return send_file(absoluteFilename, mimetype="image/png", max_age=86400)
 
     #######################################################################################   TAKE SNAPSHOT
-    @octoprint.plugin.BlueprintPlugin.route("/takeSnapshot/<string:snapshotFilename>", methods=["PUT"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/takeSnapshot/<string:snapshotFilename>", methods=["PUT"]
+    )
     @no_firstrun_access
     def put_snapshot(self, snapshotFilename):
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
         self._cameraManager.takeSnapshot(snapshotFilename, self._sendErrorMessageToClient)
-        return flask.jsonify({
-            "snapshotFilename": snapshotFilename
-        })
+        return flask.jsonify({"snapshotFilename": snapshotFilename})
 
     #######################################################################################   UPLOAD SNAPSHOT
-    @octoprint.plugin.BlueprintPlugin.route("/upload/snapshot/<string:snapshotFilename>", methods=["POST"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/upload/snapshot/<string:snapshotFilename>", methods=["POST"]
+    )
     @no_firstrun_access
     def post_snapshot(self, snapshotFilename):
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
 
         input_name = "file"
-        input_upload_path = input_name + "." + self._settings.global_get(["server", "uploads", "pathSuffix"])
+        input_upload_path = (
+            input_name
+            + "."
+            + self._settings.global_get(["server", "uploads", "pathSuffix"])
+        )
 
         if input_upload_path in flask.request.values:
             # file was uploaded
             sourceLocation = flask.request.values[input_upload_path]
-            targetLocation = self._cameraManager.buildSnapshotFilenameLocation(snapshotFilename, False)
+            targetLocation = self._cameraManager.buildSnapshotFilenameLocation(
+                snapshotFilename, False
+            )
             # os.rename(sourceLocation, targetLocation)
             shutil.move(sourceLocation, targetLocation)
             pass
 
-        return flask.jsonify({
-            "snapshotFilename": snapshotFilename
-        })  \
+        return flask.jsonify({"snapshotFilename": snapshotFilename})
 
     #######################################################################################   DELETE SNAPSHOT
-    @octoprint.plugin.BlueprintPlugin.route("/deleteSnapshotImage/<string:snapshotFilename>", methods=["DELETE"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/deleteSnapshotImage/<string:snapshotFilename>", methods=["DELETE"]
+    )
     @no_firstrun_access
     def delete_snapshot(self, snapshotFilename):
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB.can():
@@ -691,10 +871,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         self._cameraManager.deleteSnapshot(snapshotFilename)
 
-        return flask.jsonify({
-            "snapshotFilename": snapshotFilename
-        })
-
+        return flask.jsonify({"snapshotFilename": snapshotFilename})
 
     #######################################################################################   DOWNLOAD DATABASE-FILE
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabase", methods=["GET"])
@@ -703,17 +880,23 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         # There is no local database file to hand out when an external database is in use.
-        if (self._databaseManager.isExternalDatabase() == True):
-            return flask.make_response(flask.jsonify({
-                "error": "An external database is in use. Back it up with the database "
-                         "server's own tools (e.g. mysqldump)."
-            }), 409)
+        if self._databaseManager.isExternalDatabase() == True:
+            return flask.make_response(
+                flask.jsonify(
+                    {
+                        "error": "An external database is in use. Back it up with the database "
+                        "server's own tools (e.g. mysqldump)."
+                    }
+                ),
+                409,
+            )
 
-        return send_file(self._databaseManager.getDatabaseFileLocation(),
-                         mimetype='application/octet-stream',
-                         download_name='printJobHistoryExtended.db',
-                         as_attachment=True)
-
+        return send_file(
+            self._databaseManager.getDatabaseFileLocation(),
+            mimetype="application/octet-stream",
+            download_name="printJobHistoryExtended.db",
+            as_attachment=True,
+        )
 
     #######################################################################################   DELETE DATABASE
     @octoprint.plugin.BlueprintPlugin.route("/deleteDatabase", methods=["DELETE"])
@@ -724,10 +907,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         self._databaseManager.reCreateDatabase()
 
-        return flask.jsonify({
-            "result": "success"
-        })
-
+        return flask.jsonify({"result": "success"})
 
     #######################################################################################   TEST DATABASE CONNECTION
     @octoprint.plugin.BlueprintPlugin.route("/testDatabaseConnection", methods=["PUT"])
@@ -739,20 +919,14 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         databaseSettings = self._buildDatabaseSettingsFromJson(jsonData)
 
         errorMessage = self._databaseManager.testDatabaseConnection(databaseSettings)
-        if (errorMessage != None):
-            return flask.jsonify({
-                "metadata": {
-                    "success": False,
-                    "errorMessage": errorMessage
-                }
-            })
+        if errorMessage != None:
+            return flask.jsonify(
+                {"metadata": {"success": False, "errorMessage": errorMessage}}
+            )
 
         # The connection works, so report the scheme version and job count in the same round trip.
         metaData = self._databaseManager.loadDatabaseMetaInformations(databaseSettings)
-        return flask.jsonify({
-            "metadata": metaData
-        })
-
+        return flask.jsonify({"metadata": metaData})
 
     #######################################################################################   LOAD DATABASE METADATA
     @octoprint.plugin.BlueprintPlugin.route("/loadDatabaseMetaData", methods=["GET"])
@@ -760,10 +934,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     def get_database_metadata(self):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
-        return flask.jsonify({
-            "metadata": self._databaseManager.loadDatabaseMetaInformations(None)
-        })
-
+        return flask.jsonify(
+            {"metadata": self._databaseManager.loadDatabaseMetaInformations(None)}
+        )
 
     #######################################################################################   COPY DATABASE
     @octoprint.plugin.BlueprintPlugin.route("/copyDatabase", methods=["POST"])
@@ -774,11 +947,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         jsonData = request.json
         databaseSettings = self._buildDatabaseSettingsFromJson(jsonData)
 
-        result = self._databaseManager.copyPrintJobDataToExternalDatabase(databaseSettings)
-        return flask.jsonify({
-            "metadata": result
-        })
-
+        result = self._databaseManager.copyPrintJobDataToExternalDatabase(
+            databaseSettings
+        )
+        return flask.jsonify({"metadata": result})
 
     #######################################################################################   UPGRADE DATABASE SCHEME
     @octoprint.plugin.BlueprintPlugin.route("/upgradeDatabaseScheme", methods=["PUT"])
@@ -786,10 +958,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     def put_upgrade_database_scheme(self):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
-        return flask.jsonify({
-            "metadata": self._databaseManager.upgradeDatabaseScheme()
-        })
-
+        return flask.jsonify({"metadata": self._databaseManager.upgradeDatabaseScheme()})
 
     #######################################################################################   BACKUP BEFORE UPGRADE
     # Creates the .db copy of the local database. The frontend downloads it before starting
@@ -801,27 +970,31 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             return "Insufficient rights", 403
         return flask.jsonify(self._databaseManager.createLocalDatabaseBackup())
 
-
     # Serves a .db backup file created by /createDatabaseBackup.
-    @octoprint.plugin.BlueprintPlugin.route("/downloadDatabaseBackup/<string:backupFileName>", methods=["GET"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/downloadDatabaseBackup/<string:backupFileName>", methods=["GET"]
+    )
     @no_firstrun_access
     def get_download_database_backup(self, backupFileName):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         # The name comes back from the client, so it must not be able to walk out of the folder.
-        if (backupFileName != os.path.basename(backupFileName)):
+        if backupFileName != os.path.basename(backupFileName):
             return flask.make_response("Invalid backup file name", 400)
 
-        backupFilePath = os.path.join(os.path.dirname(self._databaseManager.getDatabaseFileLocation()),
-                                      backupFileName)
-        if (os.path.isfile(backupFilePath) == False):
+        backupFilePath = os.path.join(
+            os.path.dirname(self._databaseManager.getDatabaseFileLocation()),
+            backupFileName,
+        )
+        if os.path.isfile(backupFilePath) == False:
             return flask.make_response("Backup file not found", 404)
 
-        return send_file(backupFilePath,
-                         mimetype='application/octet-stream',
-                         download_name=backupFileName,
-                         as_attachment=True)
-
+        return send_file(
+            backupFilePath,
+            mimetype="application/octet-stream",
+            download_name=backupFileName,
+            as_attachment=True,
+        )
 
     # Plain-SQL dump of the external MySQL database - the external counterpart of the .db backup.
     @octoprint.plugin.BlueprintPlugin.route("/exportDatabaseDump", methods=["GET"])
@@ -830,16 +1003,21 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         exportResult = self._databaseManager.exportMySQLDatabaseDump()
-        if (exportResult["success"] == False):
-            return flask.make_response("Database dump export failed: " + str(exportResult["errorMessage"]), 400)
+        if exportResult["success"] == False:
+            return flask.make_response(
+                "Database dump export failed: " + str(exportResult["errorMessage"]), 400
+            )
 
-        fileName = "printJobHistoryExtended-mysql-" + datetime.now().strftime("%Y%m%d-%H%M") + ".sql"
+        fileName = (
+            "printJobHistoryExtended-mysql-"
+            + datetime.now().strftime("%Y%m%d-%H%M")
+            + ".sql"
+        )
         return flask.Response(
             exportResult["dump"],
             mimetype="application/sql",
-            headers={"Content-Disposition": "attachment; filename=" + fileName}
+            headers={"Content-Disposition": "attachment; filename=" + fileName},
         )
-
 
     #######################################################################################   KNOWN INSTANCES
     @octoprint.plugin.BlueprintPlugin.route("/loadKnownInstances", methods=["GET"])
@@ -848,31 +1026,43 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         if not self._canViewHistory():
             return "Insufficient rights", 403
 
-        return flask.jsonify({
-            "instanceNames": self._databaseManager.loadKnownInstanceNames(),
-            "currentInstanceName": self._databaseManager.getInstanceName()
-        })
-
+        return flask.jsonify(
+            {
+                "instanceNames": self._databaseManager.loadKnownInstanceNames(),
+                "currentInstanceName": self._databaseManager.getInstanceName(),
+            }
+        )
 
     def _buildDatabaseSettingsFromJson(self, jsonData):
         """Map the JSON sent by the settings dialog onto a DatabaseSettings carrier."""
         from octoprint_PrintJobHistoryExtended.DatabaseManager import DatabaseManager
 
         databaseSettings = DatabaseManager.DatabaseSettings()
-        databaseSettings.useExternal = self._getValueFromJSONOrNone(
-            SettingsKeys.SETTINGS_KEY_DATABASE_USE_EXTERNAL, jsonData) == True
+        databaseSettings.useExternal = (
+            self._getValueFromJSONOrNone(
+                SettingsKeys.SETTINGS_KEY_DATABASE_USE_EXTERNAL, jsonData
+            )
+            == True
+        )
         databaseSettings.type = self._getValueFromJSONOrNone(
-            SettingsKeys.SETTINGS_KEY_DATABASE_TYPE, jsonData)
+            SettingsKeys.SETTINGS_KEY_DATABASE_TYPE, jsonData
+        )
         databaseSettings.host = self._getValueFromJSONOrNone(
-            SettingsKeys.SETTINGS_KEY_DATABASE_HOST, jsonData)
+            SettingsKeys.SETTINGS_KEY_DATABASE_HOST, jsonData
+        )
         databaseSettings.name = self._getValueFromJSONOrNone(
-            SettingsKeys.SETTINGS_KEY_DATABASE_NAME, jsonData)
+            SettingsKeys.SETTINGS_KEY_DATABASE_NAME, jsonData
+        )
         databaseSettings.user = self._getValueFromJSONOrNone(
-            SettingsKeys.SETTINGS_KEY_DATABASE_USER, jsonData)
+            SettingsKeys.SETTINGS_KEY_DATABASE_USER, jsonData
+        )
         databaseSettings.password = self._getValueFromJSONOrNone(
-            SettingsKeys.SETTINGS_KEY_DATABASE_PASSWORD, jsonData)
+            SettingsKeys.SETTINGS_KEY_DATABASE_PASSWORD, jsonData
+        )
 
-        port = self._getValueFromJSONOrNone(SettingsKeys.SETTINGS_KEY_DATABASE_PORT, jsonData)
+        port = self._getValueFromJSONOrNone(
+            SettingsKeys.SETTINGS_KEY_DATABASE_PORT, jsonData
+        )
         portAsInt = StringUtils.transformToIntOrNone(port)
         databaseSettings.port = portAsInt if portAsInt != None else 3306
 
@@ -880,7 +1070,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         return databaseSettings
 
     #######################################################################################   EXPORT DATABASE as CSV
-    @octoprint.plugin.BlueprintPlugin.route("/exportPrintJobHistory/<string:exportType>", methods=["GET"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/exportPrintJobHistory/<string:exportType>", methods=["GET"]
+    )
     @no_firstrun_access
     def get_exportPrintJobHistoryData(self, exportType):
 
@@ -890,33 +1082,40 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         if exportType == "CSV":
             if "databaseIds" in flask.request.values:
                 selectedDatabaseIds = flask.request.values["databaseIds"]
-                allJobsModels = self._databaseManager.loadSelectedPrintJobs(selectedDatabaseIds)
+                allJobsModels = self._databaseManager.loadSelectedPrintJobs(
+                    selectedDatabaseIds
+                )
             elif "instanceName" in flask.request.values:
                 # Export what the table currently shows, so the instance filter is respected
                 # instead of silently exporting every instance's jobs.
                 tableQuery = {
-                    "sortColumn": flask.request.values.get("sortColumn", "printStartDateTime"),
+                    "sortColumn": flask.request.values.get(
+                        "sortColumn", "printStartDateTime"
+                    ),
                     "sortOrder": flask.request.values.get("sortOrder", "desc"),
                     "filterName": flask.request.values.get("filterName", "all"),
                     "instanceName": flask.request.values.get("instanceName", "all"),
                     "from": 0,
-                    "to": 999999
+                    "to": 999999,
                 }
                 allJobsModels = self._databaseManager.loadPrintJobsByQuery(tableQuery)
             else:
                 allJobsModels = self._databaseManager.loadAllPrintJobs()
 
-            return Response(CSVExportImporter.transform2CSV(allJobsModels),
-                            mimetype='text/csv',
-                            headers={'Content-Disposition': 'attachment; filename=OctoprintPrintJobHistory.csv'}) # TODO add timestamp
+            return Response(
+                CSVExportImporter.transform2CSV(allJobsModels),
+                mimetype="text/csv",
+                headers={
+                    "Content-Disposition": "attachment; filename=OctoprintPrintJobHistory.csv"
+                },
+            )  # TODO add timestamp
 
         else:
-            if (exportType == "legacyPrintHistory"):
+            if exportType == "legacyPrintHistory":
                 return self.exportPrintHistoryData()
 
             print("BOOOMM not supported type")
         pass
-
 
     @octoprint.plugin.BlueprintPlugin.route("/sampleCSV", methods=["GET"])
     @no_firstrun_access
@@ -935,15 +1134,26 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         # csvContent = Transform2CSV.transform2CSV(allJobsDict)
         # csvContent = CSVExportImporter.transform2CSV(allJobsModels)
 
-
-
-        return Response(CSVExportImporter.transform2CSV(allJobsModels),
-                        mimetype='text/csv',
-                        headers={'Content-Disposition': 'attachment; filename=PrintJobHistory-SAMPLE.csv'})
+        return Response(
+            CSVExportImporter.transform2CSV(allJobsModels),
+            mimetype="text/csv",
+            headers={
+                "Content-Disposition": "attachment; filename=PrintJobHistory-SAMPLE.csv"
+            },
+        )
 
     ######################################################################################   UPLOAD CSV FILE (in Thread)
 
-    def _processCSVUploadAsync(self, path, importCSVMode, databaseManager, cameraManager, backupFolder, sendCSVUploadStatusToClient, logger):
+    def _processCSVUploadAsync(
+        self,
+        path,
+        importCSVMode,
+        databaseManager,
+        cameraManager,
+        backupFolder,
+        sendCSVUploadStatusToClient,
+        logger,
+    ):
         errorCollection = list()
 
         # - parsing
@@ -952,20 +1162,25 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         def updateParsingStatus(lineNumber):
             # importStatus, currenLineNumber, backupFilePath, backupSnapshotFilePath, successMessages, errorCollection
-            sendCSVUploadStatusToClient("running", lineNumber, "", "", "", errorCollection)
+            sendCSVUploadStatusToClient(
+                "running", lineNumber, "", "", "", errorCollection
+            )
 
+        resultOfPrintJobs = CSVExportImporter.parseCSV(
+            path, updateParsingStatus, errorCollection, logger
+        )
 
-        resultOfPrintJobs = CSVExportImporter.parseCSV(path, updateParsingStatus, errorCollection, logger)
-
-        if (len(errorCollection) != 0):
+        if len(errorCollection) != 0:
             successMessage = "Some error(s) occurs during parsing! No jobs imported!"
-            sendCSVUploadStatusToClient("finished", "", "", "", successMessage, errorCollection)
+            sendCSVUploadStatusToClient(
+                "finished", "", "", "", successMessage, errorCollection
+            )
             return
 
         importModeText = "append"
         backupDatabaseFilePath = None
         backupSnapshotFilePath = None
-        if (len(resultOfPrintJobs) > 0):
+        if len(resultOfPrintJobs) > 0:
             # we could import some jobs
 
             # - backup
@@ -973,7 +1188,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             backupSnapshotFilePath = cameraManager.backupAllSnapshots(backupFolder)
 
             # - import mode append/replace
-            if (SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE == importCSVMode):
+            if SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE == importCSVMode:
                 # delete old database and init a clean database
                 databaseManager.reCreateDatabase()
                 cameraManager.reCreateSnapshotFolder()
@@ -995,18 +1210,32 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             errorCollection.append("Nothing to import!")
 
         successMessage = ""
-        if (len(errorCollection) == 0):
-            successMessage = "All data is successful " + importModeText + " with '" + str(len(resultOfPrintJobs)) + "' print jobs."
+        if len(errorCollection) == 0:
+            successMessage = (
+                "All data is successful "
+                + importModeText
+                + " with '"
+                + str(len(resultOfPrintJobs))
+                + "' print jobs."
+            )
         else:
-            successMessage = "Some error(s) occurs! Maybe you need to manually rollback the database!"
+            successMessage = (
+                "Some error(s) occurs! Maybe you need to manually rollback the database!"
+            )
 
-        if (backupDatabaseFilePath == None):
+        if backupDatabaseFilePath == None:
             # No file backup exists when an external database is in use.
             backupDatabaseFilePath = ""
 
-        sendCSVUploadStatusToClient("finished","", backupDatabaseFilePath, backupSnapshotFilePath, successMessage, errorCollection)
+        sendCSVUploadStatusToClient(
+            "finished",
+            "",
+            backupDatabaseFilePath,
+            backupSnapshotFilePath,
+            successMessage,
+            errorCollection,
+        )
         pass
-
 
     @octoprint.plugin.BlueprintPlugin.route("/importCSV", methods=["POST"])
     @no_firstrun_access
@@ -1015,29 +1244,35 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             return "Insufficient rights", 403
 
         input_name = "file"
-        input_upload_path = input_name + "." + self._settings.global_get(["server", "uploads", "pathSuffix"])
+        input_upload_path = (
+            input_name
+            + "."
+            + self._settings.global_get(["server", "uploads", "pathSuffix"])
+        )
 
         if input_upload_path in flask.request.values:
-
             importMode = flask.request.form["importCSVMode"]
             # file was uploaded
             sourceLocation = flask.request.values[input_upload_path]
 
-            # because we process in seperate thread we need to create our own temp file, the uploaded temp file will be deleted after this request-call
+            # because we process in separate thread we need to create our own temp file, the uploaded temp file will be deleted after this request-call
             archive = tempfile.NamedTemporaryFile(delete=False)
             archive.close()
             shutil.copy(sourceLocation, archive.name)
             sourceLocation = archive.name
 
-
-            thread = threading.Thread(target=self._processCSVUploadAsync,
-                                      args=(sourceLocation,
-                                            importMode,
-                                            self._databaseManager,
-                                            self._cameraManager,
-                                            self.get_plugin_data_folder(),
-                                            self._sendCSVUploadStatusToClient,
-                                            self._logger))
+            thread = threading.Thread(
+                target=self._processCSVUploadAsync,
+                args=(
+                    sourceLocation,
+                    importMode,
+                    self._databaseManager,
+                    self._cameraManager,
+                    self.get_plugin_data_folder(),
+                    self._sendCSVUploadStatusToClient,
+                    self._logger,
+                ),
+            )
             thread.daemon = True
             thread.start()
 
@@ -1045,8 +1280,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             # os.rename(sourceLocation, targetLocation)
             pass
         else:
-            return flask.make_response("Invalid request, neither a file nor a path of a file to restore provided", 400)
-
+            return flask.make_response(
+                "Invalid request, neither a file nor a path of a file to restore provided",
+                400,
+            )
 
         return flask.jsonify(started=True)
 
@@ -1056,7 +1293,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         allJobsModels = list()
 
-        history_db_path = self.get_plugin_data_folder()+"/../printhistory/history.db"
+        history_db_path = self.get_plugin_data_folder() + "/../printhistory/history.db"
 
         conn = sqlite3.connect(history_db_path)
         cur = conn.cursor()
@@ -1069,52 +1306,54 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             for i, value in enumerate(row):
                 # id, fileName, note, spool, filamentVolume (float), filamentLength (float), printTime (float), success (int), timestamp (float), user (unicode), parameters (json-string)
                 fieldName = cur.description[i][0]
-                if (fieldName == "fileName"):
+                if fieldName == "fileName":
                     printJob.fileName = value
                     continue
-                if (fieldName == "note"):
+                if fieldName == "note":
                     printJob.noteText = value
                     continue
-                if (fieldName == "spool"):
+                if fieldName == "spool":
                     isFilamentValuesPresent = True
                     filamentModel.spoolName = value
                     continue
-                if (fieldName == "filamentVolume"):
+                if fieldName == "filamentVolume":
                     # isFilamentValuesPresent = True
                     # filamentModel.spoolName = value
-                    continue # just ignore
-                if (fieldName == "filamentLength"):
+                    continue  # just ignore
+                if fieldName == "filamentLength":
                     isFilamentValuesPresent = True
                     filamentModel.usedLength = value
                     filamentModel.calculatedLength = value
                     continue
-                if (fieldName == "printTime"):
+                if fieldName == "printTime":
                     printJob.duration = int(value)
                     continue
-                if (fieldName == "success"):
-                    if (value == 1):
+                if fieldName == "success":
+                    if value == 1:
                         printJob.printStatusResult = "success"
                     else:
                         printJob.printStatusResult = "failed"
                     continue
-                if (fieldName == "timestamp"):
+                if fieldName == "timestamp":
                     startPrintDataTime = datetime.fromtimestamp(value)
                     printJob.printStartDateTime = startPrintDataTime
                     continue
-                if (fieldName == "user"):
+                if fieldName == "user":
                     printJob.userName = value
                     continue
 
-                if (fieldName == "parameters"):
-                    continue # just ignore
+                if fieldName == "parameters":
+                    continue  # just ignore
                 pass
 
-            if (isFilamentValuesPresent == True):
+            if isFilamentValuesPresent == True:
                 filamentModel.toolId = "total"
                 printJob.addFilamentModel(filamentModel)
 
             # Calculate endtime
-            endDateTime = printJob.printStartDateTime + timedelta(seconds=printJob.duration)
+            endDateTime = printJob.printStartDateTime + timedelta(
+                seconds=printJob.duration
+            )
             printJob.printEndDateTime = endDateTime
 
             allJobsModels.append(printJob)
@@ -1125,53 +1364,66 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         conn.close()
 
-        return Response(CSVExportImporter.transform2CSV(allJobsModels),
-                        mimetype='text/csv',
-                        headers={'Content-Disposition': 'attachment; filename=PrintHistory.csv'})
+        return Response(
+            CSVExportImporter.transform2CSV(allJobsModels),
+            mimetype="text/csv",
+            headers={"Content-Disposition": "attachment; filename=PrintHistory.csv"},
+        )
 
     ###################################################################################### PRINTJOB - REPORT
-    @octoprint.plugin.BlueprintPlugin.route("/singlePrintJobReport/<databaseId>", methods=["GET"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/singlePrintJobReport/<databaseId>", methods=["GET"]
+    )
     @no_firstrun_access
     def get_createSinglePrintJobReport(self, databaseId):
 
         if not self._canViewHistory():
             return "Insufficient rights", 403
 
-        if (databaseId == "sample"):
+        if databaseId == "sample":
             printJobModel = self._createSamplePrintModel()
         else:
             printJobModel = self._databaseManager.loadPrintJob(databaseId)
 
-        if (printJobModel == None):
+        if printJobModel == None:
             # PrintJob was deleted
             message = "PrintJob not in database anymore! PrintReport not possible."
             self._logger.error(message)
-            self._sendDataToClient(dict(action="errorPopUp",
-                                        title="Print selection not possible",
-                                        message=message))
+            self._sendDataToClient(
+                dict(
+                    action="errorPopUp",
+                    title="Print selection not possible",
+                    message=message,
+                )
+            )
             return flask.jsonify()
 
         reportHtmlTemplate = self._loadPrintJobReportTemplateContent("single")
 
-        printJobModelAsJson=TransformPrintJob2JSON.transformPrintJobModel(printJobModel, self._file_manager, False)
+        printJobModelAsJson = TransformPrintJob2JSON.transformPrintJobModel(
+            printJobModel, self._file_manager, False
+        )
         # printJobModelAsJson = {
         #   "Hallo": "du"
         # }
-        printJobModelAsJsonString = json.dumps(printJobModelAsJson, indent=1, sort_keys=True, default=str)
+        printJobModelAsJsonString = json.dumps(
+            printJobModelAsJson, indent=1, sort_keys=True, default=str
+        )
         printJobModelAsJsonDict = json.loads(printJobModelAsJsonString)
         # print(printJobModelAsJsonString)
         # send rendered report to browser
         return Response(
-                        # flask.render_template("singlePrintJobReport.jinja2"),
-                        flask.render_template_string(reportHtmlTemplate,
-                                                     reportCreationTime=datetime.now(),
-                                                     printJobModel=printJobModel,
-                                                     hallo="welt",
-                                                     printJobModelAsJson=printJobModelAsJsonDict
-                                                     ),
-                        mimetype='text/html'
-                        # headers={'Content-Disposition': 'attachment; filename=PrintJobHistory-SAMPLE.csv'}
-                        )
+            # flask.render_template("singlePrintJobReport.jinja2"),
+            flask.render_template_string(
+                reportHtmlTemplate,
+                reportCreationTime=datetime.now(),
+                printJobModel=printJobModel,
+                hallo="welt",
+                printJobModelAsJson=printJobModelAsJsonDict,
+            ),
+            mimetype="text/html",
+            # headers={'Content-Disposition': 'attachment; filename=PrintJobHistory-SAMPLE.csv'}
+        )
 
     @octoprint.plugin.BlueprintPlugin.route("/multiPrintJobReport", methods=["GET"])
     @no_firstrun_access
@@ -1182,56 +1434,69 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         tableQuery = flask.request.values.to_dict()
         allPrintJobModels = []
-        if ("sample" in tableQuery):
+        if "sample" in tableQuery:
             allPrintJobModels = self._createSamplePrintModels()
         else:
-            # tableQuery or muliple databaseIds
-            if ("databaseIds" in tableQuery):
+            # tableQuery or multiple databaseIds
+            if "databaseIds" in tableQuery:
                 selectedDatabaseIds = tableQuery["databaseIds"]
                 # selectedDatabaseIds = "21, 17"
-                allPrintJobModels = self._databaseManager.loadSelectedPrintJobs(selectedDatabaseIds)
+                allPrintJobModels = self._databaseManager.loadSelectedPrintJobs(
+                    selectedDatabaseIds
+                )
             else:
                 # always load all print jobs
                 tableQuery["from"] = 0
                 tableQuery["to"] = 99999
                 allPrintJobModels = self._databaseManager.loadPrintJobsByQuery(tableQuery)
 
-        if (len(allPrintJobModels) == 0):
+        if len(allPrintJobModels) == 0:
             # PrintJob was deleted
             message = "PrintJobs not in database anymore! PrintReport not possible."
             self._logger.error(message)
-            self._sendDataToClient(dict(action="errorPopUp",
-                                        title="Print selection not possible",
-                                        message=message))
+            self._sendDataToClient(
+                dict(
+                    action="errorPopUp",
+                    title="Print selection not possible",
+                    message=message,
+                )
+            )
             return flask.jsonify()
 
         # build mulit-page report
         reportHtmlTemplate = self._loadPrintJobReportTemplateContent("multi")
 
-        allJobsAsDict = TransformPrintJob2JSON.transformAllPrintJobModels(allPrintJobModels, self._file_manager, False)
+        allJobsAsDict = TransformPrintJob2JSON.transformAllPrintJobModels(
+            allPrintJobModels, self._file_manager, False
+        )
 
         # allPrintJobModelAsJson = TransformPrintJob2JSON.transformPrintJobModel(printJobModel, self._file_manager, False)
         # printJobModelAsJson = {
         #   "Hallo": "du"
         # }
-        printJobModelAsJsonString = json.dumps(allJobsAsDict, indent=1, sort_keys=True, default=str)
+        printJobModelAsJsonString = json.dumps(
+            allJobsAsDict, indent=1, sort_keys=True, default=str
+        )
         printJobModelAsJsonDict = json.loads(printJobModelAsJsonString)
         # print(printJobModelAsJsonString)
         # send rendered report to browser
         return Response(
-                        # flask.render_template("singlePrintJobReport.jinja2"),
-                        flask.render_template_string(reportHtmlTemplate,
-                                                     reportCreationTime = datetime.now(),
-                                                     allPrintJobModels = allPrintJobModels,
-                                                     hallo = "welt",
-                                                     printJobModelAsJson = printJobModelAsJsonDict
-                                                     ),
-                        mimetype='text/html'
-                        # headers={'Content-Disposition': 'attachment; filename=PrintJobHistory-SAMPLE.csv'}
-                        )
+            # flask.render_template("singlePrintJobReport.jinja2"),
+            flask.render_template_string(
+                reportHtmlTemplate,
+                reportCreationTime=datetime.now(),
+                allPrintJobModels=allPrintJobModels,
+                hallo="welt",
+                printJobModelAsJson=printJobModelAsJsonDict,
+            ),
+            mimetype="text/html",
+            # headers={'Content-Disposition': 'attachment; filename=PrintJobHistory-SAMPLE.csv'}
+        )
 
     ################################################################################ PRINTJOB - UPLOAD REPORT Template
-    @octoprint.plugin.BlueprintPlugin.route("/uploadPrintJobReport/<reportType>", methods=["POST"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/uploadPrintJobReport/<reportType>", methods=["POST"]
+    )
     @no_firstrun_access
     def post_uploadPrintJobReportTemplate(self, reportType):
         if not Permissions.SETTINGS.can():
@@ -1240,11 +1505,13 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         result = True
         targetFilename = "unknown"
         input_name = "file"
-        input_upload_path = input_name + "." + self._settings.global_get(["server", "uploads", "pathSuffix"])
-
+        input_upload_path = (
+            input_name
+            + "."
+            + self._settings.global_get(["server", "uploads", "pathSuffix"])
+        )
 
         if input_upload_path in flask.request.values:
-
             # file was uploaded
             try:
                 # source
@@ -1253,78 +1520,116 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                 now = datetime.now()
                 currentDate = now.strftime("%Y%m%d-%H%M")
                 # "singleReportTemplate-20210604.jinja2"
-                if (reportType == "multi"):
-                    targetFilename = "multiReportTemplate-"+currentDate + ".jinja2"
+                if reportType == "multi":
+                    targetFilename = "multiReportTemplate-" + currentDate + ".jinja2"
                 else:
                     targetFilename = "singleReportTemplate-" + currentDate + ".jinja2"
                 targetLocation = self._getPrintJobReportTemplateLocation(targetFilename)
                 shutil.move(sourceLocation, targetLocation)
 
-                if (reportType == "multi"):
-                    self._settings.set([SettingsKeys.SETTINGS_KEY_MULTI_PRINTJOB_REPORT_TEMPLATENAME], targetFilename)
+                if reportType == "multi":
+                    self._settings.set(
+                        [SettingsKeys.SETTINGS_KEY_MULTI_PRINTJOB_REPORT_TEMPLATENAME],
+                        targetFilename,
+                    )
                 else:
-                    self._settings.set([SettingsKeys.SETTINGS_KEY_SINGLE_PRINTJOB_REPORT_TEMPLATENAME], targetFilename)
+                    self._settings.set(
+                        [SettingsKeys.SETTINGS_KEY_SINGLE_PRINTJOB_REPORT_TEMPLATENAME],
+                        targetFilename,
+                    )
                 self._settings.save()
             except Exception as e:
                 errorMessage = "Error during upload report template !!!! See log file."
                 self._logger.error(errorMessage)
                 self._logger.exception(e)
 
-                self._sendDataToClient(dict(action="errorPopUp",
-                                            title="Could not upload Report Template",
-                                            message=errorMessage))
+                self._sendDataToClient(
+                    dict(
+                        action="errorPopUp",
+                        title="Could not upload Report Template",
+                        message=errorMessage,
+                    )
+                )
                 result = False
 
-        return flask.jsonify(
-            printJobTemplateName=targetFilename,
-            result=result
-        )
-
+        return flask.jsonify(printJobTemplateName=targetFilename, result=result)
 
     ################################################################################ PRINTJOB - DWONLOAD REPORT Template
-    @octoprint.plugin.BlueprintPlugin.route("/downloadPrintJobReportTemplate/<reportType>", methods=["GET"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/downloadPrintJobReportTemplate/<reportType>", methods=["GET"]
+    )
     @no_firstrun_access
     def get_download_printJobReportTemplate(self, reportType):
-        '''
+        """
         :param reportType: single or multi
         :return:
-        '''
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
         reportHtmlTemplate = self._loadPrintJobReportTemplateContent(reportType)
         # send rendered report to browser
         return Response(
-                        reportHtmlTemplate,
-                        mimetype='text/html',
-                        headers={'Content-Disposition': 'attachment; filename='+reportType+'PrintJobReport-Template.jinja2'}
-                        )
+            reportHtmlTemplate,
+            mimetype="text/html",
+            headers={
+                "Content-Disposition": "attachment; filename="
+                + reportType
+                + "PrintJobReport-Template.jinja2"
+            },
+        )
 
     def _loadPrintJobReportTemplateContent(self, reportType):
-        reportHtmlTemplate = "<h1>Something was wrong!!! Please take a look into the octoprint.log</h1>"
+        reportHtmlTemplate = (
+            "<h1>Something was wrong!!! Please take a look into the octoprint.log</h1>"
+        )
         try:
             pluginBaseFolder = self._basefolder
             currentReportTemplate = ""
-            if (reportType == "single"):
-                currentReportTemplate = self._settings.get([SettingsKeys.SETTINGS_KEY_SINGLE_PRINTJOB_REPORT_TEMPLATENAME])
-                if (SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME == currentReportTemplate):
+            if reportType == "single":
+                currentReportTemplate = self._settings.get(
+                    [SettingsKeys.SETTINGS_KEY_SINGLE_PRINTJOB_REPORT_TEMPLATENAME]
+                )
+                if (
+                    SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME
+                    == currentReportTemplate
+                ):
                     # load defaultReportTemplate
-                    reportTemplateLocation = pluginBaseFolder + "/templates/PrintJobHistoryExtended_"+SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME+".jinja2"
+                    reportTemplateLocation = (
+                        pluginBaseFolder
+                        + "/templates/PrintJobHistoryExtended_"
+                        + SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME
+                        + ".jinja2"
+                    )
                 else:
                     # load custom template
-                    reportTemplateLocation = self._getPrintJobReportTemplateLocation(currentReportTemplate)
+                    reportTemplateLocation = self._getPrintJobReportTemplateLocation(
+                        currentReportTemplate
+                    )
             else:
-                currentReportTemplate = self._settings.get([SettingsKeys.SETTINGS_KEY_MULTI_PRINTJOB_REPORT_TEMPLATENAME])
-                if (SettingsKeys.SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME == currentReportTemplate):
+                currentReportTemplate = self._settings.get(
+                    [SettingsKeys.SETTINGS_KEY_MULTI_PRINTJOB_REPORT_TEMPLATENAME]
+                )
+                if (
+                    SettingsKeys.SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME
+                    == currentReportTemplate
+                ):
                     # load defaultReportTemplate
-                    reportTemplateLocation = pluginBaseFolder + "/templates/PrintJobHistoryExtended_"+SettingsKeys.SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME+".jinja2"
+                    reportTemplateLocation = (
+                        pluginBaseFolder
+                        + "/templates/PrintJobHistoryExtended_"
+                        + SettingsKeys.SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME
+                        + ".jinja2"
+                    )
                 else:
                     # load custom template
-                    reportTemplateLocation = self._getPrintJobReportTemplateLocation(currentReportTemplate)
+                    reportTemplateLocation = self._getPrintJobReportTemplateLocation(
+                        currentReportTemplate
+                    )
 
             # read template
             file = open(reportTemplateLocation)
-            reportHtmlTemplate  = file.read()
+            reportHtmlTemplate = file.read()
             file.close()
         except Exception as e:
             self._logger.error("Error during loading the report template !!!!")
@@ -1348,30 +1653,35 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         return reportTemplateLocation
 
     ################################################################################ PRINTJOB - RESET REPORT Template
-    @octoprint.plugin.BlueprintPlugin.route("/resetPrintJobReportTemplate/<reportType>", methods=["PUT"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/resetPrintJobReportTemplate/<reportType>", methods=["PUT"]
+    )
     @no_firstrun_access
     def put_resetPrintJobReportTemplate(self, reportType):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         defaultReportTemplateName = ""
 
-        if (reportType == "multi"):
-            self._settings.set([SettingsKeys.SETTINGS_KEY_MULTI_PRINTJOB_REPORT_TEMPLATENAME],
-                                SettingsKeys.SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME)
-            defaultReportTemplateName = SettingsKeys.SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME
+        if reportType == "multi":
+            self._settings.set(
+                [SettingsKeys.SETTINGS_KEY_MULTI_PRINTJOB_REPORT_TEMPLATENAME],
+                SettingsKeys.SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME,
+            )
+            defaultReportTemplateName = (
+                SettingsKeys.SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME
+            )
         else:
-            self._settings.set([SettingsKeys.SETTINGS_KEY_SINGLE_PRINTJOB_REPORT_TEMPLATENAME],
-                                SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME)
-            defaultReportTemplateName = SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME
+            self._settings.set(
+                [SettingsKeys.SETTINGS_KEY_SINGLE_PRINTJOB_REPORT_TEMPLATENAME],
+                SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME,
+            )
+            defaultReportTemplateName = (
+                SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME
+            )
 
         self._settings.save()
 
-
-        return flask.jsonify(
-            result=True,
-            printJobTemplateName=defaultReportTemplateName
-        )
-
+        return flask.jsonify(result=True, printJobTemplateName=defaultReportTemplateName)
 
     #######################################################################################   LEGACY MIGRATION
     # Adopting the data of a previous "PrintJobHistory" install. Implemented in the plugin
@@ -1392,9 +1702,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             files=self._getLegacyFileEntries(),
             databaseUndoAvailable=self._isLegacyMigrationUndoAvailable("database"),
             settingsUndoAvailable=self._isLegacyMigrationUndoAvailable("settings"),
-            restartRequired=self._isRestartRequired()
+            restartRequired=self._isRestartRequired(),
         )
-
 
     @octoprint.plugin.BlueprintPlugin.route("/legacyDatabasePreview", methods=["GET"])
     @no_firstrun_access
@@ -1408,7 +1717,6 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         databaseFile = os.path.join(legacyDataFolder, "printJobHistory.db")
         return flask.jsonify(self._readLegacyDatabasePreview(databaseFile))
 
-
     @octoprint.plugin.BlueprintPlugin.route("/legacySettingsComparison", methods=["GET"])
     @no_firstrun_access
     def get_legacySettingsComparison(self):
@@ -1416,7 +1724,6 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             return "Insufficient rights", 403
 
         return flask.jsonify(settings=self._getLegacySettingsComparison())
-
 
     @octoprint.plugin.BlueprintPlugin.route("/migrateFromLegacy", methods=["PUT"])
     @no_firstrun_access
@@ -1427,11 +1734,12 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         result = self._performLegacyMigration(
             overwriteExisting=jsonData.get("overwriteExisting", False),
             includeSettings=jsonData.get("includeSettings", True),
-            fileNames=jsonData.get("fileNames", None)
+            fileNames=jsonData.get("fileNames", None),
         )
         # a conflict is a decision for the user to make, not a server error
-        return flask.jsonify(result), (200 if result["success"] else 409 if result.get("conflict") else 500)
-
+        return flask.jsonify(result), (
+            200 if result["success"] else 409 if result.get("conflict") else 500
+        )
 
     @octoprint.plugin.BlueprintPlugin.route("/applyLegacySettings", methods=["PUT"])
     @no_firstrun_access
@@ -1443,8 +1751,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         result = self._applyLegacySettings(keys)
         return flask.jsonify(result), (200 if result["success"] else 400)
 
-
-    @octoprint.plugin.BlueprintPlugin.route("/undoLegacyMigration/<undoKind>", methods=["PUT"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/undoLegacyMigration/<undoKind>", methods=["PUT"]
+    )
     @no_firstrun_access
     def put_undoLegacyMigration(self, undoKind):
         if not Permissions.SETTINGS.can():
@@ -1453,4 +1762,3 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             return flask.jsonify(success=False, errorMessage="Unknown undo kind."), 400
         result = self._undoLegacyMigration(undoKind)
         return flask.jsonify(result), (200 if result["success"] else 400)
-

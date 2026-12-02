@@ -1,12 +1,12 @@
 {#
     THIS IS THE DEFAULT MULTI PRINTJOB REPORT
-    You can change the content as decribed in the Wiki: https://github.com/OllisGit/OctoPrint-PrintJobHistory/wiki/HowToPrintJobReport
+    You can change the content as described in the Wiki: https://github.com/OllisGit/OctoPrint-PrintJobHistory/wiki/HowToPrintJobReport
 #}
 <html>
     <head>
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">
         <title></title>
-        <style type="text/css">
+        <style>
 
             // copied from https://github.com/cognitom/paper-css
             @page { margin: 0 }
@@ -85,60 +85,60 @@
     </head>
     <!-- Set "A5", "A4" or "A3" for class name -->
     <!-- Set also "landscape" if you need -->
-    <!-- HINT: DEBUGGING just remmove class, then you can see everyting instead of only one page -->
+    <!-- HINT: DEBUGGING just remove class, then you can see everything instead of only one page -->
     <body class="A4">
 
         <!-- Each sheet element should have the class "sheet" -->
         <!-- "padding-**mm" is optional: you can set 10, 15, 20 or 25 -->
-        {# Each PrintJob on a singel A4 Page #}
+        {# Each PrintJob on a single A4 Page #}
         {% set totalPageCount = printJobModelAsJson | length %}
         {% for printJobModelAsJson in printJobModelAsJson %}
-        <section class="sheet padding-10mm">
+            <section class="sheet padding-10mm">
 
-            <!-- Write HTML just like a web page -->
-            <article>
+                <!-- Write HTML just like a web page -->
+                <article>
 
-                <h1>PrintJob - Report!  </h1>
-                <div>Filename: {{ printJobModelAsJson["fileName"] }}</div>
-                <hr/>
-                <div>Printed by: {{ printJobModelAsJson["userName"] }}</div>
-                <div>Filename: {{ printJobModelAsJson["fileName"] }}</div>
-                <div>Filesize: {{ printJobModelAsJson["fileSizeFormatted"] }}</div>
-                <div>Starttime: {{ printJobModelAsJson["printStartDateTimeFormatted"] }}</div>
-                <div>EndTime: {{ printJobModelAsJson["printEndDateTimeFormatted"] }}</div>
-                <div>Duration: {{ printJobModelAsJson["durationFormatted"] }}</div>
-                <div>Result: {{ printJobModelAsJson["printStatusResult"] }}</div>
-                <div>Notes: {{ printJobModelAsJson["noteText"] }}</div>
-                <div>Layers: {{ printJobModelAsJson["printedLayers"] }}</div>
-                <div>Height: {{ printJobModelAsJson["printedHeight"] }}</div>
+                    <h1>PrintJob - Report!</h1>
+                    <div>Filename: {{ printJobModelAsJson["fileName"] }}</div>
+                    <hr />
+                    <div>Printed by: {{ printJobModelAsJson["userName"] }}</div>
+                    <div>Filename: {{ printJobModelAsJson["fileName"] }}</div>
+                    <div>Filesize: {{ printJobModelAsJson["fileSizeFormatted"] }}</div>
+                    <div>Starttime: {{ printJobModelAsJson["printStartDateTimeFormatted"] }}</div>
+                    <div>EndTime: {{ printJobModelAsJson["printEndDateTimeFormatted"] }}</div>
+                    <div>Duration: {{ printJobModelAsJson["durationFormatted"] }}</div>
+                    <div>Result: {{ printJobModelAsJson["printStatusResult"] }}</div>
+                    <div>Notes: {{ printJobModelAsJson["noteText"] }}</div>
+                    <div>Layers: {{ printJobModelAsJson["printedLayers"] }}</div>
+                    <div>Height: {{ printJobModelAsJson["printedHeight"] }}</div>
 
-{#                <div>Spoolname: {{ printJobModelAsJson["filamentModels"]["tool0"]["spoolName"] }}</div>#}
-{#                <div>Material: {{ printJobModelAsJson["filamentModels"]["tool0"]["material"] }}</div>#}
-{#                <div>Vendor: {{ printJobModelAsJson["filamentModels"]["tool0"]["vendor"] }}</div>#}
-{#                <div>Diameter: {{ printJobModelAsJson["filamentModels"]["tool0"]["diameter"] }}</div>#}
-{#                <div>Density: {{ printJobModelAsJson["filamentModels"]["tool0"]["density"] }}</div>#}
-                {# A job stored without filament rows (failed capture) has no "total" either #}
-                {% set totalFilament = (printJobModelAsJson["filamentModels"] or {})["total"] or {} %}
-                <div>Calculated length: {{ totalFilament["calculatedLengthFormatted"] }}</div>
-                <div>Used length: {{ totalFilament["usedLengthFormatted"] }}</div>
-                <div>Used weight: {{ totalFilament["usedWeight"] }}</div>
-                <div>Used cost: {{ totalFilament["usedCost"] }}</div>
+                    {#                <div>Spoolname: {{ printJobModelAsJson["filamentModels"]["tool0"]["spoolName"] }}</div>#}
+                    {#                <div>Material: {{ printJobModelAsJson["filamentModels"]["tool0"]["material"] }}</div>#}
+                    {#                <div>Vendor: {{ printJobModelAsJson["filamentModels"]["tool0"]["vendor"] }}</div>#}
+                    {#                <div>Diameter: {{ printJobModelAsJson["filamentModels"]["tool0"]["diameter"] }}</div>#}
+                    {#                <div>Density: {{ printJobModelAsJson["filamentModels"]["tool0"]["density"] }}</div>#}
+                    {# A job stored without filament rows (failed capture) has no "total" either #}
+                    {% set totalFilament = (printJobModelAsJson["filamentModels"] or {})["total"] or {} %}
+                    <div>Calculated length: {{ totalFilament["calculatedLengthFormatted"] }}</div>
+                    <div>Used length: {{ totalFilament["usedLengthFormatted"] }}</div>
+                    <div>Used weight: {{ totalFilament["usedWeight"] }}</div>
+                    <div>Used cost: {{ totalFilament["usedCost"] }}</div>
 
-                <div>snapshotFilename: {{ printJobModelAsJson["snapshotFilename"] }}</div>
-                <img  class="img-polaroid"  src="{{ url_for('plugin.PrintJobHistoryExtended.get_snapshot',snapshotFilename=printJobModelAsJson["snapshotFilename"] ) }}" >
-                <div>&nbsp;</div>
-                <div>&nbsp;</div>
-                <div>Report created at {{ reportCreationTime.strftime('%d.%m.%Y %H:%M') }}. Page {{loop.index}} of {{ totalPageCount }}</div>
-                <hr/>
-{#                <div>DEBUGGING-SECTION</div>#}
-{#                <div>{{ printJobModelAsJson }}</div>#}
+                    <div>snapshotFilename: {{ printJobModelAsJson["snapshotFilename"] }}</div>
+                    <img class="img-polaroid"
+                         src="{{ url_for('plugin.PrintJobHistoryExtended.get_snapshot',snapshotFilename=printJobModelAsJson['snapshotFilename']) }}">
+                    <div>&nbsp;</div>
+                    <div>&nbsp;</div>
+                    <div>Report created at {{ reportCreationTime.strftime("%d.%m.%Y %H:%M") }}. Page {{ loop.index }} of {{ totalPageCount }}</div>
+                    <hr />
+                    {#                <div>DEBUGGING-SECTION</div>#}
+                    {#                <div>{{ printJobModelAsJson }}</div>#}
 
-
-            </article>
-        </section>
+                </article>
+            </section>
         {% endfor %}
 
-        <script type="text/javascript">
+        <script>
             {#	After reload open the browser print-dialog #}
             {#window.print();#}
         </script>

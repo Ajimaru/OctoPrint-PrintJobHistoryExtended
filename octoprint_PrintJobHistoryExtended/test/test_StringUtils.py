@@ -1,7 +1,7 @@
-# coding=utf-8
 """
 Tests for shortening the technical log so it still fits into the database column.
 """
+
 import os
 import sys
 import unittest
@@ -12,21 +12,29 @@ from octoprint_PrintJobHistoryExtended.common.StringUtils import shortenInTheMid
 
 
 def logLines(count, text="Could not read the current temperature"):
-    return "".join("2026-09-29 20:52:%02d - WARNING - %s %d\n" % (index % 60, text, index) for index in range(count))
+    return "".join(
+        "2026-09-29 20:52:%02d - WARNING - %s %d\n" % (index % 60, text, index)
+        for index in range(count)
+    )
 
 
 class ShortenInTheMiddleTest(unittest.TestCase):
-
     def test_textThatFitsIsUnchanged(self):
         text = logLines(10)
         self.assertIs(text, shortenInTheMiddle(text, 60000))
         self.assertIsNone(shortenInTheMiddle(None, 60000))
 
     def test_longLogFitsTheLimitAndKeepsBothEnds(self):
-        text = "PrintJob 'lid.gcode' started!\n" + logLines(1200) + "----- ... End PrintJob captured! -----\n"
+        text = (
+            "PrintJob 'lid.gcode' started!\n"
+            + logLines(1200)
+            + "----- ... End PrintJob captured! -----\n"
+        )
         self.assertGreater(len(text.encode("utf-8")), 60000)
 
-        shortened = shortenInTheMiddle(text, 60000, "[... {omitted} bytes left out ...]\n")
+        shortened = shortenInTheMiddle(
+            text, 60000, "[... {omitted} bytes left out ...]\n"
+        )
 
         self.assertLessEqual(len(shortened.encode("utf-8")), 60000)
         self.assertTrue(shortened.startswith("PrintJob 'lid.gcode' started!\n"))
@@ -37,7 +45,9 @@ class ShortenInTheMiddleTest(unittest.TestCase):
         shortened = shortenInTheMiddle(logLines(600), 20000)
 
         for line in shortened.splitlines():
-            self.assertTrue(line.startswith("2026-09-29") or line.startswith("[... "), line)
+            self.assertTrue(
+                line.startswith("2026-09-29") or line.startswith("[... "), line
+            )
 
     def test_noteCountsWhatWasLeftOut(self):
         text = logLines(600)

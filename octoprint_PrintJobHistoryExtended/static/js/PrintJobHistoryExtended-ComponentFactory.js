@@ -1,10 +1,7 @@
-
-
 function PrintJobComponentFactory(pluginId) {
     "use strict";
 
-
-    this.pluginId = pluginId
+    this.pluginId = pluginId;
     this.COMPONENT_PREFIX = "component_";
 
     ////////////////////////////////////////////////////////////////////////////////////////////////// DATETIME - PICKER
@@ -13,35 +10,37 @@ function PrintJobComponentFactory(pluginId) {
         <input id="DueDate" type="text" value="13.11.2017 13:24" class="input-large; text-right"><span class="add-on" id="DueDate-Icon"><i class="icon-th"></i></span>
     </div>
     */
-    this.createDateTimePicker = function(elementId, showTimePicker){
-
+    this.createDateTimePicker = function (elementId, showTimePicker) {
         // the default must be set here, not only in the branches below: an explicit "true"
         // matches neither of them, and without a declaration the format was read from
         // whatever the previously created picker had left in the global scope
-        var dateTimeFormat = 'd.m.Y H:i';
+        var dateTimeFormat = "d.m.Y H:i";
 
-        if (showTimePicker == null){
+        if (showTimePicker == null) {
             showTimePicker = true;
         }
-        if (showTimePicker == false){
-            dateTimeFormat = 'd.m.Y';
+        if (showTimePicker == false) {
+            dateTimeFormat = "d.m.Y";
         }
 
-        var elementSelector = "#" + elementId ;
-        // Build defualt widget
+        var elementSelector = "#" + elementId;
+        // Build default widget
         var datePicker = $(elementSelector).datetimepicker({
-            format:dateTimeFormat,
-            closeOnDateSelect:true,
-            closeOnTimeSelect:false,
-            timepicker:showTimePicker,
-            weeks:true
+            format: dateTimeFormat,
+            closeOnDateSelect: true,
+            closeOnTimeSelect: false,
+            timepicker: showTimePicker,
+            weeks: true
         });
 
-        $($(elementSelector).parent().find('span[class=add-on]')[0]).on('click', function () {
-            if (componentViewModel.isEnabled() == true){
-                $(elementSelector).datetimepicker('show');
+        $($(elementSelector).parent().find("span[class=add-on]")[0]).on(
+            "click",
+            function () {
+                if (componentViewModel.isEnabled() == true) {
+                    $(elementSelector).datetimepicker("show");
+                }
             }
-        });
+        );
 
         // sync: jquery -> observable
 
@@ -49,44 +48,31 @@ function PrintJobComponentFactory(pluginId) {
             currentDateTime: ko.observable(),
             isEnabled: ko.observable(true),
             datePicker: datePicker
-        }
+        };
 
         return componentViewModel;
-    }
+    };
 
-
-
-
-
-
-
-
-
-
-
-/*
+    /*
     <component_printstatusselection-bla></component_printstatusselection-bla>
 
             blaViewModel = self.componentFactory.createHelloWorldComponent("bla");
             blaViewModel.hello("SUPER!!!!");
 
 */
-    this.createHelloWorldComponent = function(name){
-
+    this.createHelloWorldComponent = function (name) {
         var componentName = this.COMPONENT_PREFIX + "printstatusselection-" + name;
 
         var componentViewModel = {
             hello: ko.observable("World")
-        }
+        };
 
         var componentTemplate = "<b>Hello <span data-bind='text: hello'></span></b>";
 
         ko.components.register(componentName, {
-            viewModel: { instance: componentViewModel },
+            viewModel: {instance: componentViewModel},
             template: componentTemplate
         });
         return componentViewModel;
-    }
-
-
+    };
 }

@@ -2,9 +2,9 @@ import logging
 import unittest
 from unittest import mock
 
-from peewee import SqliteDatabase, OperationalError
+from peewee import OperationalError, SqliteDatabase
 
-from octoprint_PrintJobHistoryExtended.DatabaseManager import DatabaseManager, MODELS
+from octoprint_PrintJobHistoryExtended.DatabaseManager import MODELS, DatabaseManager
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
@@ -14,10 +14,10 @@ from octoprint_PrintJobHistoryExtended.models.TemperatureModel import Temperatur
 class PrintJobModelTestCase(unittest.TestCase):
     """A print job that is still being captured must not touch the database.
 
-	The capture used to read the (empty) backrefs of the unsaved job outside any
-	connection scope; with a dead MySQL connection that failed with "server has gone
-	away" and the print job was never stored.
-	"""
+    The capture used to read the (empty) backrefs of the unsaved job outside any
+    connection scope; with a dead MySQL connection that failed with "server has gone
+    away" and the print job was never stored.
+    """
 
     def setUp(self):
         self.database = SqliteDatabase(":memory:")
@@ -65,13 +65,16 @@ class PrintJobModelTestCase(unittest.TestCase):
         cost.save()
 
         loadedJob = PrintJobModel.get_by_id(printJob.get_id())
-        self.assertEqual(loadedJob.getFilamentModelByToolId("tool0").get_id(), filament.get_id())
-        self.assertEqual([t.get_id() for t in loadedJob.getTemperatureModels()], [temperature.get_id()])
+        self.assertEqual(
+            loadedJob.getFilamentModelByToolId("tool0").get_id(), filament.get_id()
+        )
+        self.assertEqual(
+            [t.get_id() for t in loadedJob.getTemperatureModels()], [temperature.get_id()]
+        )
         self.assertEqual(loadedJob.getCosts().get_id(), cost.get_id())
 
 
 class ReleaseThreadConnectionTestCase(unittest.TestCase):
-
     def setUp(self):
         self.databaseManager = DatabaseManager(logging.getLogger("test"), False)
         self.database = SqliteDatabase(":memory:")
