@@ -3351,16 +3351,14 @@ class PrintJobHistoryExtendedPlugin(
                 current=self._plugin_version,
                 # Note the key is "commitish", not "comittish": a misspelled key is silently  # codespell:ignore comittish
                 # ignored, which makes the branch restriction have no effect at all.
-                stable_branch=dict(
-                    name="Only Release", branch="main", commitish=["main"]
-                ),
-                # The pre-release channel needs its own key: OctoPrint treats a channel named
-                # like the stable branch as stable. All releases are tagged on main.
+                # Pre-releases are offered only on the pre-release channel; its key must
+                # differ from the stable branch, or OctoPrint treats the channel as stable.
+                stable_branch=dict(name="Stable", branch="main", commitish=["main"]),
                 prerelease_branches=[
                     dict(
-                        name="Release & Pre-Release",
+                        name="Pre-release",
                         branch="prerelease",
-                        commitish=["main"],
+                        commitish=["main", "dev"],
                     )
                 ],
                 # force_base is deliberately NOT set: it would compare only the base version
