@@ -1061,8 +1061,10 @@ class DatabaseManager:
             testDatabase.connect(reuse_if_open=True)
             testDatabase.close()
         except Exception as e:
-            errorMessage = str(e)
-            self._logger.warning("Test database-connection failed: " + errorMessage)
+            self._logger.warning("Test database-connection failed: " + str(e))
+            errorMessage = (
+                "Failed to connect to the database. Please verify the settings and server availability."
+            )
         return errorMessage
 
     def _readSchemeVersionAndJobCount(self, databaseSettings):
