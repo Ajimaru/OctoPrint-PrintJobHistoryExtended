@@ -1,7 +1,5 @@
-
-function CompareSlicerSettingsDialog(){
+function CompareSlicerSettingsDialog() {
     "use strict";
-
 
     var self = this;
 
@@ -16,33 +14,34 @@ function CompareSlicerSettingsDialog(){
     self.compareResultTableHeaders = ko.observableArray();
     self.compareResultTableItems = ko.observableArray();
 
-
     /////////////////////////////////////////////////////////////////////////////////////////////////// INIT
 
-    this.init = function(apiClient, busyIndicatorActive){
+    this.init = function (apiClient, busyIndicatorActive) {
         self.apiClient = apiClient;
         self.busyIndicatorActive = busyIndicatorActive;
-        self.compareSlicerSettingsDialog = $("#dialog_printJobHistoryExtended_compareSlicerSettings");
-    }
+        self.compareSlicerSettingsDialog = $(
+            "#dialog_printJobHistoryExtended_compareSlicerSettings"
+        );
+    };
 
-    this.isInitialized = function() {
+    this.isInitialized = function () {
         return self.apiClient != null;
-    }
+    };
 
-    this.getDiffColor = function(settingsJob){
-        var color = "black"
-        if (settingsJob["isDifferent"]){
-            if (settingsJob["isDifferent"] == "yes"){
-                color = "red"
-            } else if (settingsJob["isDifferent"] == "notPresent"){
-                color = "blue"
+    this.getDiffColor = function (settingsJob) {
+        var color = "black";
+        if (settingsJob["isDifferent"]) {
+            if (settingsJob["isDifferent"] == "yes") {
+                color = "red";
+            } else if (settingsJob["isDifferent"] == "notPresent") {
+                color = "blue";
             }
         }
         return color;
-    }
+    };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SHOW DIALOG
-    this.showDialog = function(selectedJobIds, closeDialogHandler){
+    this.showDialog = function (selectedJobIds, closeDialogHandler) {
         // Workflow
         // - Load compare result
         // - Setup table/compare model
@@ -56,54 +55,59 @@ function CompareSlicerSettingsDialog(){
         self.compareResultTableItems([]);
 
         self.loadSlicerSettingsCompareResult();
-    }
+    };
 
-    self._openDialog = function(){
-        self.compareSlicerSettingsDialog.modal({
-            //minHeight: function() { return Math.max($.fn.modal.defaults.maxHeight() - 80, 250); }
-            keyboard: true,
-            clickClose: false,
-            showClose: false,
-            backdrop: true
-//            backdrop: "static"
-        }).css({
-            width: 'auto',
-            'margin-left': function() { return -($(this).width() /2); }
-        });
-
-    }
+    self._openDialog = function () {
+        self.compareSlicerSettingsDialog
+            .modal({
+                //minHeight: function() { return Math.max($.fn.modal.defaults.maxHeight() - 80, 250); }
+                keyboard: true,
+                clickClose: false,
+                showClose: false,
+                backdrop: true
+                //            backdrop: "static"
+            })
+            .css({
+                "width": "auto",
+                "margin-left": function () {
+                    return -($(this).width() / 2);
+                }
+            });
+    };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SOME FUNCTIONs
-    self.loadSlicerSettingsCompareResult = function(){
+    self.loadSlicerSettingsCompareResult = function () {
         self.busyIndicatorActive(true);
-        self.apiClient.callCompareSlicerSettings(self.selectedJobs, function(responseData){
-
+        self.apiClient.callCompareSlicerSettings(
+            self.selectedJobs,
+            function (responseData) {
                 var compareResult = JSON.parse(responseData);
                 // Fill headers
-                self.compareResultTableHeaders.push({fileName:"Keys"});
-                for (let slicerSettingJob of compareResult.slicerSettingsJobList){
-                    self.compareResultTableHeaders.push({fileName:slicerSettingJob.fileName});
+                self.compareResultTableHeaders.push({fileName: "Keys"});
+                for (let slicerSettingJob of compareResult.slicerSettingsJobList) {
+                    self.compareResultTableHeaders.push({
+                        fileName: slicerSettingJob.fileName
+                    });
                 }
                 // Fill rows
-                for (let currentKey of compareResult.allKeys){
-                    var rowItem = [{value:currentKey}];
+                for (let currentKey of compareResult.allKeys) {
+                    var rowItem = [{value: currentKey}];
                     for (let currentJob of compareResult.slicerSettingsJobList) {
                         var keyValue = currentJob.keyValuesSettings[currentKey];
-                        rowItem.push(keyValue)
+                        rowItem.push(keyValue);
                     }
                     self.compareResultTableItems.push({row: rowItem});
                 }
                 self.busyIndicatorActive(false);
                 self._openDialog();
-            });
-    }
+            }
+        );
+    };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE
-    this.closeDialog  = function(){
-        self.compareSlicerSettingsDialog.modal('hide');
+    this.closeDialog = function () {
+        self.compareSlicerSettingsDialog.modal("hide");
 
         self.closeDialogHandler();
-    }
-
-
+    };
 }

@@ -1,23 +1,22 @@
-import pprint
+import logging
 import shutil
 import tempfile
 import unittest
 
-import peewee
-
-from octoprint_PrintJobHistoryExtended import DatabaseManager, CostModel
-from octoprint_PrintJobHistoryExtended.api import TransformPrintJob2JSON, TransformSlicerSettings2JSON
-from octoprint_PrintJobHistoryExtended.common import StringUtils
-from octoprint_PrintJobHistoryExtended.common import CSVExportImporter
-import logging
-
-from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
+from octoprint_PrintJobHistoryExtended import CostModel, DatabaseManager
+from octoprint_PrintJobHistoryExtended.api import (
+    TransformPrintJob2JSON,
+    TransformSlicerSettings2JSON,
+)
+from octoprint_PrintJobHistoryExtended.common import CSVExportImporter, StringUtils
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
-from octoprint_PrintJobHistoryExtended.services.SlicerSettingsService import SlicerSettingsService
+from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
+from octoprint_PrintJobHistoryExtended.services.SlicerSettingsService import (
+    SlicerSettingsService,
+)
 
 
 class TestDatabase(unittest.TestCase):
-
     def setUp(self):
         self.init_database()
 
@@ -67,13 +66,21 @@ class TestDatabase(unittest.TestCase):
         print(allJobsModels)
         allJobsAsList = TransformPrintJob2JSON.transformAllPrintJobModels(allJobsModels)
 
-        pp = pprint.PrettyPrinter(indent=2)
-        # pp.pprint(allJobsAsDict)
         jobCount = 0
         for jobItem in allJobsAsList:
             jobCount = jobCount + 1
 
-            print(str(jobCount) + " " + jobItem["fileName"] +" " +str(jobItem["databaseId"]) + "  " + str(jobItem["printStartDateTimeFormatted"]) + "  " + str(jobItem["printEndDateTimeFormatted"]))
+            print(
+                str(jobCount)
+                + " "
+                + jobItem["fileName"]
+                + " "
+                + str(jobItem["databaseId"])
+                + "  "
+                + str(jobItem["printStartDateTimeFormatted"])
+                + "  "
+                + str(jobItem["printEndDateTimeFormatted"])
+            )
 
         pass
 
@@ -106,10 +113,14 @@ class TestDatabase(unittest.TestCase):
         print(allJobsModels)
         allJobsAsList = TransformPrintJob2JSON.transformAllPrintJobModels(allJobsModels)
 
-        pp = pprint.PrettyPrinter(indent=2)
-        # pp.pprint(allJobsAsDict)
         for jobItem in allJobsAsList:
-            print(str(jobItem["databaseId"]) + "  " + str(jobItem["printStartDateTimeFormatted"]) + "  " + str(jobItem["printEndDateTimeFormatted"]))
+            print(
+                str(jobItem["databaseId"])
+                + "  "
+                + str(jobItem["printStartDateTimeFormatted"])
+                + "  "
+                + str(jobItem["printEndDateTimeFormatted"])
+            )
 
         pass
 
@@ -131,9 +142,15 @@ class TestDatabase(unittest.TestCase):
             slicerSettingssJobToCompareList.append(settingsForCompare)
 
         slicerService = SlicerSettingsService()
-        compareResult = slicerService.compareSlicerSettings(slicerSettingssJobToCompareList, ";(.*)=(.*)\n;   (.*),(.*)")
+        compareResult = slicerService.compareSlicerSettings(
+            slicerSettingssJobToCompareList, ";(.*)=(.*)\n;   (.*),(.*)"
+        )
 
-        compoareResultAsJson = TransformSlicerSettings2JSON.transformSlicerSettingsCompareResult(compareResult)
+        compoareResultAsJson = (
+            TransformSlicerSettings2JSON.transformSlicerSettingsCompareResult(
+                compareResult
+            )
+        )
         print(compoareResultAsJson)
         pass
 
@@ -150,16 +167,21 @@ class TestDatabase(unittest.TestCase):
 
         csvLines = list(CSVExportImporter.transform2CSV(allJobsModels))
 
-        self.assertEqual(len(csvLines), 3, "one header line and one line per job expected")
+        self.assertEqual(
+            len(csvLines), 3, "one header line and one line per job expected"
+        )
         self.assertIn('"File Name"', csvLines[0])
         # newest job first, like in the table
         self.assertIn('"Benchy.gcode"', csvLines[1])
         self.assertIn('"Rocket.gcode"', csvLines[2])
 
-
     def _test_something(self):
-        db = peewee.SqliteDatabase(self.databaselocation+'/printJobHistory.db')
-        singlePrintJob = PrintJobModel.select().join(FilamentModel).where(PrintJobModel.databaseId == 109).get()
+        singlePrintJob = (
+            PrintJobModel.select()
+            .join(FilamentModel)
+            .where(PrintJobModel.databaseId == 109)
+            .get()
+        )
         print(singlePrintJob)
         print(singlePrintJob.fileName)
 
@@ -169,19 +191,18 @@ class TestDatabase(unittest.TestCase):
         newFilaModel = FilamentModel()
         newFilaModel.material = "MeinMaterial"
 
-        newFilaModel = FilamentModel.create(printJob = singlePrintJob)
+        newFilaModel = FilamentModel.create(printJob=singlePrintJob)
         # singlePrintJob.filaments.append(newFilaModel)
         # singlePrintJob.save()
         pass
 
     def _test_one2oneAsso(self):
 
-        jobAsDict = []
         printJob = self.databaseManager.loadPrintJob(16)
 
         costs = printJob.getCosts()
 
-        if (costs == None):
+        if costs == None:
             newCostModel = CostModel()
             newCostModel.totalCosts = 1.234
 
@@ -195,12 +216,10 @@ class TestDatabase(unittest.TestCase):
         costs.save()
         print(costs.totalCosts)
 
-
         # for costs in allCosts:
         # 	print(costs.totalCosts)
         # 	costsAsDict = costs.__data__
         # 	print(costsAsDict)
-
 
         # newCosts = CostModel()
         # newCosts.totalCosts = 123.34
@@ -209,7 +228,6 @@ class TestDatabase(unittest.TestCase):
 
         # costs = printJob.getCosts()
         # costs.totalCosts = 1234.56
-
 
         # self.databaseManager.insertPrintJob(printJob)
 
@@ -225,7 +243,6 @@ class TestDatabase(unittest.TestCase):
         # print(newPrintModel.costs)
         pass
 
-
     def _test_loadPringJobWithAssos(self):
         printJobModel = self.databaseManager.loadPrintJob(1010)
         print(printJobModel.fileName)
@@ -234,9 +251,10 @@ class TestDatabase(unittest.TestCase):
         for filamentModel in allFilamentModels:
             print(filamentModel.toolId)
 
-        print("ende")
+        print("end")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     print("Start DatabaseManager Test")
     unittest.main()
     print("Finished")

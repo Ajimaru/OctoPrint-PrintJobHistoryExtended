@@ -1,4 +1,3 @@
-# coding=utf-8
 """
 Tests for deciding whether a stored print job can be selected for printing again.
 
@@ -9,6 +8,7 @@ the two is what broke "Select for printing" on OctoPrint 2.0: 1.x still resolved
 path back to its relative form, 2.0 joins it onto the storage root instead and ends up with a
 doubled path that exists nowhere.
 """
+
 import os
 import shutil
 import sys
@@ -29,9 +29,9 @@ class FakeStorageError(Exception):
 
 class FakeFileManager:
     """
-	The few file manager methods this code uses, with the same path arithmetic as
-	OctoPrint's LocalFileStorage, so the tests exercise the real resolution rules.
-	"""
+    The few file manager methods this code uses, with the same path arithmetic as
+    OctoPrint's LocalFileStorage, so the tests exercise the real resolution rules.
+    """
 
     def __init__(self, basefolder, pathOnDiskError=None, pathInStorageError=None):
         self._basefolder = basefolder
@@ -42,24 +42,23 @@ class FakeFileManager:
 
     def path_on_disk(self, origin, path):
         self.pathOnDiskCalls.append((origin, path))
-        if (self._pathOnDiskError != None):
+        if self._pathOnDiskError != None:
             raise self._pathOnDiskError
         return os.path.join(self._basefolder, path)
 
     def path_in_storage(self, origin, path):
         self.pathInStorageCalls.append((origin, path))
-        if (self._pathInStorageError != None):
+        if self._pathInStorageError != None:
             raise self._pathInStorageError
-        if (path.startswith(self._basefolder)):
-            path = path[len(self._basefolder):]
+        if path.startswith(self._basefolder):
+            path = path[len(self._basefolder) :]
         path = path.replace(os.path.sep, "/")
-        while (path.startswith("/")):
+        while path.startswith("/"):
             path = path[1:]
         return path
 
 
 class PrintJobUtilsTest(unittest.TestCase):
-
     def setUp(self):
         self._basefolder = tempfile.mkdtemp()
         self._fileManager = FakeFileManager(self._basefolder)
@@ -70,7 +69,7 @@ class PrintJobUtilsTest(unittest.TestCase):
     def _createFile(self, relativePath):
         fullPath = os.path.join(self._basefolder, relativePath)
         folder = os.path.dirname(fullPath)
-        if (len(folder) > 0 and os.path.exists(folder) == False):
+        if len(folder) > 0 and os.path.exists(folder) == False:
             os.makedirs(folder)
         with open(fullPath, "w") as f:
             f.write("; a print job\n")
@@ -80,7 +79,9 @@ class PrintJobUtilsTest(unittest.TestCase):
     def test_localFileIsReprintable(self):
         fullPath = self._createFile("toppery/nutki.gcode")
 
-        result = PrintJobUtils.isPrintJobReprintable(self._fileManager, LOCAL, "toppery/nutki.gcode", "nutki.gcode")
+        result = PrintJobUtils.isPrintJobReprintable(
+            self._fileManager, LOCAL, "toppery/nutki.gcode", "nutki.gcode"
+        )
 
         self.assertTrue(result["isRePrintable"])
         self.assertEqual("toppery/nutki.gcode", result["storagePath"])
@@ -88,7 +89,9 @@ class PrintJobUtilsTest(unittest.TestCase):
         self.assertEqual(None, result["notReprintableReason"])
 
     def test_localFileMissing(self):
-        result = PrintJobUtils.isPrintJobReprintable(self._fileManager, LOCAL, "toppery/gone.gcode", "gone.gcode")
+        result = PrintJobUtils.isPrintJobReprintable(
+            self._fileManager, LOCAL, "toppery/gone.gcode", "gone.gcode"
+        )
 
         self.assertFalse(result["isRePrintable"])
         self.assertEqual("notFound", result["notReprintableReason"])
@@ -100,7 +103,9 @@ class PrintJobUtilsTest(unittest.TestCase):
         # Handing that to the file manager used to produce <basefolder>/<basefolder>/...
         fullPath = self._createFile("toppery/nutki.gcode")
 
-        result = PrintJobUtils.isPrintJobReprintable(self._fileManager, LOCAL, fullPath, "nutki.gcode")
+        result = PrintJobUtils.isPrintJobReprintable(
+            self._fileManager, LOCAL, fullPath, "nutki.gcode"
+        )
 
         self.assertTrue(result["isRePrintable"])
         self.assertEqual("toppery/nutki.gcode", result["storagePath"])
@@ -110,7 +115,9 @@ class PrintJobUtilsTest(unittest.TestCase):
     def test_leadingSlashIsStripped(self):
         self._createFile("toppery/nutki.gcode")
 
-        result = PrintJobUtils.isPrintJobReprintable(self._fileManager, LOCAL, "/toppery/nutki.gcode", "nutki.gcode")
+        result = PrintJobUtils.isPrintJobReprintable(
+            self._fileManager, LOCAL, "/toppery/nutki.gcode", "nutki.gcode"
+        )
 
         self.assertEqual("toppery/nutki.gcode", result["storagePath"])
         self.assertTrue(result["isRePrintable"])
@@ -118,7 +125,9 @@ class PrintJobUtilsTest(unittest.TestCase):
     def test_fileNameIsUsedWhenPathIsEmpty(self):
         self._createFile("nutki.gcode")
 
-        result = PrintJobUtils.isPrintJobReprintable(self._fileManager, LOCAL, "", "nutki.gcode")
+        result = PrintJobUtils.isPrintJobReprintable(
+            self._fileManager, LOCAL, "", "nutki.gcode"
+        )
 
         self.assertTrue(result["isRePrintable"])
         self.assertEqual("nutki.gcode", result["storagePath"])
@@ -127,14 +136,18 @@ class PrintJobUtilsTest(unittest.TestCase):
         # csv-imported jobs carry no origin
         self._createFile("nutki.gcode")
 
-        result = PrintJobUtils.isPrintJobReprintable(self._fileManager, None, "nutki.gcode", "nutki.gcode")
+        result = PrintJobUtils.isPrintJobReprintable(
+            self._fileManager, None, "nutki.gcode", "nutki.gcode"
+        )
 
         self.assertTrue(result["isRePrintable"])
         self.assertEqual([(LOCAL, "nutki.gcode")], self._fileManager.pathOnDiskCalls)
 
     ######################################################################################## PRINTER-HOSTED
     def test_printerHostedJobKeepsThePlainPath(self):
-        result = PrintJobUtils.isPrintJobReprintable(self._fileManager, PRINTER, "cover.gcode", "cover.gcode")
+        result = PrintJobUtils.isPrintJobReprintable(
+            self._fileManager, PRINTER, "cover.gcode", "cover.gcode"
+        )
 
         self.assertTrue(result["isRePrintable"])
         # the origin belongs in the text for people, never in the path for the file manager
@@ -145,7 +158,9 @@ class PrintJobUtilsTest(unittest.TestCase):
         self.assertEqual([], self._fileManager.pathOnDiskCalls)
 
     def test_printerHostedJobWithFolder(self):
-        result = PrintJobUtils.isPrintJobReprintable(self._fileManager, PRINTER, "cache/rocket.gcode.3mf", "rocket.gcode.3mf")
+        result = PrintJobUtils.isPrintJobReprintable(
+            self._fileManager, PRINTER, "cache/rocket.gcode.3mf", "rocket.gcode.3mf"
+        )
 
         self.assertTrue(result["isRePrintable"])
         self.assertEqual("cache/rocket.gcode.3mf", result["storagePath"])
@@ -153,7 +168,9 @@ class PrintJobUtilsTest(unittest.TestCase):
     ######################################################################################## PLACEHOLDER
     def test_placeholderPathIsNotReprintable(self):
         # the printer had a job but would not say which file
-        result = PrintJobUtils.isPrintJobReprintable(self._fileManager, PRINTER, "???", "???")
+        result = PrintJobUtils.isPrintJobReprintable(
+            self._fileManager, PRINTER, "???", "???"
+        )
 
         self.assertFalse(result["isRePrintable"])
         self.assertEqual(None, result["storagePath"])
@@ -176,19 +193,27 @@ class PrintJobUtilsTest(unittest.TestCase):
 
     ######################################################################################## STORAGE ERRORS
     def test_pathOnDiskRaisingIsNotAnError(self):
-        fileManager = FakeFileManager(self._basefolder, pathOnDiskError=FakeStorageError("unsupported"))
+        fileManager = FakeFileManager(
+            self._basefolder, pathOnDiskError=FakeStorageError("unsupported")
+        )
 
-        result = PrintJobUtils.isPrintJobReprintable(fileManager, LOCAL, "toppery/nutki.gcode", "nutki.gcode")
+        result = PrintJobUtils.isPrintJobReprintable(
+            fileManager, LOCAL, "toppery/nutki.gcode", "nutki.gcode"
+        )
 
         self.assertFalse(result["isRePrintable"])
         self.assertEqual("unresolvable", result["notReprintableReason"])
         self.assertEqual("local:/toppery/nutki.gcode", result["fullFileLocation"])
 
     def test_pathInStorageRaisingFallsBackToTheStoredPath(self):
-        fileManager = FakeFileManager(self._basefolder, pathInStorageError=FakeStorageError("nope"))
+        fileManager = FakeFileManager(
+            self._basefolder, pathInStorageError=FakeStorageError("nope")
+        )
         self._createFile("toppery/nutki.gcode")
 
-        result = PrintJobUtils.isPrintJobReprintable(fileManager, LOCAL, "toppery/nutki.gcode", "nutki.gcode")
+        result = PrintJobUtils.isPrintJobReprintable(
+            fileManager, LOCAL, "toppery/nutki.gcode", "nutki.gcode"
+        )
 
         self.assertTrue(result["isRePrintable"])
         self.assertEqual("toppery/nutki.gcode", result["storagePath"])
@@ -197,15 +222,18 @@ class PrintJobUtilsTest(unittest.TestCase):
     def test_localPathCandidatesHoldsOnlyTheRecordedPath(self):
         # Pins the hook an archive-folder lookup would extend: a second candidate added here
         # must not change anything else about the resolution.
-        self.assertEqual(["toppery/nutki.gcode"], PrintJobUtils._localPathCandidates("toppery/nutki.gcode"))
+        self.assertEqual(
+            ["toppery/nutki.gcode"],
+            PrintJobUtils._localPathCandidates("toppery/nutki.gcode"),
+        )
 
 
 class SdFlagTest(unittest.TestCase):
     """
-	The destination the selection goes to. 'sd' is only a way of saying "not the local
-	storage"; since OctoPrint 2.0 FileDestinations.SDCARD and .PRINTER are the same value,
-	so every printer-hosted job - sd-card, Bambu, Klipper - takes the same branch.
-	"""
+    The destination the selection goes to. 'sd' is only a way of saying "not the local
+    storage"; since OctoPrint 2.0 FileDestinations.SDCARD and .PRINTER are the same value,
+    so every printer-hosted job - sd-card, Bambu, Klipper - takes the same branch.
+    """
 
     def _sdFlagOf(self, fileOrigin):
         return PrintJobUtils.isPrinterHosted(fileOrigin)

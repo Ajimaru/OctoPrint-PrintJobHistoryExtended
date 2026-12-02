@@ -1,4 +1,3 @@
-# coding=utf-8
 """
 Tests for the per-print technical log handler.
 
@@ -9,6 +8,7 @@ _printJobStarted() and that call is not guarded, so anything it raises aborts
 the print-start handling and the job is never captured - which is why both
 file-touching methods have to tolerate a missing log file.
 """
+
 import logging
 import os
 import shutil
@@ -18,16 +18,19 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from octoprint_PrintJobHistoryExtended.common.ResetAbleLogFileHandler import ResetAbleLogFileHandler
+from octoprint_PrintJobHistoryExtended.common.ResetAbleLogFileHandler import (
+    ResetAbleLogFileHandler,
+)
 
 LOGGER_NAME_TO_CAPTURE = "octoprint.plugins.PrintJobHistoryExtended"
 
 
 class ResetAbleLogFileHandlerTest(unittest.TestCase):
-
     def setUp(self):
         self._logFolder = tempfile.mkdtemp()
-        self._logFilename = os.path.join(self._logFolder, "plugin_PrintJobHistoryExtended_technical.log")
+        self._logFilename = os.path.join(
+            self._logFolder, "plugin_PrintJobHistoryExtended_technical.log"
+        )
         self._handler = ResetAbleLogFileHandler(self._logFilename, LOGGER_NAME_TO_CAPTURE)
         self._handler.setFormatter(logging.Formatter("%(message)s"))
         # a logger of its own per test, so the handlers of other tests do not join in
@@ -57,7 +60,9 @@ class ResetAbleLogFileHandlerTest(unittest.TestCase):
             self.assertNotIn("PrintJob %d started!" % (jobNumber - 1), technicalLog)
 
     def test_onlyTheCapturedLoggerIsWrittenAndOnlyWhileLoggingIsStarted(self):
-        foreignLogger = logging.getLogger("octoprint.plugins.SomeOtherPlugin" + str(id(self)))
+        foreignLogger = logging.getLogger(
+            "octoprint.plugins.SomeOtherPlugin" + str(id(self))
+        )
         foreignLogger.setLevel(logging.DEBUG)
         foreignLogger.addHandler(self._handler)
         try:
@@ -96,7 +101,9 @@ class ResetAbleLogFileHandlerTest(unittest.TestCase):
         self._handler.startLogging()
         self._logger.info("logging works after the second reset")
         self._handler.stopLogging()
-        self.assertIn("logging works after the second reset", self._handler.readLogContent())
+        self.assertIn(
+            "logging works after the second reset", self._handler.readLogContent()
+        )
 
     def test_readLogContentReturnsEmptyWhenThereIsNoLogFile(self):
         # losing the technical log must not cost the captured print job

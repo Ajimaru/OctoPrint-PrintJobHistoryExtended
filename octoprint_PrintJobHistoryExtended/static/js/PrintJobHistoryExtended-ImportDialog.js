@@ -1,7 +1,5 @@
-
-function PrintJobHistoryExtendedImportDialog(){
+function PrintJobHistoryExtendedImportDialog() {
     "use strict";
-
 
     var self = this;
 
@@ -20,19 +18,20 @@ function PrintJobHistoryExtendedImportDialog(){
     this.shouldTableReload = false;
     /////////////////////////////////////////////////////////////////////////////////////////////////// INIT
 
-    this.init = function(apiClient){
+    this.init = function (apiClient) {
         self.apiClient = apiClient;
 
-        self.importPrintJobItemDialog = $("#dialog_printJobHistoryExtended_csvImportStatus");
-    }
+        self.importPrintJobItemDialog = $(
+            "#dialog_printJobHistoryExtended_csvImportStatus"
+        );
+    };
 
-    this.isInitialized = function() {
+    this.isInitialized = function () {
         return self.apiClient != null;
-    }
+    };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SHOW DIALOG
-    this.showDialog = function(closeDialogHandler){
-
+    this.showDialog = function (closeDialogHandler) {
         self.closeDialogHandler = closeDialogHandler;
 
         // reset message
@@ -45,61 +44,61 @@ function PrintJobHistoryExtendedImportDialog(){
         self.errorMessages("");
         self.shouldTableReload = false;
 
-        self.importPrintJobItemDialog.modal({
-            //minHeight: function() { return Math.max($.fn.modal.defaults.maxHeight() - 80, 250); }
-            keyboard: false,
-            clickClose: false,
-            showClose: false,
-            backdrop: "static"
-        }).css({
-            width: 'auto',
-            'margin-left': function() { return -($(this).width() /2); }
-        });
-    }
+        self.importPrintJobItemDialog
+            .modal({
+                //minHeight: function() { return Math.max($.fn.modal.defaults.maxHeight() - 80, 250); }
+                keyboard: false,
+                clickClose: false,
+                showClose: false,
+                backdrop: "static"
+            })
+            .css({
+                "width": "auto",
+                "margin-left": function () {
+                    return -($(this).width() / 2);
+                }
+            });
+    };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// UPDATE TEXT
-    this.updateText = function(importData){
+    this.updateText = function (importData) {
+        var errorMessage = "";
 
-                var errorMessage = "";
+        if (importData.importStatus) {
+            self.importStatus(importData.importStatus);
+            switch (importData.importStatus) {
+                case "running":
+                    self.currentLineNumber(importData.currenLineNumber);
+                    self.successMessages(importData.successMessages);
+                    errorMessage = importData.errorCollection.join("\n");
+                    self.errorMessages(errorMessage);
+                    self.importInProgress(true);
+                    break;
+                case "finished":
+                    // Final message statistic
+                    self.importInProgress(false);
+                    self.backupFilePath(importData.backupFilePath);
+                    self.backupSnapshotFilePath(importData.backupSnapshotFilePath);
+                    self.successMessages(importData.successMessages);
+                    errorMessage = importData.errorCollection.join("\n");
+                    self.errorMessages(errorMessage);
 
-                if (importData.importStatus) {
-                    self.importStatus(importData.importStatus);
-                    switch (importData.importStatus){
-                        case "running":
-                            self.currentLineNumber(importData.currenLineNumber);
-                            self.successMessages(importData.successMessages);
-                            errorMessage = importData.errorCollection.join(" <br> ")
-                            self.errorMessages(errorMessage);
-                            self.importInProgress(true);
-                            break;
-                        case "finished":
-                            // Final message statistic
-                            self.importInProgress(false);
-                            self.backupFilePath(importData.backupFilePath);
-                            self.backupSnapshotFilePath(importData.backupSnapshotFilePath);
-                            self.successMessages(importData.successMessages);
-                            errorMessage = importData.errorCollection.join(" <br> ")
-                            self.errorMessages(errorMessage);
+                    self.shouldTableReload = true;
 
-                            self.shouldTableReload = true;
-
-                            // enable close button in dialog
-//                            self.csvImportStatusDialog.modal('hide');
-//                            self.csvImportInProgress(false);
-                            break;
-                        default:
-                    }
-                }
-                return;
-    }
-
+                    // enable close button in dialog
+                    //                            self.csvImportStatusDialog.modal('hide');
+                    //                            self.csvImportInProgress(false);
+                    break;
+                default:
+            }
+        }
+        return;
+    };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE
-    this.closeDialog  = function(){
-        self.importPrintJobItemDialog.modal('hide');
+    this.closeDialog = function () {
+        self.importPrintJobItemDialog.modal("hide");
 
         self.closeDialogHandler(self.shouldTableReload);
-    }
-
-
+    };
 }

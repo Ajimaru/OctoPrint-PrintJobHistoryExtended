@@ -1,4 +1,3 @@
-# coding=utf-8
 """
 Tests that a failed "select for printing" does not hand the exception text to the client.
 
@@ -12,7 +11,7 @@ The handler cannot be called without a running OctoPrint, so the two failure pat
 checked on the source: the client message must not interpolate the exception, and the
 logging call that keeps the detail must still be there.
 """
-import io
+
 import os
 import re
 import sys
@@ -20,21 +19,23 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-API_MODULE = os.path.join(os.path.dirname(__file__), "..", "api", "PrintJobHistoryExtendedAPI.py")
+API_MODULE = os.path.join(
+    os.path.dirname(__file__), "..", "api", "PrintJobHistoryExtendedAPI.py"
+)
 
 
 def readApiSource():
-    with io.open(API_MODULE, encoding="utf-8") as apiFile:
+    with open(API_MODULE, encoding="utf-8") as apiFile:
         return apiFile.read()
 
 
 def selectionHandlerSource(source):
     """put_select_printjob plus the helpers it fails through, up to the next route.
 
-	The slice deliberately runs past the handler body to the DELETE JOB route, so that
-	_selectionFailed and _buildNotSelectableMessage - which sit between the two and carry
-	the actual message building - are covered as well.
-	"""
+    The slice deliberately runs past the handler body to the DELETE JOB route, so that
+    _selectionFailed and _buildNotSelectableMessage - which sit between the two and carry
+    the actual message building - are covered as well.
+    """
     start = source.index("def put_select_printjob")
     rest = source[start:]
     end = rest.index("#   DELETE JOB")
@@ -42,7 +43,6 @@ def selectionHandlerSource(source):
 
 
 class TestSelectionErrorDisclosure(unittest.TestCase):
-
     def setUp(self):
         self.source = readApiSource()
         self.handler = selectionHandlerSource(self.source)
@@ -53,21 +53,35 @@ class TestSelectionErrorDisclosure(unittest.TestCase):
         # [^()]* rather than .*? so a match cannot run from one call across the code in
         # between and into the next one's reason - that spans the logging lines and would
         # report a leak that is not there.
-        calls = re.findall(r"_selectionFailed\(([^()]*(?:\([^()]*\)[^()]*)*?),\s*\"?(\w+)\"?,\s*\d+\)",
-                           self.handler, re.DOTALL)
-        self.assertGreaterEqual(len(calls), 3, "expected the selection failure paths to be found")
+        calls = re.findall(
+            r"_selectionFailed\(([^()]*(?:\([^()]*\)[^()]*)*?),\s*\"?(\w+)\"?,\s*\d+,?\s*\)",
+            self.handler,
+            re.DOTALL,
+        )
+        self.assertGreaterEqual(
+            len(calls), 3, "expected the selection failure paths to be found"
+        )
         for message, reason in calls:
             with self.subTest(reason=reason):
-                self.assertNotIn("str(e)", message,
-                                 "reason '" + reason + "' leaks the exception text to the client")
+                self.assertNotIn(
+                    "str(e)",
+                    message,
+                    "reason '" + reason + "' leaks the exception text to the client",
+                )
 
     def test_the_detail_is_still_logged(self):
         # The fix must not have traded the disclosure for a silent failure: both except
         # blocks still have to record the exception, otherwise nothing is diagnosable.
-        self.assertEqual(2, self.handler.count("self._logger.exception("),
-                         "both failure paths must still log the exception with its detail")
-        self.assertEqual(2, self.handler.count("str(e)"),
-                         "str(e) should appear only in the two logging calls")
+        self.assertEqual(
+            2,
+            self.handler.count("self._logger.exception("),
+            "both failure paths must still log the exception with its detail",
+        )
+        self.assertEqual(
+            2,
+            self.handler.count("str(e)"),
+            "str(e) should appear only in the two logging calls",
+        )
 
     def test_the_reason_codes_the_frontend_branches_on_are_unchanged(self):
         # The dialog stays open on a failure and reopens the reprintable state from these

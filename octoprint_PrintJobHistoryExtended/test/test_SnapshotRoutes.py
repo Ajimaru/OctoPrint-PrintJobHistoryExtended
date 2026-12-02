@@ -1,4 +1,3 @@
-# coding=utf-8
 """
 Tests that the frontend only requests snapshot routes the plugin actually serves.
 
@@ -7,7 +6,7 @@ picture during the shutter animation, but the UrlProxyHandler serving that route
 been enabled. Every click produced a 404 and no freeze, while the snapshot itself was taken
 correctly by the call right after - so nothing looked broken except the log.
 """
-import io
+
 import os
 import re
 import sys
@@ -20,7 +19,7 @@ PLUGIN_INIT = os.path.join(os.path.dirname(__file__), "..", "__init__.py")
 
 
 def readJs(fileName):
-    with io.open(os.path.join(STATIC_JS, fileName), encoding="utf-8") as jsFile:
+    with open(os.path.join(STATIC_JS, fileName), encoding="utf-8") as jsFile:
         return jsFile.read()
 
 
@@ -29,13 +28,12 @@ def servedBlueprintRoutes():
     apiModule = os.path.join(
         os.path.dirname(__file__), "..", "api", "PrintJobHistoryExtendedAPI.py"
     )
-    with io.open(apiModule, encoding="utf-8") as apiFile:
+    with open(apiModule, encoding="utf-8") as apiFile:
         source = apiFile.read()
     return set(re.findall(r'BlueprintPlugin\.route\(\s*"([^"]+)"', source))
 
 
 class TestSnapshotRoutes(unittest.TestCase):
-
     def test_no_javascript_requests_the_mysnapshot_route(self):
         for fileName in os.listdir(STATIC_JS):
             if not fileName.endswith(".js") or fileName.endswith(".min.js"):
@@ -62,7 +60,7 @@ class TestSnapshotRoutes(unittest.TestCase):
         )
 
     def test_the_dead_proxy_handler_is_not_reintroduced(self):
-        with io.open(PLUGIN_INIT, encoding="utf-8") as pluginFile:
+        with open(PLUGIN_INIT, encoding="utf-8") as pluginFile:
             source = pluginFile.read()
         active = [
             line

@@ -7,7 +7,6 @@
 function PrintJobHistoryExtendedLegacyMigration() {
     "use strict";
 
-
     var self = this;
 
     var pluginId = null;
@@ -41,15 +40,15 @@ function PrintJobHistoryExtendedLegacyMigration() {
     self.errorMessage = ko.observable(null);
     self.resultMessage = ko.observable(null);
 
-    self.init = function(currentPluginId) {
+    self.init = function (currentPluginId) {
         pluginId = currentPluginId;
     };
 
-    var url = function(path) {
+    var url = function (path) {
         return "./plugin/" + pluginId + "/" + path;
     };
 
-    self.formatSize = function(bytes) {
+    self.formatSize = function (bytes) {
         if (bytes === undefined || bytes === null) return "";
         if (bytes < 1024) return bytes + " B";
         if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
@@ -57,9 +56,9 @@ function PrintJobHistoryExtendedLegacyMigration() {
     };
 
     /** Status is also read on startup, so the banner can appear without opening the dialog. */
-    self.loadStatus = function(onDone) {
+    self.loadStatus = function (onDone) {
         $.ajax({url: url("legacyMigrationStatus"), type: "GET", dataType: "json"})
-            .done(function(data) {
+            .done(function (data) {
                 self.status({
                     available: data.available,
                     done: ko.observable(data.done),
@@ -69,45 +68,51 @@ function PrintJobHistoryExtendedLegacyMigration() {
                     settingsUndoAvailable: ko.observable(data.settingsUndoAvailable),
                     restartRequired: ko.observable(data.restartRequired)
                 });
-                self.files($.map(data.files || [], function(entry) {
-                    return {
-                        name: entry.name,
-                        kind: entry.kind,
-                        size: entry.size,
-                        isDirectory: entry.isDirectory,
-                        selected: ko.observable(entry.preselected)
-                    };
-                }));
+                self.files(
+                    $.map(data.files || [], function (entry) {
+                        return {
+                            name: entry.name,
+                            kind: entry.kind,
+                            size: entry.size,
+                            isDirectory: entry.isDirectory,
+                            selected: ko.observable(entry.preselected)
+                        };
+                    })
+                );
                 if (onDone) onDone();
             })
-            .fail(function() {
+            .fail(function () {
                 self.errorMessage("Could not read the migration status.");
                 if (onDone) onDone();
             });
     };
 
-    self.showDialog = function() {
+    self.showDialog = function () {
         self.conflict(false);
         self.errorMessage(null);
         self.resultMessage(null);
         self.overwriteExisting(false);
 
-        self.loadStatus(function() {
+        self.loadStatus(function () {
             if (self.status().available) {
                 $.ajax({url: url("legacyDatabasePreview"), type: "GET", dataType: "json"})
-                    .done(function(data) { self.preview(data); })
-                    .fail(function() { self.preview($.extend({}, self.preview(), {readable: false})); });
+                    .done(function (data) {
+                        self.preview(data);
+                    })
+                    .fail(function () {
+                        self.preview($.extend({}, self.preview(), {readable: false}));
+                    });
             }
             $("#dialog_printJobHistoryExtended_legacyMigration").modal("show");
         });
     };
 
-    self.migrate = function() {
+    self.migrate = function () {
         self.inProgress(true);
         self.errorMessage(null);
         self.resultMessage(null);
 
-        var selectedNames = $.map(self.files(), function(entry) {
+        var selectedNames = $.map(self.files(), function (entry) {
             return entry.selected() ? entry.name : null;
         });
 
@@ -122,43 +127,57 @@ function PrintJobHistoryExtendedLegacyMigration() {
                 fileNames: selectedNames
             })
         })
-        .done(function(data) {
-            self.conflict(false);
-            self.resultMessage(
-                "Migrated " + data.copiedFiles + " entr" + (data.copiedFiles === 1 ? "y" : "ies") +
-                (data.settingsMigrated ? " and the settings" : "") + "."
-            );
-            self.loadStatus();
-        })
-        .fail(function(xhr) {
-            var data = xhr.responseJSON || {};
-            // 409 means the target database already holds jobs - a decision, not a failure
-            self.conflict(xhr.status === 409);
-            self.errorMessage(data.errorMessage || "The migration failed. See octoprint.log for details.");
-        })
-        .always(function() {
-            self.inProgress(false);
-        });
+            .done(function (data) {
+                self.conflict(false);
+                self.resultMessage(
+                    "Migrated " +
+                        data.copiedFiles +
+                        " entr" +
+                        (data.copiedFiles === 1 ? "y" : "ies") +
+                        (data.settingsMigrated ? " and the settings" : "") +
+                        "."
+                );
+                self.loadStatus();
+            })
+            .fail(function (xhr) {
+                var data = xhr.responseJSON || {};
+                // 409 means the target database already holds jobs - a decision, not a failure
+                self.conflict(xhr.status === 409);
+                self.errorMessage(
+                    data.errorMessage ||
+                        "The migration failed. See octoprint.log for details."
+                );
+            })
+            .always(function () {
+                self.inProgress(false);
+            });
     };
 
-    self.undo = function(undoKind) {
+    self.undo = function (undoKind) {
         self.inProgress(true);
         self.errorMessage(null);
         self.resultMessage(null);
 
-        $.ajax({url: url("undoLegacyMigration/" + undoKind), type: "PUT", dataType: "json"})
-            .done(function(data) {
+        $.ajax({
+            url: url("undoLegacyMigration/" + undoKind),
+            type: "PUT",
+            dataType: "json"
+        })
+            .done(function (data) {
                 self.resultMessage(
-                    "Undone: " + data.restoredFiles + " file(s) and " +
-                    data.restoredSettings + " setting(s) restored."
+                    "Undone: " +
+                        data.restoredFiles +
+                        " file(s) and " +
+                        data.restoredSettings +
+                        " setting(s) restored."
                 );
                 self.loadStatus();
             })
-            .fail(function(xhr) {
+            .fail(function (xhr) {
                 var data = xhr.responseJSON || {};
                 self.errorMessage(data.errorMessage || "The undo failed.");
             })
-            .always(function() {
+            .always(function () {
                 self.inProgress(false);
             });
     };
@@ -168,22 +187,29 @@ function PrintJobHistoryExtendedLegacyMigration() {
      * the migrated database. Only this makes the copied jobs visible - the plugin holds
      * its database open from startup, so a swapped file stays unseen until then.
      */
-    self.restartServer = function() {
-        if (!confirm("Restart the OctoPrint server now? Do not do this while a print is running.")) {
+    self.restartServer = function () {
+        if (
+            !confirm(
+                "Restart the OctoPrint server now? Do not do this while a print is running."
+            )
+        ) {
             return;
         }
         self.restartInProgress(true);
         self.errorMessage(null);
 
-        OctoPrint.system.executeCommand("core", "restart")
-            .done(function() {
-                self.resultMessage("The server is restarting. This page will reconnect on its own.");
+        OctoPrint.system
+            .executeCommand("core", "restart")
+            .done(function () {
+                self.resultMessage(
+                    "The server is restarting. This page will reconnect on its own."
+                );
             })
-            .fail(function() {
+            .fail(function () {
                 self.restartInProgress(false);
                 self.errorMessage(
                     "Could not restart the server. Restart it yourself, or from " +
-                    "OctoPrint's own restart button, to see the migrated print jobs."
+                        "OctoPrint's own restart button, to see the migrated print jobs."
                 );
             });
     };

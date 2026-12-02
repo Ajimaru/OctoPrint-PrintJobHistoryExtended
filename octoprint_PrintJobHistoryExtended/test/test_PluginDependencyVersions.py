@@ -1,4 +1,3 @@
-# coding=utf-8
 """
 Tests for the third-party plugin version floors in SettingsKeys.
 
@@ -11,6 +10,7 @@ reject them all, because a prerelease sorts BELOW its own final release.
 The plugin class cannot be instantiated without a running OctoPrint, so the version
 comparison is exercised on an instance created without __init__.
 """
+
 import os
 import sys
 import unittest
@@ -22,7 +22,6 @@ from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 
 
 class TestPluginDependencyVersions(unittest.TestCase):
-
     def setUp(self):
         self.plugin = PrintJobHistoryExtendedPlugin.__new__(PrintJobHistoryExtendedPlugin)
 
@@ -35,21 +34,38 @@ class TestPluginDependencyVersions(unittest.TestCase):
         floor = SettingsKeys.PLUGIN_SPOOL_MANAGER["minVersion"]
         # Every shape SpoolManagerExtended has shipped or could ship on the 2.0.0 line,
         # including the dev builds PJHE was developed against (dev358/365/369).
-        for version in ["2.0.0-a0", "2.0.0a0", "2.0.0a1", "2.0.0a1.dev358",
-                        "2.0.0a1.dev365", "2.0.0a1.dev369", "2.0.0a2",
-                        "2.0.0a2.dev1", "2.0.0alpha1", "2.0.0b1", "2.0.0dev1",
-                        "2.0.0rc1", "2.0.0", "2.0.1", "2.1.0"]:
+        for version in [
+            "2.0.0-a0",
+            "2.0.0a0",
+            "2.0.0a1",
+            "2.0.0a1.dev358",
+            "2.0.0a1.dev365",
+            "2.0.0a1.dev369",
+            "2.0.0a2",
+            "2.0.0a2.dev1",
+            "2.0.0alpha1",
+            "2.0.0b1",
+            "2.0.0dev1",
+            "2.0.0rc1",
+            "2.0.0",
+            "2.0.1",
+            "2.1.0",
+        ]:
             with self.subTest(version=version):
-                self.assertTrue(self._accepts(version, floor),
-                                version + " must satisfy the floor " + floor)
+                self.assertTrue(
+                    self._accepts(version, floor),
+                    version + " must satisfy the floor " + floor,
+                )
 
     def test_spoolmanager_floor_rejects_the_1_x_series(self):
         floor = SettingsKeys.PLUGIN_SPOOL_MANAGER["minVersion"]
         # 1.7.8 is what the sibling's main branch carries, 1.17.5 the highest 1.x tag.
         for version in ["1.7.8", "1.17.3", "1.17.5", "1.99.99"]:
             with self.subTest(version=version):
-                self.assertFalse(self._accepts(version, floor),
-                                 version + " must not satisfy the floor " + floor)
+                self.assertFalse(
+                    self._accepts(version, floor),
+                    version + " must not satisfy the floor " + floor,
+                )
 
     def test_spoolmanager_is_advertised_as_a_plain_release(self):
         # The floor exists for the comparator only. What the user is told to install
@@ -61,16 +77,18 @@ class TestPluginDependencyVersions(unittest.TestCase):
     def test_every_declared_floor_is_comparable(self):
         # A typo in a floor would otherwise only surface as a logged exception at
         # runtime, where _getPluginInformation swallows it and reports "wrong version".
-        pluginInfos = [SettingsKeys.PLUGIN_SPOOL_MANAGER,
-                       SettingsKeys.PLUGIN_TASMOTA,
-                       SettingsKeys.PLUGIN_DISPLAY_LAYER_PROGRESS,
-                       SettingsKeys.PLUGIN_ULTIMAKER_FORMAT_PACKAGE,
-                       SettingsKeys.PLUGIN_PRUSA_SLICER_THUMNAIL,
-                       SettingsKeys.PLUGIN_PRINT_HISTORY,
-                       SettingsKeys.PLUGIN_COST_ESTIMATION]
+        pluginInfos = [
+            SettingsKeys.PLUGIN_SPOOL_MANAGER,
+            SettingsKeys.PLUGIN_TASMOTA,
+            SettingsKeys.PLUGIN_DISPLAY_LAYER_PROGRESS,
+            SettingsKeys.PLUGIN_ULTIMAKER_FORMAT_PACKAGE,
+            SettingsKeys.PLUGIN_PRUSA_SLICER_THUMNAIL,
+            SettingsKeys.PLUGIN_PRINT_HISTORY,
+            SettingsKeys.PLUGIN_COST_ESTIMATION,
+        ]
         for pluginInfo in pluginInfos:
             floor = pluginInfo["minVersion"]
-            if (floor == None):
+            if floor == None:
                 continue
             with self.subTest(plugin=pluginInfo["key"]):
                 self.plugin._get_comparable_version_semantic(floor)

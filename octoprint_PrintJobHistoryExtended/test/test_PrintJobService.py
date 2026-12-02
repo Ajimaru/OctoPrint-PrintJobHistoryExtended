@@ -1,15 +1,18 @@
+import logging
 import shutil
 import tempfile
 import unittest
 
-from octoprint_PrintJobHistoryExtended.common import StringUtils, DateTimeUtils
+from octoprint_PrintJobHistoryExtended import (
+    DatabaseManager,
+    FilamentModel,
+    TemperatureModel,
+)
+from octoprint_PrintJobHistoryExtended.common import DateTimeUtils, StringUtils
 from octoprint_PrintJobHistoryExtended.services.PrintJobService import PrintJobService
-import logging
-from octoprint_PrintJobHistoryExtended import DatabaseManager, FilamentModel, TemperatureModel
 
 
 class PrintJobServiceTestCase(unittest.TestCase):
-
     def setUp(self):
         self.init_database()
         self.printJobService = PrintJobService(self.databaseManager)
@@ -47,9 +50,15 @@ class PrintJobServiceTestCase(unittest.TestCase):
         newPrintJob.fileName = "OllisBenchy.gcode"
         newPrintJob.filePathName = "archive/OllisBenchy.gcode"
         newPrintJob.fileSize = 1234
-        newPrintJob.printStartDateTime = StringUtils.transformToDateTimeOrNone("12.03.2013 14:45")
-        newPrintJob.printEndDateTime = StringUtils.transformToDateTimeOrNone("12.03.2013 16:45")
-        newPrintJob.duration = DateTimeUtils.calcDurationInSeconds(newPrintJob.printEndDateTime, newPrintJob.printStartDateTime)
+        newPrintJob.printStartDateTime = StringUtils.transformToDateTimeOrNone(
+            "12.03.2013 14:45"
+        )
+        newPrintJob.printEndDateTime = StringUtils.transformToDateTimeOrNone(
+            "12.03.2013 16:45"
+        )
+        newPrintJob.duration = DateTimeUtils.calcDurationInSeconds(
+            newPrintJob.printEndDateTime, newPrintJob.printStartDateTime
+        )
         newPrintJob.printStatusResult = "failed"
         newPrintJob.noteText = "Hello World"
         newPrintJob.noteDeltaFormat = "Something"
@@ -80,25 +89,34 @@ class PrintJobServiceTestCase(unittest.TestCase):
         self.assertEqual(loadedPrintJobModel.fileName, newPrintJob.fileName)
         self.assertEqual(loadedPrintJobModel.filePathName, newPrintJob.filePathName)
         self.assertEqual(loadedPrintJobModel.fileSize, newPrintJob.fileSize)
-        self.assertEqual(loadedPrintJobModel.printStartDateTime, newPrintJob.printStartDateTime)
-        self.assertEqual(loadedPrintJobModel.printEndDateTime, newPrintJob.printEndDateTime)
+        self.assertEqual(
+            loadedPrintJobModel.printStartDateTime, newPrintJob.printStartDateTime
+        )
+        self.assertEqual(
+            loadedPrintJobModel.printEndDateTime, newPrintJob.printEndDateTime
+        )
         self.assertEqual(loadedPrintJobModel.duration, newPrintJob.duration)
-        self.assertEqual(loadedPrintJobModel.printStatusResult, newPrintJob.printStatusResult)
+        self.assertEqual(
+            loadedPrintJobModel.printStatusResult, newPrintJob.printStatusResult
+        )
         self.assertEqual(loadedPrintJobModel.noteText, newPrintJob.noteText)
         self.assertEqual(loadedPrintJobModel.noteDeltaFormat, newPrintJob.noteDeltaFormat)
         self.assertEqual(loadedPrintJobModel.noteHtml, newPrintJob.noteHtml)
         self.assertEqual(loadedPrintJobModel.printedLayers, newPrintJob.printedLayers)
-        self.assertEqual(loadedPrintJobModel.slicerSettingsAsText, newPrintJob.slicerSettingsAsText)
+        self.assertEqual(
+            loadedPrintJobModel.slicerSettingsAsText, newPrintJob.slicerSettingsAsText
+        )
         # check-assos
         # - allFilaments
         allFilamentModels = loadedPrintJobModel.getFilamentModels()
-        self.assertEqual(len(allFilamentModels), 2, "'total' and 'tool0' filamentModel expected")
+        self.assertEqual(
+            len(allFilamentModels), 2, "'total' and 'tool0' filamentModel expected"
+        )
         # - allTemperatures
         allTemperatureModels = loadedPrintJobModel.getTemperatureModels()
         self.assertEqual(len(allTemperatureModels), 1, "temperatureModels expected")
 
         #  - allTemperatures
-
 
         # do test-cleanup
         for printJobDatabaseId in self.rollBackPrintJobs:
@@ -107,7 +125,9 @@ class PrintJobServiceTestCase(unittest.TestCase):
     def test_readFilamentModels(self):
         newPrintJob = self.printJobService.createWithDefaults()
         newPrintJob.fileName = "Rocket.gcode"
-        newPrintJob.printStartDateTime = StringUtils.transformToDateTimeOrNone("12.03.2013 14:45")
+        newPrintJob.printStartDateTime = StringUtils.transformToDateTimeOrNone(
+            "12.03.2013 14:45"
+        )
         toolFilament = FilamentModel()
         toolFilament.toolId = "tool0"
         newPrintJob.addFilamentModel(toolFilament)
@@ -117,7 +137,9 @@ class PrintJobServiceTestCase(unittest.TestCase):
         # - allFilaments
         loadedPrintJobModel = self.printJobService.loadPrintJob(databaseId)
         allFilamentModels = loadedPrintJobModel.getFilamentModels()
-        self.assertEqual(len(allFilamentModels), 2, "'total' and 'tool0' filamentModel expected")
+        self.assertEqual(
+            len(allFilamentModels), 2, "'total' and 'tool0' filamentModel expected"
+        )
 
         loadedPrintJobModel = self.printJobService.loadPrintJob(databaseId)
         allFilamentModels = loadedPrintJobModel.getFilamentModels(withoutTotal=True)
@@ -125,7 +147,6 @@ class PrintJobServiceTestCase(unittest.TestCase):
         self.assertEqual(allFilamentModels[0].toolId, "tool0")
 
 
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()
     print("TEST FINISHED")

@@ -1,4 +1,3 @@
-# coding=utf-8
 """
 Tests for the image of a finished print job: which source is asked, the fallback between
 webcam and file preview, the M118 trigger, and how CameraManager stores the images.
@@ -7,6 +6,7 @@ The plugin class cannot be instantiated without a running OctoPrint, so the meth
 exercised on an instance created without __init__ that provides only what they touch. The
 background thread's target is called directly.
 """
+
 import datetime
 import io
 import logging
@@ -26,7 +26,6 @@ import octoprint_PrintJobHistoryExtended as pluginModule
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin
 from octoprint_PrintJobHistoryExtended.CameraManager import CameraManager
 from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
-
 
 PRINT_START = datetime.datetime(2026, 9, 29, 17, 5, 0)
 SNAPSHOT_FILENAME = CameraManager.buildSnapshotFilename(PRINT_START)
@@ -83,7 +82,9 @@ def createPlugin(settings=None, fileManager=None):
     plugin = PrintJobHistoryExtendedPlugin.__new__(PrintJobHistoryExtendedPlugin)
     plugin._logger = logging.getLogger("test")
     plugin._settings = FakeSettings(settings)
-    plugin._file_manager = fileManager if fileManager != None else FakeFileManager(thumbnails=False)
+    plugin._file_manager = (
+        fileManager if fileManager != None else FakeFileManager(thumbnails=False)
+    )
     plugin._cameraManager = mock.Mock()
     plugin._sendDataToClient = mock.Mock()
     plugin._currentPrintJobModel = PrintJobModel()
@@ -110,7 +111,6 @@ def isBlue(pixel):
 
 
 class ImageSourceTest(unittest.TestCase):
-
     def test_webcamFirstWhenItIsTheSource(self):
         plugin = createPlugin()
         plugin._cameraManager.takeSnapshot.return_value = True
@@ -120,7 +120,9 @@ class ImageSourceTest(unittest.TestCase):
 
         plugin._cameraManager.takeSnapshot.assert_called_once_with(SNAPSHOT_FILENAME)
         plugin._takePreviewImage.assert_not_called()
-        plugin._sendDataToClient.assert_called_once_with({"action": "printJobImageUpdated", "snapshotFilename": SNAPSHOT_FILENAME})
+        plugin._sendDataToClient.assert_called_once_with(
+            {"action": "printJobImageUpdated", "snapshotFilename": SNAPSHOT_FILENAME}
+        )
 
     def test_previewStandsInWhenTheWebcamHasNoImage(self):
         plugin = createPlugin()
@@ -129,7 +131,9 @@ class ImageSourceTest(unittest.TestCase):
 
         plugin._grabImageInBackground("camera", SNAPSHOT_FILENAME, "printer", "a.gcode")
 
-        plugin._takePreviewImage.assert_called_once_with(SNAPSHOT_FILENAME, "printer", "a.gcode", None)
+        plugin._takePreviewImage.assert_called_once_with(
+            SNAPSHOT_FILENAME, "printer", "a.gcode", None
+        )
         plugin._sendDataToClient.assert_called_once()
 
     def test_previewFirstWhenItIsTheSource(self):
@@ -170,7 +174,6 @@ class ImageSourceTest(unittest.TestCase):
 
 
 class GrabImageTest(unittest.TestCase):
-
     def grab(self, plugin):
         with mock.patch.object(pluginModule.threading, "Thread") as threadClass:
             plugin._grabImage({"origin": "printer", "path": "a.3mf"})
@@ -188,7 +191,9 @@ class GrabImageTest(unittest.TestCase):
         threadClass.assert_called_once()
         kwargs = threadClass.call_args.kwargs
         self.assertEqual(plugin._grabImageInBackground, kwargs["target"])
-        self.assertEqual(("thumbnail", SNAPSHOT_FILENAME, "printer", "a.3mf", None), kwargs["args"])
+        self.assertEqual(
+            ("thumbnail", SNAPSHOT_FILENAME, "printer", "a.3mf", None), kwargs["args"]
+        )
         threadClass.return_value.start.assert_called_once()
 
     def test_previewReadAtTheStartGoesAlong(self):
@@ -213,55 +218,80 @@ class GrabImageTest(unittest.TestCase):
 
 
 class PreviewImageTest(unittest.TestCase):
-
     def test_storageWithoutThumbnailsIsNotAsked(self):
         fileManager = FakeFileManager(thumbnails=False)
         plugin = createPlugin(fileManager=fileManager)
 
-        self.assertFalse(plugin._takeFilePreviewImage(SNAPSHOT_FILENAME, "printer", "a.gcode"))
+        self.assertFalse(
+            plugin._takeFilePreviewImage(SNAPSHOT_FILENAME, "printer", "a.gcode")
+        )
         self.assertEqual(0, fileManager.readThumbnailCalls)
 
     def test_connectorAnswersHasThumbnailWithAList(self):
         # the Moonraker connector returns the thumbnail list instead of True
         handle = FakeHandle(b"png-bytes")
-        fileManager = FakeFileManager(hasThumbnail=["a-300x300.png"],
-                                      thumbnail=(types.SimpleNamespace(name="a-300x300.png", sizehint="300x300"), handle))
+        fileManager = FakeFileManager(
+            hasThumbnail=["a-300x300.png"],
+            thumbnail=(
+                types.SimpleNamespace(name="a-300x300.png", sizehint="300x300"),
+                handle,
+            ),
+        )
         plugin = createPlugin(fileManager=fileManager)
         plugin._cameraManager.storeThumbnail.return_value = True
 
-        self.assertTrue(plugin._takeFilePreviewImage(SNAPSHOT_FILENAME, "printer", "a.gcode"))
-        plugin._cameraManager.storeThumbnail.assert_called_once_with(SNAPSHOT_FILENAME, b"png-bytes")
+        self.assertTrue(
+            plugin._takeFilePreviewImage(SNAPSHOT_FILENAME, "printer", "a.gcode")
+        )
+        plugin._cameraManager.storeThumbnail.assert_called_once_with(
+            SNAPSHOT_FILENAME, b"png-bytes"
+        )
         self.assertTrue(handle.closed)
 
     def test_fileWithoutPreview(self):
         fileManager = FakeFileManager(hasThumbnail=False)
         plugin = createPlugin(fileManager=fileManager)
 
-        self.assertFalse(plugin._takeFilePreviewImage(SNAPSHOT_FILENAME, "local", "a.gcode"))
+        self.assertFalse(
+            plugin._takeFilePreviewImage(SNAPSHOT_FILENAME, "local", "a.gcode")
+        )
         self.assertEqual(0, fileManager.readThumbnailCalls)
 
     def test_storageDeliversNothing(self):
         plugin = createPlugin(fileManager=FakeFileManager(thumbnail=None))
 
-        self.assertFalse(plugin._takeFilePreviewImage(SNAPSHOT_FILENAME, "printer", "a.3mf"))
+        self.assertFalse(
+            plugin._takeFilePreviewImage(SNAPSHOT_FILENAME, "printer", "a.3mf")
+        )
 
     def test_failingDownloadIsNoError(self):
-        plugin = createPlugin(fileManager=FakeFileManager(thumbnail=IOError("printer offline")))
+        plugin = createPlugin(
+            fileManager=FakeFileManager(thumbnail=OSError("printer offline"))
+        )
 
-        self.assertFalse(plugin._takeFilePreviewImage(SNAPSHOT_FILENAME, "printer", "a.3mf"))
+        self.assertFalse(
+            plugin._takeFilePreviewImage(SNAPSHOT_FILENAME, "printer", "a.3mf")
+        )
 
     def test_thumbnailPluginAsSecondChoice(self):
-        fileManager = FakeFileManager(hasThumbnail=False,
-                                      metadata={"thumbnail": "plugin/prusaslicerthumbnails/thumbnail/a.png?20260929"})
+        fileManager = FakeFileManager(
+            hasThumbnail=False,
+            metadata={
+                "thumbnail": "plugin/prusaslicerthumbnails/thumbnail/a.png?20260929"
+            },
+        )
         plugin = createPlugin(fileManager=fileManager)
         plugin._cameraManager.takePluginThumbnail.return_value = True
 
         self.assertTrue(plugin._takePreviewImage(SNAPSHOT_FILENAME, "local", "a.gcode"))
         plugin._cameraManager.takePluginThumbnail.assert_called_once_with(
-            SNAPSHOT_FILENAME, "plugin/prusaslicerthumbnails/thumbnail/a.png?20260929")
+            SNAPSHOT_FILENAME, "plugin/prusaslicerthumbnails/thumbnail/a.png?20260929"
+        )
 
     def test_noPreviewAnywhere(self):
-        plugin = createPlugin(fileManager=FakeFileManager(hasThumbnail=False, metadata={}))
+        plugin = createPlugin(
+            fileManager=FakeFileManager(hasThumbnail=False, metadata={})
+        )
 
         self.assertFalse(plugin._takePreviewImage(SNAPSHOT_FILENAME, "local", "a.gcode"))
         plugin._cameraManager.takePluginThumbnail.assert_not_called()
@@ -269,69 +299,103 @@ class PreviewImageTest(unittest.TestCase):
     def test_previewReadAtTheStartNeedsNoPrinter(self):
         # A1 mini, 2026-10-06: the connection dropped, the failed job was captured without a
         # printer storage to read the preview from
-        fileManager = FakeFileManager(thumbnail=IOError("No storage configured for destination printer"))
+        fileManager = FakeFileManager(
+            thumbnail=OSError("No storage configured for destination printer")
+        )
         plugin = createPlugin(fileManager=fileManager)
         plugin._cameraManager.storeThumbnail.return_value = True
 
-        self.assertTrue(plugin._takePreviewImage(SNAPSHOT_FILENAME, "printer", "a.3mf", b"png-bytes"))
-        plugin._cameraManager.storeThumbnail.assert_called_once_with(SNAPSHOT_FILENAME, b"png-bytes")
+        self.assertTrue(
+            plugin._takePreviewImage(SNAPSHOT_FILENAME, "printer", "a.3mf", b"png-bytes")
+        )
+        plugin._cameraManager.storeThumbnail.assert_called_once_with(
+            SNAPSHOT_FILENAME, b"png-bytes"
+        )
         self.assertEqual(0, fileManager.readThumbnailCalls)
 
     def test_unreadablePreviewFromTheStartFallsBackToTheFile(self):
         handle = FakeHandle(b"png-from-file")
-        fileManager = FakeFileManager(thumbnail=(types.SimpleNamespace(name="a.png", sizehint="300x300"), handle))
+        fileManager = FakeFileManager(
+            thumbnail=(types.SimpleNamespace(name="a.png", sizehint="300x300"), handle)
+        )
         plugin = createPlugin(fileManager=fileManager)
-        plugin._cameraManager.storeThumbnail.side_effect = [IOError("cannot identify image file"), True]
+        plugin._cameraManager.storeThumbnail.side_effect = [
+            OSError("cannot identify image file"),
+            True,
+        ]
 
-        self.assertTrue(plugin._takePreviewImage(SNAPSHOT_FILENAME, "printer", "a.3mf", b"garbage"))
-        self.assertEqual(mock.call(SNAPSHOT_FILENAME, b"png-from-file"), plugin._cameraManager.storeThumbnail.call_args)
+        self.assertTrue(
+            plugin._takePreviewImage(SNAPSHOT_FILENAME, "printer", "a.3mf", b"garbage")
+        )
+        self.assertEqual(
+            mock.call(SNAPSHOT_FILENAME, b"png-from-file"),
+            plugin._cameraManager.storeThumbnail.call_args,
+        )
 
     def test_readPreviewImageReturnsTheBytes(self):
         handle = FakeHandle(b"png-bytes")
-        fileManager = FakeFileManager(thumbnail=(types.SimpleNamespace(name="a.png", sizehint="300x300"), handle))
+        fileManager = FakeFileManager(
+            thumbnail=(types.SimpleNamespace(name="a.png", sizehint="300x300"), handle)
+        )
         plugin = createPlugin(fileManager=fileManager)
 
         self.assertEqual(b"png-bytes", plugin._readFilePreviewImage("printer", "a.3mf"))
         self.assertTrue(handle.closed)
-        self.assertEqual(None, createPlugin(fileManager=FakeFileManager(hasThumbnail=False))._readFilePreviewImage("printer", "a.3mf"))
+        self.assertEqual(
+            None,
+            createPlugin(
+                fileManager=FakeFileManager(hasThumbnail=False)
+            )._readFilePreviewImage("printer", "a.3mf"),
+        )
 
 
 class M118ActionTest(unittest.TestCase):
-
     def test_ignoredWhenTheFilePreviewIsTheSource(self):
-        plugin = createPlugin({"imageSourceAfterPrint": "thumbnail", "takeSnapshotOnM118Commnd": True})
+        plugin = createPlugin(
+            {"imageSourceAfterPrint": "thumbnail", "takeSnapshotOnM118Commnd": True}
+        )
 
         plugin.on_receivedActionHook(None, "//action:pjhTakeSnapshot", "pjhTakeSnapshot")
 
         plugin._cameraManager.takeSnapshotAsync.assert_not_called()
 
     def test_ignoredWhenSwitchedOff(self):
-        plugin = createPlugin({"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": False})
+        plugin = createPlugin(
+            {"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": False}
+        )
 
         plugin.on_receivedActionHook(None, "//action:pjhTakeSnapshot", "pjhTakeSnapshot")
 
         plugin._cameraManager.takeSnapshotAsync.assert_not_called()
 
     def test_otherActionsAreNotOurs(self):
-        plugin = createPlugin({"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": True})
+        plugin = createPlugin(
+            {"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": True}
+        )
 
         plugin.on_receivedActionHook(None, "//action:pause", "pause")
 
         plugin._cameraManager.takeSnapshotAsync.assert_not_called()
 
     def test_successfulSnapshotIsRemembered(self):
-        plugin = createPlugin({"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": True})
+        plugin = createPlugin(
+            {"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": True}
+        )
 
         plugin.on_receivedActionHook(None, "//action:pjhTakeSnapshot", "pjhTakeSnapshot")
 
-        snapshotFilename, sendError, callback = plugin._cameraManager.takeSnapshotAsync.call_args.args
+        snapshotFilename, sendError, callback = (
+            plugin._cameraManager.takeSnapshotAsync.call_args.args
+        )
         self.assertEqual(SNAPSHOT_FILENAME, snapshotFilename)
         self.assertFalse(plugin._m118SnapshotTaken)
         callback(True)
         self.assertTrue(plugin._m118SnapshotTaken)
 
     def test_failedSnapshotLeavesItToThePrintEnd(self):
-        plugin = createPlugin({"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": True})
+        plugin = createPlugin(
+            {"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": True}
+        )
 
         plugin.on_receivedActionHook(None, "//action:pjhTakeSnapshot", "pjhTakeSnapshot")
         plugin._cameraManager.takeSnapshotAsync.call_args.args[2](False)
@@ -339,7 +403,9 @@ class M118ActionTest(unittest.TestCase):
         self.assertFalse(plugin._m118SnapshotTaken)
 
     def test_lateSnapshotDoesNotCountForTheNextPrint(self):
-        plugin = createPlugin({"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": True})
+        plugin = createPlugin(
+            {"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": True}
+        )
         plugin.on_receivedActionHook(None, "//action:pjhTakeSnapshot", "pjhTakeSnapshot")
         callback = plugin._cameraManager.takeSnapshotAsync.call_args.args[2]
 
@@ -352,19 +418,22 @@ class M118ActionTest(unittest.TestCase):
 
 
 class CameraManagerTest(unittest.TestCase):
-
     def setUp(self):
         self.baseFolder = tempfile.mkdtemp()
         self.dataFolder = os.path.join(self.baseFolder, "data", "PrintJobHistoryExtended")
         os.makedirs(self.dataFolder)
         self.cameraManager = CameraManager(logging.getLogger("test"))
         self.cameraManager.initCamera(self.dataFolder, self.baseFolder)
-        self.storedImage = os.path.join(self.dataFolder, "snapshots", SNAPSHOT_FILENAME + ".png")
+        self.storedImage = os.path.join(
+            self.dataFolder, "snapshots", SNAPSHOT_FILENAME + ".png"
+        )
 
     def tearDown(self):
         shutil.rmtree(self.baseFolder, ignore_errors=True)
 
-    def webcam(self, snapshot, canSnapshot=True, flipH=False, flipV=False, rotate90=False):
+    def webcam(
+        self, snapshot, canSnapshot=True, flipH=False, flipV=False, rotate90=False
+    ):
         webcam = mock.Mock()
         webcam.providerIdentifier = "classicwebcam"
         webcam.config.name = "classic"
@@ -376,7 +445,9 @@ class CameraManagerTest(unittest.TestCase):
         if isinstance(snapshot, Exception):
             webcam.providerPlugin.take_webcam_snapshot.side_effect = snapshot
         else:
-            webcam.providerPlugin.take_webcam_snapshot.return_value = iter([snapshot[:10], b"", snapshot[10:]])
+            webcam.providerPlugin.take_webcam_snapshot.return_value = iter(
+                [snapshot[:10], b"", snapshot[10:]]
+            )
         return webcam
 
     def takeSnapshot(self, webcam, **kwargs):
@@ -397,7 +468,9 @@ class CameraManagerTest(unittest.TestCase):
             self.assertEqual(jpeg, storedFile.read())
 
     def test_snapshotIsTurnedLikeTheWebcamIsConfigured(self):
-        self.assertTrue(self.takeSnapshot(self.webcam(imageBytes("JPEG"), flipH=True, rotate90=True)))
+        self.assertTrue(
+            self.takeSnapshot(self.webcam(imageBytes("JPEG"), flipH=True, rotate90=True))
+        )
 
         with Image.open(self.storedImage) as image:
             # 40x20 turned by 90 degrees
@@ -412,7 +485,13 @@ class CameraManagerTest(unittest.TestCase):
         callback = mock.Mock()
         sendError = mock.Mock()
 
-        self.assertFalse(self.takeSnapshot(None, sendErrorMessageToClientFunction=sendError, callbackFunction=callback))
+        self.assertFalse(
+            self.takeSnapshot(
+                None,
+                sendErrorMessageToClientFunction=sendError,
+                callbackFunction=callback,
+            )
+        )
 
         callback.assert_called_once_with(False)
         sendError.assert_called_once()
@@ -426,16 +505,22 @@ class CameraManagerTest(unittest.TestCase):
         webcam.providerPlugin.take_webcam_snapshot.assert_not_called()
 
     def test_failingWebcamIsNoError(self):
-        self.assertFalse(self.takeSnapshot(self.webcam(IOError("401 Unauthorized"))))
+        self.assertFalse(self.takeSnapshot(self.webcam(OSError("401 Unauthorized"))))
         self.assertFalse(os.path.exists(self.storedImage))
 
     def test_errorPageInsteadOfAnImageIsNotStored(self):
-        self.assertFalse(self.takeSnapshot(self.webcam(b"<html><body>Not found</body></html>")))
+        self.assertFalse(
+            self.takeSnapshot(self.webcam(b"<html><body>Not found</body></html>"))
+        )
         self.assertFalse(os.path.exists(self.storedImage))
         self.assertFalse(os.path.exists(self.storedImage + ".part"))
 
     def test_previewIsStoredAsPng(self):
-        self.assertTrue(self.cameraManager.storeThumbnail(SNAPSHOT_FILENAME, imageBytes("PNG", (30, 30))))
+        self.assertTrue(
+            self.cameraManager.storeThumbnail(
+                SNAPSHOT_FILENAME, imageBytes("PNG", (30, 30))
+            )
+        )
 
         with Image.open(self.storedImage) as image:
             self.assertEqual("PNG", image.format)
@@ -447,14 +532,21 @@ class CameraManagerTest(unittest.TestCase):
         with open(os.path.join(pluginFolder, "my part.png"), "wb") as thumbnailFile:
             thumbnailFile.write(imageBytes("PNG", (16, 16)))
 
-        stored = self.cameraManager.takePluginThumbnail(SNAPSHOT_FILENAME, "plugin/prusaslicerthumbnails/thumbnail/my%20part.png?20260929")
+        stored = self.cameraManager.takePluginThumbnail(
+            SNAPSHOT_FILENAME,
+            "plugin/prusaslicerthumbnails/thumbnail/my%20part.png?20260929",
+        )
 
         self.assertTrue(stored)
         with Image.open(self.storedImage) as image:
             self.assertEqual((16, 16), image.size)
 
     def test_missingPluginThumbnail(self):
-        self.assertFalse(self.cameraManager.takePluginThumbnail(SNAPSHOT_FILENAME, "plugin/prusaslicerthumbnails/thumbnail/gone.png"))
+        self.assertFalse(
+            self.cameraManager.takePluginThumbnail(
+                SNAPSHOT_FILENAME, "plugin/prusaslicerthumbnails/thumbnail/gone.png"
+            )
+        )
 
 
 if __name__ == "__main__":

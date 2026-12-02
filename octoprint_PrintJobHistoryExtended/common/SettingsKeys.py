@@ -1,8 +1,4 @@
-# coding=utf-8
-from __future__ import absolute_import
-
-class SettingsKeys():
-
+class SettingsKeys:
     # Filament, spool assignment and material cost all come from this one plugin.
     # The floor is the whole 2.0.0 line, prereleases included: the job-usage API this
     # plugin relies on (api_getJobFilamentUsage, print_job_usage_booked) only exists
@@ -13,22 +9,34 @@ class SettingsKeys():
     # since a prerelease sorts BELOW its own final release.
     # "displayVersion" is what the user is told to install; "minVersion" is only ever
     # fed to the comparator, where "2.0.0-a0" would read as a version nobody can install.
-    PLUGIN_SPOOL_MANAGER = { "key": "SpoolManagerExtended", "minVersion": "2.0.0-a0", "displayVersion": "2.0.0"}
+    PLUGIN_SPOOL_MANAGER = {
+        "key": "SpoolManagerExtended",
+        "minVersion": "2.0.0-a0",
+        "displayVersion": "2.0.0",
+    }
     # Measured electricity data. Read straight from its SQLite file, so no version floor applies.
-    PLUGIN_TASMOTA = { "key": "tasmota", "minVersion": None}
+    PLUGIN_TASMOTA = {"key": "tasmota", "minVersion": None}
     # Optional extras: used when present, never nagged about.
-    PLUGIN_DISPLAY_LAYER_PROGRESS = { "key": "DisplayLayerProgress", "minVersion": "1.26.0"}
-    PLUGIN_ULTIMAKER_FORMAT_PACKAGE = { "key": "UltimakerFormatPackage", "minVersion": "1.0.0"}
-    PLUGIN_PRUSA_SLICER_THUMNAIL = { "key": "prusaslicerthumbnails", "minVersion": "1.0.0"}
+    PLUGIN_DISPLAY_LAYER_PROGRESS = {
+        "key": "DisplayLayerProgress",
+        "minVersion": "1.26.0",
+    }
+    PLUGIN_ULTIMAKER_FORMAT_PACKAGE = {
+        "key": "UltimakerFormatPackage",
+        "minVersion": "1.0.0",
+    }
+    PLUGIN_PRUSA_SLICER_THUMNAIL = {"key": "prusaslicerthumbnails", "minVersion": "1.0.0"}
     # Legacy import source only.
-    PLUGIN_PRINT_HISTORY = { "key": "printhistory", "minVersion": None}
+    PLUGIN_PRINT_HISTORY = {"key": "printhistory", "minVersion": None}
     # Kept solely to import its settings once; see SETTINGS_KEY_COSTESTIMATION_IMPORTED.
-    PLUGIN_COST_ESTIMATION = { "key": "costestimation", "minVersion": None}
+    PLUGIN_COST_ESTIMATION = {"key": "costestimation", "minVersion": None}
 
     ## General
     SETTINGS_KEY_PLUGIN_DEPENDENCY_CHECK = "pluginCheckActivated"
     SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT = "showPrintJobDialogAfterPrint"
-    SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID = "showPrintJobDialogAfterPrint_jobId"
+    SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID = (
+        "showPrintJobDialogAfterPrint_jobId"
+    )
 
     SETTINGS_KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE = "showPrintJobDialogAfterPrintMode"
     KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_ALWAYS = "always"
@@ -54,8 +62,9 @@ class SettingsKeys():
     LEGACY_KEY_SELECTED_SPOOLMANAGER_PLUGIN = "SpoolManager Plugin"
     LEGACY_KEY_SELECTED_SPOOLMAN_PLUGIN = "Spoolman Plugin"
     LEGACY_KEY_SELECTED_FILAMENTMANAGER_PLUGIN = "FilamentManager Plugin"
-    SETTINGS_KEY_NO_NOTIFICATION_FILAMENTTRACKERING_PLUGIN_SELECTION = "noNotificationTrackingPluginSelection"
-
+    SETTINGS_KEY_NO_NOTIFICATION_FILAMENTTRACKERING_PLUGIN_SELECTION = (
+        "noNotificationTrackingPluginSelection"
+    )
 
     SETTINGS_KEY_CURRENCY_SYMBOL = "currencySymbol"
     SETTINGS_KEY_CURRENCY_FORMAT = "currencyFormat"
@@ -77,8 +86,12 @@ class SettingsKeys():
     SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION = "slicerSettingsKeyValueExpression"
     SETTINGS_KEY_SINGLE_PRINTJOB_REPORT_TEMPLATENAME = "singlePrintJobTemplateName"
     SETTINGS_KEY_MULTI_PRINTJOB_REPORT_TEMPLATENAME = "multiPrintJobTemplateName"
-    SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME = "defaultSinglePrintJobReport"
-    SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME = "defaultMultiPrintJobReport"
+    SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME = (
+        "defaultSinglePrintJobReport"
+    )
+    SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME = (
+        "defaultMultiPrintJobReport"
+    )
 
     ## Camera
     # Where the image of a finished print job comes from. When the chosen source has no
@@ -94,14 +107,20 @@ class SettingsKeys():
     # Replaced by SETTINGS_KEY_IMAGE_SOURCE, only ever read to migrate old configs,
     # see CameraSettingsMigration.
     LEGACY_SETTINGS_KEY_TAKE_SNAPSHOT_AFTER_PRINT = "takeSnapshotAfterPrint"
-    LEGACY_SETTINGS_KEY_TAKE_PLUGIN_THUMBNAIL_AFTER_PRINT = "takePluginThumbnailAfterPrint"
+    LEGACY_SETTINGS_KEY_TAKE_PLUGIN_THUMBNAIL_AFTER_PRINT = (
+        "takePluginThumbnailAfterPrint"
+    )
     LEGACY_SETTINGS_KEY_TAKE_SNAPSHOT_ON_GCODE_COMMAND = "takeSnapshotOnGCodeCommnd"
-    LEGACY_SETTINGS_KEY_TAKE_SNAPSHOT_GCODE_COMMAND_PATTERN = "takeSnapshotGCodeCommndPattern"
+    LEGACY_SETTINGS_KEY_TAKE_SNAPSHOT_GCODE_COMMAND_PATTERN = (
+        "takeSnapshotGCodeCommndPattern"
+    )
     LEGACY_SETTINGS_KEY_PREFERED_IMAGE_SOURCE = "preferedImageSource"
 
     # Temperatrue
     SETTINGS_KEY_DEFAULT_TOOL_ID = "defaultTemperatureToolId"
-    SETTINGS_KEY_DELAY_READING_TEMPERATURE_FROM_PRINTER = "delayReadingTemperatureFromPrinter"
+    SETTINGS_KEY_DELAY_READING_TEMPERATURE_FROM_PRINTER = (
+        "delayReadingTemperatureFromPrinter"
+    )
 
     ## Export / Import
     SETTINGS_KEY_IMPORT_CSV_MODE = "importCSVMode"
