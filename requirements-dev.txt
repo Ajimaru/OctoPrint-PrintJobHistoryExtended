@@ -16,7 +16,6 @@
 # OctoPrint 1.x is not supported - see __plugin_check__ in the plugin module.
 # The plugin module imports octoprint.plugin at import time, so the test suite
 # needs OctoPrint installed even though it exercises only the plugin's own code.
-# This line is also the pin for the release workflow, which reads it from here.
 OctoPrint==2.0.2
 
 # the plugin itself, editable, including its runtime dependencies from setup.py

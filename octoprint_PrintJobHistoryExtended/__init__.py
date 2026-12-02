@@ -3368,7 +3368,7 @@ class PrintJobHistoryExtendedPlugin(
                 # offered as an update. OctoPrint defaults it to False, which compares the full
                 # PEP 440 version and orders a1 < a2 < 2.0.0 correctly.
                 # update method: pip
-                pip="https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/releases/download/{target_version}/main.zip",
+                pip="https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/archive/{target_version}.zip",
             )
         )
 
