@@ -38,10 +38,10 @@ plugin_license = "AGPLv3"
 # OctoPrint itself is left out on purpose: pip would upgrade a 1.x core to 2.x instead of
 # refusing the install. __plugin_check__ declines to load the plugin on 1.x.
 plugin_requires = [
-	"pillow>=11",
-	"peewee>=3.17,<5",
-	"pymysql>=1.1.1",	# mysql driver, pure python so it needs no compiler on a Raspberry Pi; 1.1.1 fixes CVE-2024-36039
-	"cryptography>=44"	# needed by pymysql for MySQL 8's default caching_sha2_password auth
+    "pillow>=11",
+    "peewee>=3.17,<5",
+    "pymysql>=1.1.1",	# mysql driver, pure python so it needs no compiler on a Raspberry Pi; 1.1.1 fixes CVE-2024-36039
+    "cryptography>=44"	# needed by pymysql for MySQL 8's default caching_sha2_password auth
 ]
 ### --------------------------------------------------------------------------------------------------------------------
 ### More advanced options that you usually shouldn't have to touch follow after this point
@@ -67,38 +67,38 @@ plugin_ignored_packages = []
 # Example:
 #     plugin_requires = ["someDependency==dev"]
 #     additional_setup_parameters = {"dependency_links": ["https://github.com/someUser/someRepo/archive/master.zip#egg=someDependency-dev"]}
-additional_setup_parameters = {"python_requires": ">=3.11,<3.15"}
+additional_setup_parameters = {"python_requires": ">=3.9,<3.16"}
 
 ########################################################################################################################
 
 from setuptools import setup
 
 try:
-	import octoprint_setuptools
+    import octoprint_setuptools
 except:
-	print("Could not import OctoPrint's setuptools, are you sure you are running that under "
-	      "the same python installation that OctoPrint is installed under?")
-	import sys
-	sys.exit(-1)
+    print("Could not import OctoPrint's setuptools, are you sure you are running that under "
+          "the same python installation that OctoPrint is installed under?")
+    import sys
+    sys.exit(-1)
 
 setup_parameters = octoprint_setuptools.create_plugin_setup_parameters(
-	identifier=plugin_identifier,
-	package=plugin_package,
-	name=plugin_name,
-	version=plugin_version,
-	description=plugin_description,
-	author=plugin_author,
-	mail=plugin_author_email,
-	url=plugin_url,
-	license=plugin_license,
-	requires=plugin_requires,
-	additional_packages=plugin_additional_packages,
-	ignored_packages=plugin_ignored_packages,
-	additional_data=plugin_additional_data
+    identifier=plugin_identifier,
+    package=plugin_package,
+    name=plugin_name,
+    version=plugin_version,
+    description=plugin_description,
+    author=plugin_author,
+    mail=plugin_author_email,
+    url=plugin_url,
+    license=plugin_license,
+    requires=plugin_requires,
+    additional_packages=plugin_additional_packages,
+    ignored_packages=plugin_ignored_packages,
+    additional_data=plugin_additional_data
 )
 
 if len(additional_setup_parameters):
-	from octoprint.util import dict_merge
-	setup_parameters = dict_merge(setup_parameters, additional_setup_parameters)
+    from octoprint.util import dict_merge
+    setup_parameters = dict_merge(setup_parameters, additional_setup_parameters)
 
 setup(**setup_parameters)

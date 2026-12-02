@@ -6,15 +6,15 @@ from octoprint_PrintJobHistoryExtended.services.SlicerSettingsService import Sli
 
 def transformSlicerSettingsCompareResult(compareResult):
 
-	def serialize(obj):
-		"""JSON serializer for objects not serializable by default json code"""
-		if (isinstance(obj, SlicerSettingsService.SlicerSettingsJob)):
-			# we don't need the settings as text
-			obj.slicerSettingsAsText = ""
-		return obj.__dict__
+    def serialize(obj):
+        """JSON serializer for objects not serializable by default json code"""
+        if (isinstance(obj, SlicerSettingsService.SlicerSettingsJob)):
+            # we don't need the settings as text
+            obj.slicerSettingsAsText = ""
+        return obj.__dict__
 
-	import json
-	compareResultAsJson = json.dumps(compareResult.__dict__, default=serialize, indent=4)
-	return compareResultAsJson
+    import json
+    compareResultAsJson = json.dumps(compareResult.__dict__, default=serialize, indent=4)
+    return compareResultAsJson
 
 

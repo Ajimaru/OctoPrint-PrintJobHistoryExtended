@@ -73,7 +73,7 @@ jobs:
       # The suite runs in a few seconds and catches a tag pushed from a broken tree.
       # OctoPrint itself is required: the plugin module imports octoprint.plugin at
       # import time, so the tests cannot collect without it. The version is read from
-      # requirements-dev.txt, the same pin tests.yml uses (see the comment there).
+      # requirements-dev.txt (see the comment there).
       - name: Run tests
         run: |
           set -euo pipefail

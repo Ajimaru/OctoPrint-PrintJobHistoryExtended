@@ -11,20 +11,20 @@ from peewee import CharField, Model, DecimalField, FloatField, DateField, DateTi
 
 class FilamentModel(BaseModel):
 
-	printJob = ForeignKeyField(PrintJobModel, backref='filaments', on_delete='CASCADE')
+    printJob = ForeignKeyField(PrintJobModel, backref='filaments', on_delete='CASCADE')
 
-	vendor = CharField(null=True)
-	diameter = FloatField(null=True)
-	density = FloatField(null=True)
-	material = CharField(null=True)
-	spoolName = CharField(null=True)	#datetime 2 char
-	spoolCost = FloatField(null=True)	#Char -> FloatField #datetime 2 char not visible, just for the archive
-	# spoolCostUnit = CharField(null=True) removed in version 7
-	weight = FloatField(null=True)	#char 2 float
-	usedLength = FloatField(null=True)
-	calculatedLength = FloatField(null=True)
-	usedWeight = FloatField(null=True)
-	usedCost = FloatField(null=True)
-	toolId = CharField(null=True) # since V4
+    vendor = CharField(null=True)
+    diameter = FloatField(null=True)
+    density = FloatField(null=True)
+    material = CharField(null=True)
+    spoolName = CharField(null=True)	#datetime 2 char
+    spoolCost = FloatField(null=True)	#Char -> FloatField #datetime 2 char not visible, just for the archive
+    # spoolCostUnit = CharField(null=True) removed in version 7
+    weight = FloatField(null=True)	#char 2 float
+    usedLength = FloatField(null=True)
+    calculatedLength = FloatField(null=True)
+    usedWeight = FloatField(null=True)
+    usedCost = FloatField(null=True)
+    toolId = CharField(null=True) # since V4
 
 # TODO colorName, density, diameter, spoolWeight -> rename weight

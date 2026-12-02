@@ -14,26 +14,26 @@ def multiple_replace(text, adict):
 
 # see https://stackoverflow.com/questions/4048651/python-function-to-convert-seconds-into-minutes-hours-and-days/4048773
 def secondsToText(secs):
-	result = ""
-	days = int(secs // 86400)
-	hours = int((secs - days * 86400) // 3600)
-	minutes = int((secs - days * 86400 - hours * 3600) // 60)
-	seconds = int(secs - days * 86400 - hours * 3600 - minutes * 60)
+    result = ""
+    days = int(secs // 86400)
+    hours = int((secs - days * 86400) // 3600)
+    minutes = int((secs - days * 86400 - hours * 3600) // 60)
+    seconds = int(secs - days * 86400 - hours * 3600 - minutes * 60)
 
-	if (days > 0):
-		result = "{}d".format(days) + "{}h".format(hours) + "{}m".format(minutes) + "{}s".format(seconds)
-	elif (hours > 0):
-		result = "{}h".format(hours) + "{}m".format(minutes) + "{}s".format(seconds)
-	elif (minutes > 0):
-		result = "{}m".format(minutes) + "{}s".format(seconds)
-	elif (seconds >= 0):
-		result = "{}s".format(seconds)
+    if (days > 0):
+        result = "{}d".format(days) + "{}h".format(hours) + "{}m".format(minutes) + "{}s".format(seconds)
+    elif (hours > 0):
+        result = "{}h".format(hours) + "{}m".format(minutes) + "{}s".format(seconds)
+    elif (minutes > 0):
+        result = "{}m".format(minutes) + "{}s".format(seconds)
+    elif (seconds >= 0):
+        result = "{}s".format(seconds)
 
     # result = ("{}d".format(days) if days else "") + \
     #          ("{}h".format(hours) if hours else "") + \
     #          ("{}m".format(minutes) if not days and minutes else "") + \
     #          ("{}s".format(seconds) if not days and not hours and seconds else "0s")
-	return result
+    return result
 
 dayPattern = re.compile("([0-9]*)d([0-9]*)h([0-9]*)m([0-9]*)s")
 hourPattern = re.compile("([0-9]*)h([0-9]*)m([0-9]*)s")
@@ -41,41 +41,41 @@ minutePattern = re.compile("([0-9]*)m([0-9]*)s")
 secondPattern = re.compile("([0-9]*)s")
 
 def durationToSeconds(duration):
-	result = None
+    result = None
 
-	matchedDay = dayPattern.match(duration)
-	matchedHour = hourPattern.match(duration)
-	matchedMinute = minutePattern.match(duration)
-	matchedSecond = secondPattern.match(duration)
-	if (matchedDay):
-		day = int(matchedDay.group(1))
-		hour = int(matchedDay.group(2))
-		minute = int(matchedDay.group(3))
-		second = int(matchedDay.group(4))
-		result = day * 24 * 60 * 60
-		result += hour * 60 * 60
-		result += minute * 60
-		result += second
-		pass
-	elif (matchedHour):
-		hour = int(matchedHour.group(1))
-		minute = int(matchedHour.group(2))
-		second = int(matchedHour.group(3))
-		result = hour * 60 * 60
-		result += minute * 60
-		result += second
-		pass
-	elif (matchedMinute):
-		minute = int(matchedMinute.group(1))
-		second = int(matchedMinute.group(2))
-		result = minute * 60
-		result += second
-		pass
-	elif (matchedSecond):
-		second = int(matchedSecond.group(1))
-		result = second
-		pass
-	return result
+    matchedDay = dayPattern.match(duration)
+    matchedHour = hourPattern.match(duration)
+    matchedMinute = minutePattern.match(duration)
+    matchedSecond = secondPattern.match(duration)
+    if (matchedDay):
+        day = int(matchedDay.group(1))
+        hour = int(matchedDay.group(2))
+        minute = int(matchedDay.group(3))
+        second = int(matchedDay.group(4))
+        result = day * 24 * 60 * 60
+        result += hour * 60 * 60
+        result += minute * 60
+        result += second
+        pass
+    elif (matchedHour):
+        hour = int(matchedHour.group(1))
+        minute = int(matchedHour.group(2))
+        second = int(matchedHour.group(3))
+        result = hour * 60 * 60
+        result += minute * 60
+        result += second
+        pass
+    elif (matchedMinute):
+        minute = int(matchedMinute.group(1))
+        second = int(matchedMinute.group(2))
+        result = minute * 60
+        result += second
+        pass
+    elif (matchedSecond):
+        second = int(matchedSecond.group(1))
+        result = second
+        pass
+    return result
 
 
 from string import Formatter
@@ -132,108 +132,108 @@ def formatTimeDelta(tdelta, fmt='{D:02}d {H:02}h {M:02}m {S:02}s', inputtype='ti
     return f.format(fmt, **values)
 
 def compactTimeDeltaFormatter(tdelta, inputtype='timedelta'):
-	if type(tdelta) is not timedelta:
-		return ''
-	# Convert tdelta to integer seconds.
-	if inputtype == 'timedelta':
-		remainder = int(tdelta.total_seconds())
-	elif inputtype in ['s', 'seconds']:
-		remainder = int(tdelta)
-	elif inputtype in ['m', 'minutes']:
-		remainder = int(tdelta) * 60
-	elif inputtype in ['h', 'hours']:
-		remainder = int(tdelta) * 3600
-	elif inputtype in ['d', 'days']:
-		remainder = int(tdelta) * 86400
-	elif inputtype in ['w', 'weeks']:
-		remainder = int(tdelta) * 604800
+    if type(tdelta) is not timedelta:
+        return ''
+    # Convert tdelta to integer seconds.
+    if inputtype == 'timedelta':
+        remainder = int(tdelta.total_seconds())
+    elif inputtype in ['s', 'seconds']:
+        remainder = int(tdelta)
+    elif inputtype in ['m', 'minutes']:
+        remainder = int(tdelta) * 60
+    elif inputtype in ['h', 'hours']:
+        remainder = int(tdelta) * 3600
+    elif inputtype in ['d', 'days']:
+        remainder = int(tdelta) * 86400
+    elif inputtype in ['w', 'weeks']:
+        remainder = int(tdelta) * 604800
 
-	w = divmod(remainder, 604800)
-	remainder = remainder - (w[0] * 604800)
-	d = divmod(remainder, 86400)
-	remainder = remainder - (d[0] * 86400)
-	h = divmod(remainder, 3600)
-	remainder = remainder - (h[0] * 3600)
-	m = divmod(remainder, 60)
-	remainder = remainder - (m[0] * 60)
-	s = divmod(remainder, 1)
+    w = divmod(remainder, 604800)
+    remainder = remainder - (w[0] * 604800)
+    d = divmod(remainder, 86400)
+    remainder = remainder - (d[0] * 86400)
+    h = divmod(remainder, 3600)
+    remainder = remainder - (h[0] * 3600)
+    m = divmod(remainder, 60)
+    remainder = remainder - (m[0] * 60)
+    s = divmod(remainder, 1)
 
-	result = ""
-	if w[0] != 0:
-		result = str(w[0]) +"w " + str(d[0]) + "d " + str(h[0])+"h " + str(m[0])+"m " + str(s[0])+"s"
-	elif d[0] != 0:
-		result = str(d[0]) + "d " + str(h[0]) + "h " + str(m[0]) + "m " + str(s[0]) + "s"
-	elif h[0] != 0:
-		result = str(h[0]) + "h " + str(m[0]) + "m " + str(s[0]) + "s"
-	elif m[0] != 0:
-		result = str(m[0]) + "m " + str(s[0]) + "s"
-	elif s[0] != 0:
-		result = str(s[0]) + "s"
-	return result
+    result = ""
+    if w[0] != 0:
+        result = str(w[0]) +"w " + str(d[0]) + "d " + str(h[0])+"h " + str(m[0])+"m " + str(s[0])+"s"
+    elif d[0] != 0:
+        result = str(d[0]) + "d " + str(h[0]) + "h " + str(m[0]) + "m " + str(s[0]) + "s"
+    elif h[0] != 0:
+        result = str(h[0]) + "h " + str(m[0]) + "m " + str(s[0]) + "s"
+    elif m[0] != 0:
+        result = str(m[0]) + "m " + str(s[0]) + "s"
+    elif s[0] != 0:
+        result = str(s[0]) + "s"
+    return result
 
 # format: 12.03.2012 or 12.03.2013 14:45
 def transformToDateTimeOrNone(dateTimeString):
-	if dateTimeString != None and len(dateTimeString) != 0:
-		index = dateTimeString.find(" ")
-		if (index != -1):
-			return datetime.datetime.strptime(dateTimeString, '%d.%m.%Y %H:%M')
-		return datetime.datetime.strptime(dateTimeString, '%d.%m.%Y')
-	return None
+    if dateTimeString != None and len(dateTimeString) != 0:
+        index = dateTimeString.find(" ")
+        if (index != -1):
+            return datetime.datetime.strptime(dateTimeString, '%d.%m.%Y %H:%M')
+        return datetime.datetime.strptime(dateTimeString, '%d.%m.%Y')
+    return None
 
 
 FLOAT_DEFAULT_FORMAT = "{:.02f}"
 
 def formatFloatSave(pattern, value, defaultString):
-	if (value == None or not isinstance(value, float)):
-		return defaultString
-	floatValue = float(value)
-	return pattern.format(floatValue)
+    if (value == None or not isinstance(value, float)):
+        return defaultString
+    floatValue = float(value)
+    return pattern.format(floatValue)
 
 def isEmpty(value):
-	value = to_native_str(value)
-	if (value == None or len(str(value).strip())==0 ):
-		return True
-	return False
+    value = to_native_str(value)
+    if (value == None or len(str(value).strip())==0 ):
+        return True
+    return False
 
 def isNotEmpty(value):
-	return isEmpty(value) == False
+    return isEmpty(value) == False
 
 
 def transformToFloatOrNone(floatValue):
-	if (floatValue != None):
-		if (isNotEmpty(floatValue)):
-			try:
-				floatValue = float(floatValue)
-			except Exception as e:
-				floatValue = None
-		else:
-			floatValue = None
-	return floatValue
+    if (floatValue != None):
+        if (isNotEmpty(floatValue)):
+            try:
+                floatValue = float(floatValue)
+            except Exception as e:
+                floatValue = None
+        else:
+            floatValue = None
+    return floatValue
 
 def transformToFloatOrZero(floatValue):
-	if (floatValue != None):
-		if (isNotEmpty(floatValue)):
-			try:
-				floatValue = float(floatValue)
-			except Exception as e:
-				floatValue = 0.0
-		else:
-			floatValue = 0.0
-	else:
-		floatValue = 0.0
-	return floatValue
+    if (floatValue != None):
+        if (isNotEmpty(floatValue)):
+            try:
+                floatValue = float(floatValue)
+            except Exception as e:
+                floatValue = 0.0
+        else:
+            floatValue = 0.0
+    else:
+        floatValue = 0.0
+    return floatValue
 
 
 def transformToIntOrNone(intValue):
-	if (intValue != None):
-		if (isNotEmpty(intValue)):
-			try:
-				intValue = int(intValue)
-			except Exception as e:
-				intValue = None
-		else:
-			intValue = None
-	return intValue
+    if (intValue != None):
+        if (isNotEmpty(intValue)):
+            try:
+                intValue = int(intValue)
+            except Exception as e:
+                intValue = None
+        else:
+            intValue = None
+    return intValue
 
 
 # Returns the text unchanged if its UTF-8 form fits into maxBytes. Otherwise keeps a third of
@@ -241,34 +241,34 @@ def transformToIntOrNone(intValue):
 # note in between; "{omitted}" in the note becomes the number of bytes left out. Meant for
 # logs: the beginning tells what ran, the end how it ended.
 def shortenInTheMiddle(text, maxBytes, noteTemplate="[... {omitted} bytes left out ...]\n"):
-	if (text == None):
-		return None
-	encoded = text.encode("utf-8")
-	if (len(encoded) <= maxBytes):
-		return text
+    if (text == None):
+        return None
+    encoded = text.encode("utf-8")
+    if (len(encoded) <= maxBytes):
+        return text
 
-	# the note can only get shorter than this, the omitted count is below the total length
-	budget = maxBytes - len(noteTemplate.format(omitted=len(encoded)).encode("utf-8"))
-	headBytes = budget // 3
-	tailBytes = budget - headBytes
-	head = encoded[:headBytes]
-	tail = encoded[len(encoded) - tailBytes:]
-	# whole lines only: the head ends after its last line break, the tail starts after its first
-	headCut = head.rfind(b"\n")
-	if (headCut != -1):
-		head = head[:headCut + 1]
-	tailCut = tail.find(b"\n")
-	if (tailCut != -1):
-		tail = tail[tailCut + 1:]
+    # the note can only get shorter than this, the omitted count is below the total length
+    budget = maxBytes - len(noteTemplate.format(omitted=len(encoded)).encode("utf-8"))
+    headBytes = budget // 3
+    tailBytes = budget - headBytes
+    head = encoded[:headBytes]
+    tail = encoded[len(encoded) - tailBytes:]
+    # whole lines only: the head ends after its last line break, the tail starts after its first
+    headCut = head.rfind(b"\n")
+    if (headCut != -1):
+        head = head[:headCut + 1]
+    tailCut = tail.find(b"\n")
+    if (tailCut != -1):
+        tail = tail[tailCut + 1:]
 
-	note = noteTemplate.format(omitted=len(encoded) - len(head) - len(tail))
-	# "ignore" drops a character a cut without line break went through the middle of
-	return head.decode("utf-8", "ignore") + note + tail.decode("utf-8", "ignore")
+    note = noteTemplate.format(omitted=len(encoded) - len(head) - len(tail))
+    # "ignore" drops a character a cut without line break went through the middle of
+    return head.decode("utf-8", "ignore") + note + tail.decode("utf-8", "ignore")
 
 
 #################### START: copied from octorprint
 def get_formatted_size(num):
-	"""
+    """
 	Formats the given byte count as a human readable rounded size expressed in the most pressing unit among B(ytes),
 	K(ilo)B(ytes), M(ega)B(ytes), G(iga)B(ytes) and T(era)B(ytes), with one decimal place.
 
@@ -280,14 +280,14 @@ def get_formatted_size(num):
 	Returns:
 	    string: The formatted byte count.
 	"""
-	if num is None:
-		return ""
+    if num is None:
+        return ""
 
-	for x in ["B","KB","MB","GB"]:
-		if num < 1024.0:
-			return "%3.1f%s" % (num, x)
-		num /= 1024.0
-	return "%3.1f%s" % (num, "TB")
+    for x in ["B","KB","MB","GB"]:
+        if num < 1024.0:
+            return "%3.1f%s" % (num, x)
+        num /= 1024.0
+    return "%3.1f%s" % (num, "TB")
 
 #################### START: copied from octorprint 1.4.x for 1.3.x compatible reason
 
@@ -296,50 +296,50 @@ from past.builtins import basestring, unicode
 
 
 def to_bytes(s_or_u, encoding="utf-8", errors="strict"):
-	# type: (Union[unicode, bytes], str, str) -> bytes
-	"""Make sure ``s_or_u`` is a bytestring."""
-	if s_or_u is None:
-		return s_or_u
+    # type: (Union[unicode, bytes], str, str) -> bytes
+    """Make sure ``s_or_u`` is a bytestring."""
+    if s_or_u is None:
+        return s_or_u
 
-	if not isinstance(s_or_u, basestring):
-		s_or_u = str(s_or_u)
+    if not isinstance(s_or_u, basestring):
+        s_or_u = str(s_or_u)
 
-	if isinstance(s_or_u, unicode):
-		return s_or_u.encode(encoding, errors=errors)
-	else:
-		return s_or_u
+    if isinstance(s_or_u, unicode):
+        return s_or_u.encode(encoding, errors=errors)
+    else:
+        return s_or_u
 
 def to_unicode(s_or_u, encoding="utf-8", errors="strict"):
-	# type: (Union[unicode, bytes], str, str) -> unicode
-	"""Make sure ``s_or_u`` is a unicode string."""
-	if s_or_u is None:
-		return s_or_u
+    # type: (Union[unicode, bytes], str, str) -> unicode
+    """Make sure ``s_or_u`` is a unicode string."""
+    if s_or_u is None:
+        return s_or_u
 
-	if not isinstance(s_or_u, basestring):
-		s_or_u = str(s_or_u)
+    if not isinstance(s_or_u, basestring):
+        s_or_u = str(s_or_u)
 
-	if isinstance(s_or_u, bytes):
-		return s_or_u.decode(encoding, errors=errors)
-	else:
-		return s_or_u
+    if isinstance(s_or_u, bytes):
+        return s_or_u.decode(encoding, errors=errors)
+    else:
+        return s_or_u
 
 
 def to_native_str(s_or_u):
-	# type: (Union[unicode, bytes]) -> str
-	"""Make sure ``s_or_u`` is a 'str'."""
-	if sys.version_info[0] == 2:
-		return to_bytes(s_or_u)
-	else:
-		return to_unicode(s_or_u)
+    # type: (Union[unicode, bytes]) -> str
+    """Make sure ``s_or_u`` is a 'str'."""
+    if sys.version_info[0] == 2:
+        return to_bytes(s_or_u)
+    else:
+        return to_unicode(s_or_u)
 
 
 
 def printMethodeFromClass(myclass):
-	import inspect
+    import inspect
 
-	method_list = [func[0] for func in inspect.getmembers(myclass, predicate=inspect.isroutine) if
-				   callable(getattr(myclass, func[0]))]
-	print(method_list)
+    method_list = [func[0] for func in inspect.getmembers(myclass, predicate=inspect.isroutine) if
+                   callable(getattr(myclass, func[0]))]
+    print(method_list)
 
 # bla = unicode('1')
 #
