@@ -230,7 +230,7 @@ class DatabaseManager:
             result["success"] = True
             self._schemeUpgradeNeeded = False
         except Exception as e:
-            result["errorMessage"] = str(e)
+            result["errorMessage"] = "An internal error occurred while upgrading the database scheme."
             self._logger.error("Error during manual database upgrade")
             self._logger.exception(e)
         return result
