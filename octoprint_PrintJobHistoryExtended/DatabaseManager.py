@@ -1472,7 +1472,7 @@ class DatabaseManager:
             )
 
         except Exception as e:
-            result["errorMessage"] = str(e)
+            result["errorMessage"] = "Could not copy print job data to the external database."
             self._logger.error("Could not copy print job data to the external database")
             self._logger.exception(e)
         finally:
