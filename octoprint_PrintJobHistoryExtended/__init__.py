@@ -3715,7 +3715,9 @@ class PrintJobHistoryExtendedPlugin(
                 )
         except Exception as e:
             self._logger.exception("Legacy data migration failed")
-            return failure("Could not copy the data folder: " + str(e))
+            return failure(
+                "Could not copy the data folder due to an internal error. See server logs for details."
+            )
 
         settingsMigrated = False
         previousSettings = {}
@@ -3738,7 +3740,7 @@ class PrintJobHistoryExtendedPlugin(
         except Exception as e:
             self._logger.exception("Legacy settings migration failed")
             return failure(
-                "Data was copied, but the settings could not be migrated: " + str(e)
+                "Data was copied, but the settings could not be migrated due to an internal error. See server logs for details."
             )
 
         # Written whenever something was actually migrated, not only when files were
