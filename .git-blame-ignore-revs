@@ -1,0 +1,11 @@
+# Commits to skip in `git blame` (bulk reformats).
+#
+# Enable locally once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub's blame view picks this file up automatically.
+
+# tabs to spaces (#45)
+aa51dd30396227a9791a831e37fa960f2d1cae8d
+
+# isort, ruff and djlint formatting (#46)
+fe87422ad747c6e72095d54b1ee9c3e7b5338a3c
