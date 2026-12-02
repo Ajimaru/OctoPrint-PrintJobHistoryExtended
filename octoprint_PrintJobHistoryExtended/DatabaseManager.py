@@ -1165,7 +1165,7 @@ class DatabaseManager:
                 )
             except Exception as e:
                 result["success"] = False
-                result["errorMessage"] = str(e)
+                result["errorMessage"] = "Could not read external database meta data."
                 self._logger.warning(
                     "Could not read external database meta data: " + str(e)
                 )
