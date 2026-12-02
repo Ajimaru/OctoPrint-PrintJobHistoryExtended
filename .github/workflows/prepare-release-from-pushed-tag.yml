@@ -88,7 +88,7 @@ jobs:
       # THIRD_PARTY_NOTICES.md and 3rdPartySoftware/ are a license obligation and must stay.
       - name: Build ZIP archive
         run: |
-          zip -r main.zip * \
+          zip -r main.zip ./* \
             -i '\octoprint_*' 'README.md' 'requirements.txt' 'setup.py' 'LICENSE.txt' \
                'THIRD_PARTY_NOTICES.md' '3rdPartySoftware/*' \
             -x 'octoprint_*/test/*' '*__pycache__*' '*.pyc'
