@@ -19,7 +19,7 @@
 [![Made with Love][badge-love]](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended)
 
 [badge-license]: https://img.shields.io/github/license/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=gnu&logoColor=white
-[badge-python]: https://img.shields.io/badge/python-3.11%2B-blue?style=flat-square&logo=python&logoColor=white
+[badge-python]: https://img.shields.io/badge/python-3.9--3.15-blue?style=flat-square&logo=python&logoColor=white
 [badge-octoprint]: https://img.shields.io/badge/OctoPrint-2.0.0%2B-1a9f29?style=flat-square&logo=octoprint&logoColor=white
 [badge-release]: https://img.shields.io/github/v/release/Ajimaru/OctoPrint-PrintJobHistoryExtended?sort=semver&style=flat-square&logo=github&logoColor=white
 [badge-prerelease]: https://img.shields.io/github/v/release/Ajimaru/OctoPrint-PrintJobHistoryExtended?include_prereleases&label=prerelease&style=flat-square&logo=github&logoColor=white
@@ -59,7 +59,7 @@ This fork is maintained by [Ajimaru](https://github.com/Ajimaru).
 
 - **OctoPrint 2.0.0 or newer.** The OctoPrint 1.x branch is **not supported**: the plugin
   declines to load on a 1.x core.
-- **Python 3.11 or newer** (up to 3.14).
+- **Python 3.9 to 3.15**, the versions OctoPrint 2.x runs on.
 
 ## Installation
 

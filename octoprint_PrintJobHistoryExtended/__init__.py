@@ -3044,7 +3044,7 @@ class PrintJobHistoryExtendedPlugin(
 # can be overwritten via __plugin_xyz__ control properties. See the documentation for that.
 # Name is used in the left Settings-Menue
 __plugin_name__ = "Print Job History Extended"
-__plugin_pythoncompat__ = ">=3.11,<3.15"
+__plugin_pythoncompat__ = ">=3.9,<3.16"
 
 # OctoPrint is not a pip requirement (pip would upgrade a 1.x core instead of refusing), so
 # this is the only guard against a 1.x core: __plugin_check__ is called before the plugin
