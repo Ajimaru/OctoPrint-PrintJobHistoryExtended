@@ -380,7 +380,10 @@ class CameraManagerTest(unittest.TestCase):
         return webcam
 
     def takeSnapshot(self, webcam, **kwargs):
-        with mock.patch("octoprint_PrintJobHistoryExtended.CameraManager.get_snapshot_webcam", return_value=webcam):
+        # Patch the module itself: before Python 3.11 the dotted path resolves to
+        # the CameraManager class the package re-exports under the same name.
+        cameraModule = sys.modules["octoprint_PrintJobHistoryExtended.CameraManager"]
+        with mock.patch.object(cameraModule, "get_snapshot_webcam", return_value=webcam):
             return self.cameraManager.takeSnapshot(SNAPSHOT_FILENAME, **kwargs)
 
     def test_snapshotIsStoredAsDelivered(self):
