@@ -1004,9 +1004,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             return "Insufficient rights", 403
         exportResult = self._databaseManager.exportMySQLDatabaseDump()
         if exportResult["success"] == False:
-            return flask.make_response(
-                "Database dump export failed: " + str(exportResult["errorMessage"]), 400
-            )
+            return flask.make_response("Database dump export failed.", 400)
 
         fileName = (
             "printJobHistoryExtended-mysql-"
