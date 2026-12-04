@@ -35,6 +35,15 @@ from octoprint_PrintJobHistoryExtended.services.SlicerSettingsService import (
     SlicerSettingsService,
 )
 
+
+def resolvedInside(path, folder):
+    """Return path resolved to an absolute path if it lies inside folder, else None."""
+    resolved = os.path.realpath(path)
+    if resolved.startswith(os.path.realpath(folder) + os.sep):
+        return resolved
+    return None
+
+
 #############################################################
 # Internal API for all Frontend communications
 #############################################################
@@ -841,22 +850,18 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
 
-        input_name = "file"
-        input_upload_path = (
-            input_name
-            + "."
-            + self._settings.global_get(["server", "uploads", "pathSuffix"])
-        )
-
-        if input_upload_path in flask.request.values:
-            # file was uploaded
-            sourceLocation = flask.request.values[input_upload_path]
-            targetLocation = self._cameraManager.buildSnapshotFilenameLocation(
-                snapshotFilename, False
+        sourceLocation = self._uploadedFileLocation()
+        if sourceLocation:
+            # The name comes from the URL; the image must stay in the snapshot folder.
+            targetLocation = resolvedInside(
+                self._cameraManager.buildSnapshotFilenameLocation(
+                    snapshotFilename, False
+                ),
+                self._cameraManager.getSnapshotFileLocation(),
             )
-            # os.rename(sourceLocation, targetLocation)
+            if targetLocation is None:
+                return flask.make_response("Invalid snapshot name", 400)
             shutil.move(sourceLocation, targetLocation)
-            pass
 
         return flask.jsonify({"snapshotFilename": snapshotFilename})
 
@@ -1241,17 +1246,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
-        input_name = "file"
-        input_upload_path = (
-            input_name
-            + "."
-            + self._settings.global_get(["server", "uploads", "pathSuffix"])
-        )
-
-        if input_upload_path in flask.request.values:
+        sourceLocation = self._uploadedFileLocation()
+        if sourceLocation:
             importMode = flask.request.form["importCSVMode"]
-            # file was uploaded
-            sourceLocation = flask.request.values[input_upload_path]
 
             # because we process in separate thread we need to create our own temp file, the uploaded temp file will be deleted after this request-call
             archive = tempfile.NamedTemporaryFile(delete=False)
@@ -1502,18 +1499,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         result = True
         targetFilename = "unknown"
-        input_name = "file"
-        input_upload_path = (
-            input_name
-            + "."
-            + self._settings.global_get(["server", "uploads", "pathSuffix"])
-        )
-
-        if input_upload_path in flask.request.values:
-            # file was uploaded
+        sourceLocation = self._uploadedFileLocation()
+        if sourceLocation:
             try:
-                # source
-                sourceLocation = flask.request.values[input_upload_path]
                 # setup target
                 now = datetime.now()
                 currentDate = now.strftime("%Y%m%d-%H%M")
@@ -1640,6 +1628,18 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         file = open(reportTemplateLocation)
         file.write(templateContent)
         file.close()
+
+    def _uploadedFileLocation(self):
+        """Temp file of the request's "file" upload, or None.
+
+        OctoPrint stores uploads in the system temp folder and passes their path as a form
+        field; a path anywhere else did not come from OctoPrint.
+        """
+        key = "file." + self._settings.global_get(["server", "uploads", "pathSuffix"])
+        location = flask.request.values.get(key)
+        if not location:
+            return None
+        return resolvedInside(location, tempfile.gettempdir())
 
     def _getPrintJobReportTemplateLocation(self, reportTemplateFilename):
         pluginDataBaseFolder = self.get_plugin_data_folder()
