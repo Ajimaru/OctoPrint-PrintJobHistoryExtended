@@ -138,19 +138,6 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
     };
 
     /**
-     * Unused: points to a route the server does not have.
-     *
-     * @param {number} databaseId - Job id.
-     * @returns {string} URL, with the API key when the UI uses one.
-     */
-    this.getMultiReportUrl = function (databaseId) {
-        //http://localhost:5000/plugin/PrintJobHistory/multiPrintJobReport/5
-        return _addApiKeyIfNecessary(
-            "./plugin/" + this.pluginId + "/multiPrintJobReport/" + databaseId
-        );
-    };
-
-    /**
      * URL to download a report template.
      *
      * @param {string} reportType - `single` or `multi`.

@@ -1499,19 +1499,6 @@ $(function () {
             }
         };
 
-        /**
-         * Unused tab change hook.
-         *
-         * @param {string} next - Tab shown next.
-         * @param {string} current - Tab shown now.
-         */
-        self.onTabChange = function (next, current) {
-            //alert("Next:"+next +" Current:"+current);
-            if ("#tab_plugin_PrintJobHistoryExtended" == next) {
-                //self.reloadTableData();
-            }
-        };
-
         ///////////////////////////////////////////////////// END: OctoPrint Hooks
 
         ///////////////////////////////////////////////////// START: DIALOG Stuff
@@ -1631,20 +1618,6 @@ $(function () {
         /** Opens the edit dialog for a new job entered by hand. */
         self.addNewPrintJobItem = function () {
             //            debugger
-            var emptyItem = new PrintJobItem(emptyPrintJobItemAsJson);
-            self.printJobForEditing(emptyItem);
-
-            self.printJobEditDialog.showDialog(
-                self.printJobForEditing(),
-                printJobDialogCloseHandler,
-                true
-            );
-        };
-
-        /** Unused; stops in the debugger. */
-        self.cloneNewPrintJobItem = function () {
-            debugger;
-
             var emptyItem = new PrintJobItem(emptyPrintJobItemAsJson);
             self.printJobForEditing(emptyItem);
 
@@ -1841,68 +1814,6 @@ $(function () {
                 self.exportedSelectedURL(newCSVUrl);
             }
         );
-
-        /**
-         * Unused: reads a list helper that no longer exists.
-         *
-         * @param {string} orderType - Column.
-         */
-        self.sortOrderLabel = function (orderType) {
-            var order = "";
-
-            if (orderType == "fileName") {
-                order =
-                    self.printJobHistoryExtendedListHelper.currentSorting() ==
-                    "fileNameAsc"
-                        ? "(" + _("ascending") + ")"
-                        : self.printJobHistoryExtendedListHelper.currentSorting() ==
-                            "fileNameDesc"
-                          ? "(" + _("descending") + ")"
-                          : "";
-            } else if (orderType == "startDateTime") {
-                order =
-                    self.printJobHistoryExtendedListHelper.currentSorting() ==
-                    "startDateTimeAsc"
-                        ? "(" + _("ascending") + ")"
-                        : self.printJobHistoryExtendedListHelper.currentSorting() ==
-                            "startDateTimeDesc"
-                          ? "(" + _("descending") + ")"
-                          : "";
-            }
-            return order;
-        };
-
-        /**
-         * Unused: reads a list helper that no longer exists.
-         *
-         * @param {string} columnToSort - Column.
-         */
-        self.changeSortOrder = function (columnToSort) {
-            if ("fileName" == columnToSort) {
-                if (
-                    self.printJobHistoryExtendedListHelper.currentSorting() ==
-                    "fileNameAsc"
-                ) {
-                    self.printJobHistoryExtendedListHelper.changeSorting("fileNameDesc");
-                } else {
-                    self.printJobHistoryExtendedListHelper.changeSorting("fileNameAsc");
-                }
-            }
-            if ("startDateTime" == columnToSort) {
-                if (
-                    self.printJobHistoryExtendedListHelper.currentSorting() ==
-                    "startDateTimeAsc"
-                ) {
-                    self.printJobHistoryExtendedListHelper.changeSorting(
-                        "startDateTimeDesc"
-                    );
-                } else {
-                    self.printJobHistoryExtendedListHelper.changeSorting(
-                        "startDateTimeAsc"
-                    );
-                }
-            }
-        };
 
         /**
          * URL of a job's image, with a cache breaker.

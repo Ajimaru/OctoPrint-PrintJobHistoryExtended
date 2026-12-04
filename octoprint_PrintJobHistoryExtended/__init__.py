@@ -2032,8 +2032,9 @@ class PrintJobHistoryExtendedPlugin(
             or lifespanOfPrinter is None
             or maintenancePerHour is None
         ):
-            self._logger.error(
-                "Could not calculate printerCost, because purchasePrice or lifespanOfPrinter or maintenancePerHour is none"
+            # Empty by default: printer cost is opt-in.
+            self._logger.info(
+                "Purchase price, lifespan or maintenance per hour not set, printer cost stays empty"
             )
         else:
             # 	value_when_true if condition else value_when_false
