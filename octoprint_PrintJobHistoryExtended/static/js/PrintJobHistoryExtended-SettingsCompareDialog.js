@@ -1,3 +1,15 @@
+/**
+ * Dialog that compares the slicer settings of several print jobs.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Compares the slicer settings of the selected print jobs.
+ *
+ * @constructor
+ */
 function CompareSlicerSettingsDialog() {
     "use strict";
 
@@ -16,6 +28,12 @@ function CompareSlicerSettingsDialog() {
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// INIT
 
+    /**
+     * Keeps the API client and the busy indicator.
+     *
+     * @param {Object} apiClient - PrintJobHistoryExtendedAPIClient.
+     * @param {Function} busyIndicatorActive - Observable shown while loading.
+     */
     this.init = function (apiClient, busyIndicatorActive) {
         self.apiClient = apiClient;
         self.busyIndicatorActive = busyIndicatorActive;
@@ -24,10 +42,21 @@ function CompareSlicerSettingsDialog() {
         );
     };
 
+    /**
+     * Whether init() has run.
+     *
+     * @returns {boolean} True once initialized.
+     */
     this.isInitialized = function () {
         return self.apiClient != null;
     };
 
+    /**
+     * Colour of a value: red when it differs from the first job, blue when the job lacks the key.
+     *
+     * @param {Object} settingsJob - Value with its `isDifferent` flag.
+     * @returns {string} CSS colour.
+     */
     this.getDiffColor = function (settingsJob) {
         var color = "black";
         if (settingsJob["isDifferent"]) {
@@ -41,6 +70,12 @@ function CompareSlicerSettingsDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SHOW DIALOG
+    /**
+     * Loads the comparison and opens the dialog.
+     *
+     * @param {string} selectedJobIds - Job ids, comma separated.
+     * @param {function(boolean)} closeDialogHandler - Called on close.
+     */
     this.showDialog = function (selectedJobIds, closeDialogHandler) {
         // Workflow
         // - Load compare result
@@ -76,6 +111,7 @@ function CompareSlicerSettingsDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SOME FUNCTIONs
+    /** Loads the slicer settings of the selected jobs. */
     self.loadSlicerSettingsCompareResult = function () {
         self.busyIndicatorActive(true);
         self.apiClient.callCompareSlicerSettings(
@@ -105,6 +141,7 @@ function CompareSlicerSettingsDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE
+    /** Closes the dialog. */
     this.closeDialog = function () {
         self.compareSlicerSettingsDialog.modal("hide");
 

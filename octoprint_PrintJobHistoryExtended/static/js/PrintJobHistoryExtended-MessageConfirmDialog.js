@@ -1,3 +1,15 @@
+/**
+ * Dialog for a server message that has to be confirmed once.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Shows a message from the server until the user confirms it.
+ *
+ * @constructor
+ */
 function PrintJobHistoryExtendedPluginMessageConfirmDialog() {
     "use strict";
 
@@ -12,6 +24,12 @@ function PrintJobHistoryExtendedPluginMessageConfirmDialog() {
     self.confirmMessageExtended = null;
     self.confirmButton = null;
 
+    /**
+     * Keeps the API client and the plugin settings.
+     *
+     * @param {Object} apiClient - PrintJobHistoryExtendedAPIClient.
+     * @param {Object} pluginSettings - The plugin's settings observables.
+     */
     self.init = function (apiClient, pluginSettings) {
         self.apiClient = apiClient;
         myPluginSettings = pluginSettings;
@@ -24,14 +42,25 @@ function PrintJobHistoryExtendedPluginMessageConfirmDialog() {
         self.cancelButton = $("#pjhe_cancel_button", self.messageConfirmDialog);
     };
 
+    /**
+     * Whether init() has run.
+     *
+     * @returns {boolean} True once initialized.
+     */
     this.isInitialized = function () {
         return self.apiClient != null;
     };
 
+    /** Closes the dialog. */
     this.hideDialog = function () {
         self.messageConfirmDialog.modal("hide");
     };
 
+    /**
+     * Opens the dialog; confirming tells the server not to show it again.
+     *
+     * @param {Object} messageConfirmData - Title and message.
+     */
     this.showDialog = function (messageConfirmData) {
         if (
             self.messageConfirmDialog != null &&

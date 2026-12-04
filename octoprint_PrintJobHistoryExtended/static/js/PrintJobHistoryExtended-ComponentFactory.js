@@ -1,3 +1,16 @@
+/**
+ * Small UI components for Print Job History Extended: the date and time pickers.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Creates UI components bound to knockout.
+ *
+ * @constructor
+ * @param {string} [pluginId] - Plugin identifier.
+ */
 function PrintJobComponentFactory(pluginId) {
     "use strict";
 
@@ -5,11 +18,15 @@ function PrintJobComponentFactory(pluginId) {
     this.COMPONENT_PREFIX = "component_";
 
     ////////////////////////////////////////////////////////////////////////////////////////////////// DATETIME - PICKER
-    /*
-    <div class="input-append datetime">
-        <input id="DueDate" type="text" value="13.11.2017 13:24" class="input-large; text-right"><span class="add-on" id="DueDate-Icon"><i class="icon-th"></i></span>
-    </div>
-    */
+    /**
+     * Turns an input inside an `input-append` block into a date (and time) picker; the
+     * `add-on` icon next to it opens the picker.
+     *
+     * @param {string} elementId - Id of the input.
+     * @param {boolean} [showTimePicker=true] - Pick a time as well as a date.
+     * @returns {{currentDateTime: Function, isEnabled: Function, datePicker: Object}} Picker
+     *     state; isEnabled(false) keeps the icon from opening it.
+     */
     this.createDateTimePicker = function (elementId, showTimePicker) {
         // the default must be set here, not only in the branches below: an explicit "true"
         // matches neither of them, and without a declaration the format was read from
@@ -53,13 +70,12 @@ function PrintJobComponentFactory(pluginId) {
         return componentViewModel;
     };
 
-    /*
-    <component_printstatusselection-bla></component_printstatusselection-bla>
-
-            blaViewModel = self.componentFactory.createHelloWorldComponent("bla");
-            blaViewModel.hello("SUPER!!!!");
-
-*/
+    /**
+     * Registers a demo knockout component; not used by the plugin.
+     *
+     * @param {string} name - Suffix of the component name.
+     * @returns {Object} View model of the component.
+     */
     this.createHelloWorldComponent = function (name) {
         var componentName = this.COMPONENT_PREFIX + "printstatusselection-" + name;
 

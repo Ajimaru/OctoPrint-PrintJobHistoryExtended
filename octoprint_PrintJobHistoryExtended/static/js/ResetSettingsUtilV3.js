@@ -1,17 +1,31 @@
-// Ported from OctoPrint-SpoolManagerExtended, whose version adopted the modernisation (const
-// over var, async/await, extracted settings-reset helper) and the confirmation before
-// resetting from mdziekon/OctoPrint-SpoolManager PR #19 (GH-18).
-//
-// The reset only fills the defaults into the settings dialog; nothing is stored before the
-// user saves. The backend therefore only offers the read-only "getDefaultSettings" action.
-// The former "resetSettings" action stored the defaults on a plain GET request.
-//
-// Deliberately separate from the "resetSettings" button and the global
-// "ResetSettingsUtilV3" the original PrintJobHistory and SpoolManager plugins share. With
-// several of them installed, the last util loaded replaced the others. Worse, the original
-// PrintJobHistory hooks every settings link starting with "#settings_plugin_PrintJobHistory"
-// - this plugin's included - and rebinds the shared button once its own request returns, so
-// "Reset Settings" on this plugin's page reset the other plugin's settings.
+/**
+ * "Reset Settings" button of the plugin's settings page.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Fills the plugin's default settings into the settings dialog.
+ *
+ * Ported from OctoPrint-SpoolManagerExtended, whose version adopted the modernisation (const
+ * over var, async/await, extracted settings-reset helper) and the confirmation before
+ * resetting from mdziekon/OctoPrint-SpoolManager PR #19 (GH-18).
+ *
+ * The reset only fills the defaults into the settings dialog; nothing is stored before the
+ * user saves. The backend therefore only offers the read-only "getDefaultSettings" action.
+ * The former "resetSettings" action stored the defaults on a plain GET request.
+ *
+ * Deliberately separate from the "resetSettings" button and the global
+ * "ResetSettingsUtilV3" the original PrintJobHistory and SpoolManager plugins share. With
+ * several of them installed, the last util loaded replaced the others. Worse, the original
+ * PrintJobHistory hooks every settings link starting with "#settings_plugin_PrintJobHistory"
+ * - this plugin's included - and rebinds the shared button once its own request returns, so
+ * "Reset Settings" on this plugin's page reset the other plugin's settings.
+ *
+ * @constructor
+ * @param {Object} pluginSettings - The plugin's settings observables.
+ */
 function PrintJobHistoryExtendedResetSettingsUtilV3(pluginSettings) {
     "use strict";
 
@@ -94,6 +108,13 @@ function PrintJobHistoryExtendedResetSettingsUtilV3(pluginSettings) {
         }
     };
 
+    /**
+     * Shows the button on this plugin's settings page and binds it: after asking, it fills
+     * the defaults into the dialog; nothing is stored until the user saves.
+     *
+     * @param {string} PLUGIN_ID_string - Plugin identifier.
+     * @param {Function} mapSettingsToViewModel_function - Applies the loaded defaults to the view model.
+     */
     this.assignResetSettingsFeature = function (
         PLUGIN_ID_string,
         mapSettingsToViewModel_function

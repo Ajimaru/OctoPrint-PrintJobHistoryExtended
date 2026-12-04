@@ -1,7 +1,8 @@
-/*
- * View model for PrintJobHistory
+/**
+ * View model of Print Job History Extended: print job table, dialogs, settings and the
+ * messages from the server.
  *
- * Author: vojtakaniok
+ * Author: Ajimaru, based on work of OllisGit and vojtakaniok
  * License: AGPLv3
  */
 $(function () {
@@ -34,6 +35,12 @@ $(function () {
     };
 
     ////////////////////////////////////////////////////////////
+    /**
+     * One print job of the table, with observables for every field.
+     *
+     * @constructor
+     * @param {Object} data - Print job as sent by the server.
+     */
     var PrintJobItem = function (data) {
         // "self" without var overwrote the browser's own window.self, which must point at
         // window: that broke other plugins on the page as soon as this tab was opened once.
@@ -137,6 +144,11 @@ $(function () {
         this.update(data);
     };
 
+    /**
+     * Fills the observables from a server answer.
+     *
+     * @param {Object} data - Print job as sent by the server.
+     */
     PrintJobItem.prototype.update = function (data) {
         var updateData = data || {};
 
@@ -254,6 +266,11 @@ $(function () {
         }
     };
 
+    /**
+     * Which columns of the table are shown.
+     *
+     * @constructor
+     */
     var TableAttributeVisibility = function () {
         this.status = ko.observable(true);
         this.user = ko.observable(true);
@@ -280,6 +297,12 @@ $(function () {
     };
 
     ////////////////////////////////////////////////////////////////////////////// VIEW MODEL
+    /**
+     * Print job table, dialogs and the plugin's settings page.
+     *
+     * @constructor
+     * @param {Array} parameters - loginStateViewModel, settingsViewModel and accessViewModel.
+     */
     function PrintjobhistoryExtendedViewModel(parameters) {
         var PLUGIN_ID = "PrintJobHistoryExtended"; // from setup.py plugin_identifier
 
@@ -407,9 +430,13 @@ $(function () {
                 self.loginState.hasPermission(permission) === true
             );
         };
-        // Mirrors _canViewHistory server-side: OctoPrint has no implication between
-        // permissions, so a holder of a write permission would otherwise be refused the
-        // table here while the API hands it over.
+        /**
+         * Mirrors _canViewHistory server-side: OctoPrint has no implication between
+         * permissions, so a holder of a write permission would otherwise be refused the
+         * table here while the API hands it over.
+         *
+         * @returns {boolean} Whether the user may see the history.
+         */
         self.canView = function () {
             return (
                 hasPermission("PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW") ||
@@ -417,9 +444,19 @@ $(function () {
                 hasPermission("PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB")
             );
         };
+        /**
+         * Whether the user may edit print jobs.
+         *
+         * @returns {boolean} Permission.
+         */
         self.canEdit = function () {
             return hasPermission("PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB");
         };
+        /**
+         * Whether the user may change OctoPrint's settings.
+         *
+         * @returns {boolean} Permission.
+         */
         self.canChangeSettings = function () {
             return hasPermission("SETTINGS");
         };
@@ -446,8 +483,12 @@ $(function () {
         self.filamentUsagePendingJobId = null;
         self.filamentUsagePendingTimeoutId = null;
 
-        // Never leave the spinner running forever: an older SpoolManagerExtended never
-        // sends the usage, and a promise we cannot keep is worse than no hint at all.
+        /**
+         * Never leave the spinner running forever: an older SpoolManagerExtended never
+         * sends the usage, and a promise we cannot keep is worse than no hint at all.
+         *
+         * @param {number} databaseId - Job waiting for its filament usage.
+         */
         self.startFilamentUsagePending = function (databaseId) {
             self.stopFilamentUsagePending();
             self.filamentUsagePendingJobId = databaseId;
@@ -457,6 +498,7 @@ $(function () {
             }, 15000);
         };
 
+        /** Stops waiting for the filament usage. */
         self.stopFilamentUsagePending = function () {
             if (self.filamentUsagePendingTimeoutId != null) {
                 window.clearTimeout(self.filamentUsagePendingTimeoutId);
@@ -531,6 +573,14 @@ $(function () {
             );
         };
 
+        /**
+         * Shows a notification.
+         *
+         * @param {string} popupType - PNotify type.
+         * @param {string} popupTitle - Title.
+         * @param {string} message - Text.
+         * @param {boolean} [hide=false] - Hide it after a while.
+         */
         self.showPopUp = function (popupType, popupTitle, message, hide) {
             if (hide) {
                 hide = hide;
@@ -576,6 +626,7 @@ $(function () {
             return webcam != null ? webcam.displayName : "";
         });
 
+        /** Deletes all print jobs after asking. */
         self.deleteDatabaseAction = function () {
             var confirmMessage = "Do you really want to delete all PrintJobHistory data?";
             if (self.pluginSettings.useExternal() == true) {
@@ -596,7 +647,11 @@ $(function () {
             }
         };
 
-        // Collect the database settings from the dialog, so they can be tested before saving.
+        /**
+         * Collect the database settings from the dialog, so they can be tested before saving.
+         *
+         * @returns {Object} Database settings from the dialog.
+         */
         self.buildDatabaseSettings = function () {
             return {
                 useExternal: self.pluginSettings.useExternal(),
@@ -609,8 +664,13 @@ $(function () {
             };
         };
 
-        // reportOutcome is false when the metadata is just being refreshed in the background,
-        // so opening the settings does not leave a "Connection successful." the user never asked for.
+        /**
+         * reportOutcome is false when the metadata is just being refreshed in the background,
+         * so opening the settings does not leave a "Connection successful." the user never asked for.
+         *
+         * @param {Object} metaData - Scheme versions and job counts.
+         * @param {boolean} reportOutcome - Show the connection result.
+         */
         self.handleDatabaseMetaDataResponse = function (metaData, reportOutcome) {
             self.databaseBusy(false);
             if (metaData == null) {
@@ -654,12 +714,14 @@ $(function () {
             }
         };
 
+        /** Refreshes scheme versions and job counts in the background. */
         self.loadDatabaseMetaData = function () {
             self.apiClient.callLoadDatabaseMetaData(function (responseData) {
                 self.handleDatabaseMetaDataResponse(responseData.metadata, false);
             });
         };
 
+        /** Tests the external database settings from the dialog. */
         self.testDatabaseConnection = function () {
             self.databaseBusy(true);
             self.databaseConnectionTestResult("Testing connection...");
@@ -678,14 +740,17 @@ $(function () {
             );
         };
 
+        /** Opens the dialog to copy the local database to the external one. */
         self.copyDatabaseAction = function () {
             $("#dialog_printJobHistoryExtended_copyDatabase").modal("show");
         };
 
+        /** Closes the copy dialog. */
         self.cancelCopyDatabaseAction = function () {
             $("#dialog_printJobHistoryExtended_copyDatabase").modal("hide");
         };
 
+        /** Copies the local database to the external one. */
         self.confirmCopyDatabaseAction = function () {
             self.databaseBusy(true);
             self.databaseConnectionTestResult("Copying data...");
@@ -727,7 +792,13 @@ $(function () {
             );
         };
 
-        // Downloads a URL as a file, rejecting on a failed or empty download.
+        /**
+         * Downloads a URL as a file, rejecting on a failed or empty download.
+         *
+         * @param {string} url - Download URL.
+         * @param {string} downloadFileName - File name to save as.
+         * @returns {Promise} Resolves once the file is saved.
+         */
         self.downloadBackupFile = function (url, downloadFileName) {
             return fetch(url)
                 .then(function (response) {
@@ -759,8 +830,10 @@ $(function () {
                 });
         };
 
-        // A scheme upgrade rewrites the database in place, so the backup is downloaded FIRST and
-        // the migration only starts once it is safely on disk.
+        /**
+         * A scheme upgrade rewrites the database in place, so the backup is downloaded FIRST and
+         * the migration only starts once it is safely on disk.
+         */
         self.upgradeDatabaseSchemeAction = function () {
             self.databaseBusy(true);
 
@@ -865,6 +938,7 @@ $(function () {
             );
         };
 
+        /** Loads the instance names for the instance filter. */
         self.loadKnownInstances = function () {
             self.apiClient.callLoadKnownInstances(
                 function (responseData) {
@@ -956,6 +1030,7 @@ $(function () {
             }
         });
 
+        /** Starts the CSV import of the chosen file. */
         self.performCSVImportFromUpload = function () {
             if (self.csvImportUploadData === undefined) return;
 
@@ -969,12 +1044,21 @@ $(function () {
             self.csvImportUploadData.submit();
         };
 
-        // download sample csv-file
+        /**
+         * URL of the sample CSV file.
+         *
+         * @returns {string} URL.
+         */
         self.sampleCSVUrl = function (printJobItem) {
             return self.apiClient.getSampleCSVUrl();
         };
 
         /////// Report - Template handling
+        /**
+         * Resets a report template to the default after asking.
+         *
+         * @param {string} reportType - `single` or `multi`.
+         */
         self.resetPrintJobReportTemplate = function (reportType) {
             var result = confirm(
                 "Do you really want reset to the default template report ?"
@@ -1000,6 +1084,12 @@ $(function () {
             }
         };
 
+        /**
+         * URL to download a report template.
+         *
+         * @param {string} reportType - `single` or `multi`.
+         * @returns {string} URL.
+         */
         self.downloadPrintJobReportTemplateUrl = function (reportType) {
             return self.apiClient.getPrintJobReportTemplateUrl(reportType);
         };
@@ -1080,6 +1170,7 @@ $(function () {
             }
         });
 
+        /** Uploads the chosen single job report template. */
         self.performSinglePrintJobReportTemplateUploadNameFromUpload = function () {
             if (self.singlePrintJobReportTemplateUploadData === undefined) return;
 
@@ -1087,6 +1178,7 @@ $(function () {
 
             self.singlePrintJobReportTemplateUploadData.submit();
         };
+        /** Uploads the chosen multi job report template. */
         self.performMultiPrintJobReportTemplateUploadNameFromUpload = function () {
             if (self.multiPrintJobReportTemplateUploadData === undefined) return;
 
@@ -1095,7 +1187,11 @@ $(function () {
             self.multiPrintJobReportTemplateUploadData.submit();
         };
 
-        // create sample report
+        /**
+         * Opens a report rendered with sample data.
+         *
+         * @param {string} reportType - `single` or `multi`.
+         */
         self.reportSamplePrintJobItem = function (reportType) {
             if (reportType == "multi") {
                 var tableQuery = self.printJobHistoryExtendedTableHelper.getTableQuery();
@@ -1108,6 +1204,12 @@ $(function () {
                     .focus();
             }
         };
+        /**
+         * URL of the report of all shown jobs or of the selected ones.
+         *
+         * @param {string} [reportAll] - `all` for every shown job.
+         * @returns {string} URL.
+         */
         self.reportMultiPrintJobItem = function (reportAll) {
             var tableQuery = null;
             if ("all" == reportAll) {
@@ -1128,6 +1230,7 @@ $(function () {
 
         ///////////////////////////////////////////////////// START: OctoPrint Hooks
 
+        /** Takes the plugin settings, initializes the dialogs and the settings reset button. */
         self.onBeforeBinding = function () {
             // assign current pluginSettings
             self.pluginSettings = self.settingsViewModel.settings.plugins[PLUGIN_ID];
@@ -1181,13 +1284,16 @@ $(function () {
             }
         };
 
-        // OctoPrint calls this whenever the current user's needs change, which includes the
-        // moment they first arrive. The core view models (files, connection) hook it for the
-        // same reason.
+        /**
+         * OctoPrint calls this whenever the current user's needs change, which includes the
+         * moment they first arrive. The core view models (files, connection) hook it for the
+         * same reason.
+         */
         self.onUserPermissionsChanged = function () {
             loadWhatThisUserMaySee();
         };
 
+        /** Loads what the user may see and opens dialogs that waited for the binding. */
         self.onAfterBinding = function () {
             // all inits were done
             loadWhatThisUserMaySee();
@@ -1211,18 +1317,30 @@ $(function () {
             }
         };
 
+        /**
+         * Remembers the user for new jobs.
+         *
+         * @param {Object} currentUser - Logged-in user.
+         */
         self.onUserLoggedIn = function (currentUser) {
             self.printJobEditDialog.setCurrentUser(currentUser);
             loadWhatThisUserMaySee();
         };
 
+        /** Clears the table. */
         self.onUserLoggedOut = function () {
             if (self.printJobEditDialog != null) {
                 self.printJobEditDialog.setCurrentUser(null);
             }
         };
 
-        // receive data from server
+        /**
+         * Handles the plugin messages: table reloads, edit dialog, filament usage, import status,
+         * optional plugins and pop-ups.
+         *
+         * @param {string} plugin - Plugin identifier.
+         * @param {Object} data - Message with its `action`.
+         */
         self.onDataUpdaterPluginMessage = function (plugin, data) {
             if (plugin != PLUGIN_ID) {
                 return;
@@ -1381,6 +1499,12 @@ $(function () {
             }
         };
 
+        /**
+         * Unused tab change hook.
+         *
+         * @param {string} next - Tab shown next.
+         * @param {string} current - Tab shown now.
+         */
         self.onTabChange = function (next, current) {
             //alert("Next:"+next +" Current:"+current);
             if ("#tab_plugin_PrintJobHistoryExtended" == next) {
@@ -1392,6 +1516,7 @@ $(function () {
 
         ///////////////////////////////////////////////////// START: DIALOG Stuff
 
+        /** Opens the statistics of the shown jobs. */
         self.showStatisticDialog = function () {
             self.statisticDialog.showDialog(
                 self.printJobHistoryExtendedTableHelper.getTableQuery(),
@@ -1421,6 +1546,12 @@ $(function () {
             }
         };
 
+        /**
+         * Opens the edit dialog of a job.
+         *
+         * @param {Object} selectedPrintJobItem - Print job item.
+         * @param {boolean} [forceCloseDialog=false] - Tell the server when the dialog shown after a print is closed.
+         */
         self.showPrintJobDetailsDialogAction = function (
             selectedPrintJobItem,
             forceCloseDialog
@@ -1497,6 +1628,7 @@ $(function () {
             assignVisibility("image");
         };
 
+        /** Opens the edit dialog for a new job entered by hand. */
         self.addNewPrintJobItem = function () {
             //            debugger
             var emptyItem = new PrintJobItem(emptyPrintJobItemAsJson);
@@ -1509,6 +1641,7 @@ $(function () {
             );
         };
 
+        /** Unused; stops in the debugger. */
         self.cloneNewPrintJobItem = function () {
             debugger;
 
@@ -1636,7 +1769,12 @@ $(function () {
         self.isQueryEndEnabled = queryEndViewModel.isEnabled;
         self.isQueryEndEnabled(false);
 
-        // - export csv data
+        /**
+         * URL to export all jobs.
+         *
+         * @param {string} exportType - `CSV`.
+         * @returns {(string|boolean)} URL, false without jobs.
+         */
         self.exportUrl = function (exportType) {
             if (self.printJobHistoryExtendedTableHelper.items().length > 0) {
                 var defaultURL = self.apiClient.getExportUrl(exportType);
@@ -1650,6 +1788,7 @@ $(function () {
         // Will be filled by table-item checkbox-subscriber
         self.selectedDatabaseIdsAsCSV = "";
 
+        /** Deletes the selected jobs after asking. */
         self.deleteSelectedPrintJobs = function () {
             if (self.selectedDatabaseIdsAsCSV.trim().length > 1) {
                 var result = confirm(
@@ -1671,6 +1810,7 @@ $(function () {
             return false;
         };
 
+        /** Opens the slicer settings comparison of the selected jobs. */
         self.compareSelectedPrintJobs = function () {
             if (self.selectedDatabaseIdsAsCSV.split(",").length >= 2) {
                 self.compareSlicerSettingsDialog.showDialog(
@@ -1702,6 +1842,11 @@ $(function () {
             }
         );
 
+        /**
+         * Unused: reads a list helper that no longer exists.
+         *
+         * @param {string} orderType - Column.
+         */
         self.sortOrderLabel = function (orderType) {
             var order = "";
 
@@ -1727,6 +1872,11 @@ $(function () {
             return order;
         };
 
+        /**
+         * Unused: reads a list helper that no longer exists.
+         *
+         * @param {string} columnToSort - Column.
+         */
         self.changeSortOrder = function (columnToSort) {
             if ("fileName" == columnToSort) {
                 if (
@@ -1754,6 +1904,12 @@ $(function () {
             }
         };
 
+        /**
+         * URL of a job's image, with a cache breaker.
+         *
+         * @param {Object} printJobItem - Print job item.
+         * @returns {string} URL.
+         */
         self.snapshotUrl = function (printJobItem) {
             return (
                 self.apiClient.getSnapshotUrl(printJobItem.snapshotFilename()) +
@@ -1762,11 +1918,17 @@ $(function () {
             );
         };
 
+        /**
+         * Element id of a job's image.
+         *
+         * @param {Object} printJobItem - Print job item.
+         * @returns {string} Id.
+         */
         self.snapshotImageId = function (printJobItem) {
             return "pjh-imageid-" + printJobItem.databaseId();
         };
 
-        // - tableSearch
+        /** Clears the search field and reloads the table. */
         self.clearTableSearchQuery = function () {
             self.printJobHistoryExtendedTableHelper.searchQuery("");
             self.printJobHistoryExtendedTableHelper.reloadItems();

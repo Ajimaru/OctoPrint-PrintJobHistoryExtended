@@ -1,3 +1,15 @@
+/**
+ * Dialog that follows a CSV import: progress, backups made and messages.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Status dialog of the CSV import.
+ *
+ * @constructor
+ */
 function PrintJobHistoryExtendedImportDialog() {
     "use strict";
 
@@ -18,6 +30,11 @@ function PrintJobHistoryExtendedImportDialog() {
     this.shouldTableReload = false;
     /////////////////////////////////////////////////////////////////////////////////////////////////// INIT
 
+    /**
+     * Keeps the API client for later calls.
+     *
+     * @param {Object} apiClient - PrintJobHistoryExtendedAPIClient.
+     */
     this.init = function (apiClient) {
         self.apiClient = apiClient;
 
@@ -26,11 +43,21 @@ function PrintJobHistoryExtendedImportDialog() {
         );
     };
 
+    /**
+     * Whether init() has run.
+     *
+     * @returns {boolean} True once initialized.
+     */
     this.isInitialized = function () {
         return self.apiClient != null;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SHOW DIALOG
+    /**
+     * Opens the dialog while the import runs.
+     *
+     * @param {function(boolean)} closeDialogHandler - Called on close; true when the table should reload.
+     */
     this.showDialog = function (closeDialogHandler) {
         self.closeDialogHandler = closeDialogHandler;
 
@@ -61,6 +88,11 @@ function PrintJobHistoryExtendedImportDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// UPDATE TEXT
+    /**
+     * Shows a status update pushed by the server (`csvImportStatus`).
+     *
+     * @param {Object} importData - Status, line number, backup paths and messages.
+     */
     this.updateText = function (importData) {
         var errorMessage = "";
 
@@ -96,6 +128,7 @@ function PrintJobHistoryExtendedImportDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE
+    /** Closes the dialog and calls the close handler. */
     this.closeDialog = function () {
         self.importPrintJobItemDialog.modal("hide");
 
