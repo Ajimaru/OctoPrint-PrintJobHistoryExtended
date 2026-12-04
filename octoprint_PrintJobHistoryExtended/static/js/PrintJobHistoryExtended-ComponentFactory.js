@@ -69,26 +69,4 @@ function PrintJobComponentFactory(pluginId) {
 
         return componentViewModel;
     };
-
-    /**
-     * Registers a demo knockout component; not used by the plugin.
-     *
-     * @param {string} name - Suffix of the component name.
-     * @returns {Object} View model of the component.
-     */
-    this.createHelloWorldComponent = function (name) {
-        var componentName = this.COMPONENT_PREFIX + "printstatusselection-" + name;
-
-        var componentViewModel = {
-            hello: ko.observable("World")
-        };
-
-        var componentTemplate = "<b>Hello <span data-bind='text: hello'></span></b>";
-
-        ko.components.register(componentName, {
-            viewModel: {instance: componentViewModel},
-            template: componentTemplate
-        });
-        return componentViewModel;
-    };
 }

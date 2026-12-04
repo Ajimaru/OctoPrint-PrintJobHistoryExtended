@@ -100,7 +100,8 @@ Reports are rendered from Jinja templates, one for a single print job and one fo
 
 - **Export** downloads all print jobs as a CSV file.
 - **Import** uploads a CSV file and either **appends** it (default) or **replaces** the
-  current database. A backup of the database is created before every import.
+  current database. A backup of the database is created before every import; spools in
+  SpoolManagerExtended are not changed.
 
 The delimiter is a comma, a header row is required and the column order doesn't matter.
 Mandatory columns are `Print result [success canceled failed]`, `File Name`,

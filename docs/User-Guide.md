@@ -102,7 +102,8 @@ loads the job's file again when it is still available. **Save** stores the chang
 
 **Statistic** sums up the jobs that match the current filter and timeframe: count, results,
 first and last date, total duration, used length and weight, file size, and how often each
-material and spool was used.
+material and spool was used. Recorded jobs count per tool; jobs imported from CSV count with
+the totals of their row.
 
 ## Comparing slicer settings
 

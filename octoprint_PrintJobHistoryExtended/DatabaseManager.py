@@ -73,6 +73,16 @@ SAFE_SQL_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 MODELS = [PluginMetaDataModel, PrintJobModel, FilamentModel, TemperatureModel, CostModel]
 
 
+def filamentsForStatistic(filaments):
+    """Filament entries of one job to count in the statistic.
+
+    Recorded jobs carry one entry per tool plus their "total"; counting both would count
+    everything twice. Imported jobs carry only the "total", which is then used.
+    """
+    perTool = [filla for filla in filaments if filla.toolId != "total"]
+    return perTool or [filla for filla in filaments if filla.toolId == "total"]
+
+
 class DatabaseManager:
     class DatabaseSettings:
         """Carrier for everything needed to open a database connection.
@@ -1643,10 +1653,7 @@ class DatabaseManager:
 
             allFilaments = job.getFilamentModels()
             if allFilaments != None:
-                for filla in allFilaments:
-                    if filla.toolId == "total":
-                        # exclude totals, otherwise everything is counted twice
-                        continue
+                for filla in filamentsForStatistic(allFilaments):
                     if StringUtils.isEmpty(filla.usedLength) == False:
                         length = length + filla.usedLength
                     if StringUtils.isEmpty(filla.usedWeight) == False:
