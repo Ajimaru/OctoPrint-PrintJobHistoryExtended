@@ -1,9 +1,20 @@
 /**
- * loadItemsFunction,
- * defaultPageSize,
- * defaultSortColumn,
- * defaultFilterName,
- * holdInitialLoad (optional, true: no query is sent until releaseLoad() is called)
+ * Paging, sorting, filtering and selection of the print job table.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Keeps the table state and asks for the matching items whenever it changes.
+ *
+ * @constructor
+ * @param {Function} loadItemsFunction - Called with the query and the observables for the
+ *     items, the total and the current item count, which it fills.
+ * @param {(number|string)} defaultPageSize - Rows per page, or `all`.
+ * @param {string} defaultSortColumn - Column sorted by.
+ * @param {string} defaultFilterName - `all`, `onlySuccess` or `onlyFailed`.
+ * @param {boolean} [holdInitialLoad] - True: no query is sent until releaseLoad() is called.
  */
 function PrintJobTableItemHelper(
     loadItemsFunction,
@@ -53,6 +64,7 @@ function PrintJobTableItemHelper(
     // once with the default filter and once with the real one, and the answers can arrive swapped.
     self.isLoadHeld = holdInitialLoad === true;
 
+    /** Sends the query held back since start-up. */
     self.releaseLoad = function () {
         if (self.isLoadHeld == false) {
             return;
@@ -61,6 +73,11 @@ function PrintJobTableItemHelper(
         self._loadItems();
     };
 
+    /**
+     * Selects or clears every row of the page.
+     *
+     * @param {boolean} checkedValue - State of the header checkbox.
+     */
     self.selectAll = function (checkedValue) {
         if (checkedValue == false) {
             self.selectedTableItems.removeAll();
@@ -70,6 +87,11 @@ function PrintJobTableItemHelper(
         }
     };
 
+    /**
+     * Keeps the header checkbox in step with a row checkbox.
+     *
+     * @param {boolean} checkedValue - State of the row checkbox.
+     */
     self.singleSelect = function (checkedValue) {
         if (checkedValue == true) {
             self.allSelectedCheckbox(true);
@@ -94,6 +116,11 @@ function PrintJobTableItemHelper(
         );
     };
 
+    /**
+     * The current query: paging, sort, filter, timeframe, search and instance.
+     *
+     * @returns {Object} Query parameters for the server.
+     */
     self.getTableQuery = function () {
         var from = Math.max(self.currentPage() * self.pageSize(), 0);
         // same "no limit" value the backend uses for its own full-table queries
@@ -125,6 +152,7 @@ function PrintJobTableItemHelper(
 
     // ################################################################################################ public functions
 
+    /** Loads the items for the current query again. */
     self.reloadItems = function () {
         self.allSelectedCheckbox(false);
         self.selectedTableItems.removeAll();
@@ -142,7 +170,11 @@ function PrintJobTableItemHelper(
         }
         return self.items();
     });
-    // ############################################## SORTING
+    /**
+     * Sorts by a column; the same column again flips the order.
+     *
+     * @param {string} newSortColumn - Column name.
+     */
     self.changeSortOrder = function (newSortColumn) {
         if (newSortColumn == self.sortColumn()) {
             // toggle
@@ -159,6 +191,12 @@ function PrintJobTableItemHelper(
         self._loadItems();
     };
 
+    /**
+     * Label of the sort order next to a column.
+     *
+     * @param {string} sortColumn - Column name.
+     * @returns {string} `(ascending)`, `(descending)` or empty.
+     */
     self.sortOrderLabel = function (sortColumn) {
         if (sortColumn == self.sortColumn()) {
             // toggle
@@ -171,38 +209,65 @@ function PrintJobTableItemHelper(
         return "";
     };
 
-    // ############################################## FILTERING
+    /**
+     * Shows all, only successful or only failed prints.
+     *
+     * @param {string} newFilterName - `all`, `onlySuccess` or `onlyFailed`.
+     */
     self.changeFilter = function (newFilterName) {
         self.selectedFilterName(newFilterName);
         self.currentPage(0);
         self._loadItems();
     };
 
+    /**
+     * Whether a result filter is active.
+     *
+     * @param {string} filterName - Filter name.
+     * @returns {boolean} True when selected.
+     */
     self.isFilterSelected = function (filterName) {
         return self.selectedFilterName() == filterName;
     };
 
+    /**
+     * Shows the jobs of one instance, or of all, in a shared database.
+     *
+     * @param {string} newInstanceName - Instance name or `all`.
+     */
     self.changeInstanceFilter = function (newInstanceName) {
         self.selectedInstanceName(newInstanceName);
         self.currentPage(0);
         self._loadItems();
     };
 
+    /**
+     * Whether an instance filter is active.
+     *
+     * @param {string} instanceName - Instance name.
+     * @returns {boolean} True when selected.
+     */
     self.isInstanceFilterSelected = function (instanceName) {
         return self.selectedInstanceName() == instanceName;
     };
 
-    // ############################################## PAGING
+    /**
+     * Shows a page of the table.
+     *
+     * @param {number} newPage - Page number, from 0.
+     */
     self.changePage = function (newPage) {
         if (newPage < 0 || newPage > self.lastPage()) return;
         self.currentPage(newPage);
     };
 
+    /** Shows the previous page. */
     self.prevPage = function () {
         if (self.currentPage() > 0) {
             self.currentPage(self.currentPage() - 1);
         }
     };
+    /** Shows the next page. */
     self.nextPage = function () {
         if (self.currentPage() < self.lastPage()) {
             self.currentPage(self.currentPage() + 1);

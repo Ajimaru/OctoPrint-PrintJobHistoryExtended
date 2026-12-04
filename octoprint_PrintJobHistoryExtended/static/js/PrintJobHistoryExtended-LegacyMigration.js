@@ -1,8 +1,17 @@
 /**
+ * Migration dialog for the data and settings of the original PrintJobHistory plugin.
+ *
+ * Author: Ajimaru
+ * License: AGPLv3
+ */
+
+/**
  * Adopting the data of a previous "PrintJobHistory" install.
  *
  * All state lives here rather than in the main view model: the dialog is self-contained
  * and only needs the plugin id to build its urls.
+ *
+ * @constructor
  */
 function PrintJobHistoryExtendedLegacyMigration() {
     "use strict";
@@ -40,6 +49,11 @@ function PrintJobHistoryExtendedLegacyMigration() {
     self.errorMessage = ko.observable(null);
     self.resultMessage = ko.observable(null);
 
+    /**
+     * Keeps the plugin id for the request URLs.
+     *
+     * @param {string} currentPluginId - Plugin identifier.
+     */
     self.init = function (currentPluginId) {
         pluginId = currentPluginId;
     };
@@ -48,6 +62,12 @@ function PrintJobHistoryExtendedLegacyMigration() {
         return "./plugin/" + pluginId + "/" + path;
     };
 
+    /**
+     * File size as B, KB or MB.
+     *
+     * @param {?number} bytes - Size in bytes.
+     * @returns {string} Text, empty without a size.
+     */
     self.formatSize = function (bytes) {
         if (bytes === undefined || bytes === null) return "";
         if (bytes < 1024) return bytes + " B";
@@ -87,6 +107,7 @@ function PrintJobHistoryExtendedLegacyMigration() {
             });
     };
 
+    /** Loads status and preview of the old install and opens the migration dialog. */
     self.showDialog = function () {
         self.conflict(false);
         self.errorMessage(null);
@@ -107,6 +128,7 @@ function PrintJobHistoryExtendedLegacyMigration() {
         });
     };
 
+    /** Copies the chosen data and settings; asks first when this install already has jobs. */
     self.migrate = function () {
         self.inProgress(true);
         self.errorMessage(null);
@@ -153,6 +175,11 @@ function PrintJobHistoryExtendedLegacyMigration() {
             });
     };
 
+    /**
+     * Undoes the last migration of data or settings.
+     *
+     * @param {string} undoKind - `data` or `settings`.
+     */
     self.undo = function (undoKind) {
         self.inProgress(true);
         self.errorMessage(null);

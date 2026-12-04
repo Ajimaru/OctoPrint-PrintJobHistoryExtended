@@ -1,3 +1,15 @@
+/**
+ * Edit dialog of a print job: fields, costs, note, image and the actions on the job.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Dialog to view and edit one print job.
+ *
+ * @constructor
+ */
 function PrintJobHistoryExtendedEditDialog() {
     "use strict";
 
@@ -53,8 +65,12 @@ function PrintJobHistoryExtendedEditDialog() {
     // Without asking for it first the call comes back 403 "Please reauthenticate with your
     // credentials", which the capture only reported as "Something went wrong".
     self.loginState = null;
-    // Supplied by the owning view model, which is the side that knows the permission
-    // names. Defaults to denying, so a caller that forgets it cannot leak a request.
+    /**
+     * Supplied by the owning view model, which is the side that knows the permission
+     * names. Defaults to denying, so a caller that forgets it cannot leak a request.
+     *
+     * @returns {boolean} Whether the user may edit print jobs.
+     */
     self.canEdit = function () {
         return false;
     };
@@ -75,23 +91,42 @@ function PrintJobHistoryExtendedEditDialog() {
     }
     self._webCamSettings = _webCamSettings;
 
-    // The templates must not reach into webCamSettings directly: OctoPrint withholds the
-    // webcam settings from a user without SETTINGS, so the object stays null for them and
-    // every such binding throws. Knockout then abandons the rest of that subtree without
-    // an error on the console - which took out the whole modal footer, leaving a read-only
-    // user with a visible Save button and a Close button that did nothing.
+    /**
+     * The templates must not reach into webCamSettings directly: OctoPrint withholds the
+     * webcam settings from a user without SETTINGS, so the object stays null for them and
+     * every such binding throws. Knockout then abandons the rest of that subtree without
+     * an error on the console - which took out the whole modal footer, leaving a read-only
+     * user with a visible Save button and a Close button that did nothing.
+     *
+     * @returns {string} Stream URL, empty without access.
+     */
     self.webCamStreamUrl = function () {
         var settings = _webCamSettings();
         return settings == null ? "" : settings.streamUrl();
     };
+    /**
+     * Whether the webcam picture is rotated by 90°.
+     *
+     * @returns {boolean} Setting value.
+     */
     self.webCamRotate90 = function () {
         var settings = _webCamSettings();
         return settings == null ? false : settings.rotate90() === true;
     };
+    /**
+     * Whether the webcam picture is flipped horizontally.
+     *
+     * @returns {boolean} Setting value.
+     */
     self.webCamFlipH = function () {
         var settings = _webCamSettings();
         return settings == null ? false : settings.flipH() === true;
     };
+    /**
+     * Whether the webcam picture is flipped vertically.
+     *
+     * @returns {boolean} Setting value.
+     */
     self.webCamFlipV = function () {
         var settings = _webCamSettings();
         return settings == null ? false : settings.flipV() === true;
@@ -155,6 +190,14 @@ function PrintJobHistoryExtendedEditDialog() {
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// INIT
 
+    /**
+     * Binds the dialog to its elements and dependencies.
+     *
+     * @param {Object} apiClient - PrintJobHistoryExtendedAPIClient.
+     * @param {Object} settingsViewModel - OctoPrint's settings view model.
+     * @param {Object} loginState - OctoPrint's login state view model.
+     * @param {function(): boolean} canEdit - Whether the user may edit print jobs.
+     */
     this.init = function (apiClient, settingsViewModel, loginState, canEdit) {
         self.apiClient = apiClient;
 
@@ -248,6 +291,7 @@ function PrintJobHistoryExtendedEditDialog() {
         );
     };
 
+    /** Opens the dialog to change the print result. */
     this.showPrintStatusDialog = function () {
         self.changePrintStatusDialog
             .modal({
@@ -265,9 +309,15 @@ function PrintJobHistoryExtendedEditDialog() {
             });
     };
 
+    /** Closes the print result dialog. */
     this.closePrintStatusDialog = function () {
         self.changePrintStatusDialog.modal("hide");
     };
+    /**
+     * Sets the print result and closes the dialog.
+     *
+     * @param {string} selectedColor - `green` for success, otherwise failed.
+     */
     this.selectedPrintStatus = function (selectedColor) {
         if ("green" == selectedColor) {
             self.printJobItemForEdit.printStatusResult("success");
@@ -277,6 +327,7 @@ function PrintJobHistoryExtendedEditDialog() {
         self.closePrintStatusDialog();
     };
 
+    /** Shows the job's slicer settings as text. */
     self.showSlicerSettingsDialog = function () {
         self._showTextAreaDialog(
             "Slicer-Settings for print job",
@@ -284,6 +335,7 @@ function PrintJobHistoryExtendedEditDialog() {
         );
     };
 
+    /** Shows the job's technical log as text. */
     self.showTechnicalLogDialog = function () {
         self._showTextAreaDialog(
             "Technical log for print job",
@@ -311,20 +363,38 @@ function PrintJobHistoryExtendedEditDialog() {
             });
     };
 
+    /** Closes the text dialog. */
     this.closeTextAreaDialog = function () {
         self.textAreaDialog.modal("hide");
     };
 
+    /**
+     * Whether init() has run.
+     *
+     * @returns {boolean} True once initialized.
+     */
     this.isInitialized = function () {
         return self.apiClient != null;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SETTER
+    /**
+     * Remembers the logged-in user for new jobs.
+     *
+     * @param {Object} currentUser - User of the login state.
+     */
     this.setCurrentUser = function (currentUser) {
         this.currentUser = currentUser;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SHOW DIALOG
+    /**
+     * Opens the dialog for a job.
+     *
+     * @param {Object} printJobItemForEdit - Print job item.
+     * @param {function(boolean)} closeDialogHandler - Called on close; true when the table should reload.
+     * @param {boolean} [fullEditMode] - Show every field for editing.
+     */
     this.showDialog = function (printJobItemForEdit, closeDialogHandler, fullEditMode) {
         if (fullEditMode != null) {
             self.fullEditMode(fullEditMode);
@@ -493,6 +563,11 @@ function PrintJobHistoryExtendedEditDialog() {
         }
     };
 
+    /**
+     * Whether fields or note differ from when the dialog opened.
+     *
+     * @returns {boolean} True with unsaved changes.
+     */
     this.hasUnsavedChanges = function () {
         // A snapshot that could not be taken means "unknown", and warning on every close
         // would train the user to click it away. Stay silent instead.
@@ -514,10 +589,12 @@ function PrintJobHistoryExtendedEditDialog() {
         return false;
     };
 
-    /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE DIALOG
-    // Forced close, triggered by the server rather than the user. No prompt here: the
-    // dialog is being taken away regardless, and a confirm nobody asked for would just
-    // hang on screen.
+    /**
+     * ///////////////////////////////////////////////////////////////////////////////////////////////// CLOSE DIALOG
+     * Forced close, triggered by the server rather than the user. No prompt here: the
+     * dialog is being taken away regardless, and a confirm nobody asked for would just
+     * hang on screen.
+     */
     this.closeDialog = function () {
         var visible = self.editPrintJobItemDialog.hasClass("in");
         if (visible == true) {
@@ -527,6 +604,7 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// ABORT PRINT JOB ITEM
+    /** Closes the dialog, asking first when there are unsaved changes. */
     this.abortPrintJobItem = function () {
         if (self.hasUnsavedChanges() == true) {
             var discard = confirm(
@@ -560,6 +638,7 @@ function PrintJobHistoryExtendedEditDialog() {
         return false;
     };
 
+    /** Stores the job and closes the dialog. */
     this.savePrintJobItem = function () {
         // check for mandatory fields
         if (
@@ -605,6 +684,7 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// DELETE PRINT JOB
+    /** Deletes the job after asking. */
     this.deletePrintJobItem = function () {
         var result = confirm("Do you really want to delete the print job?");
         if (result == true) {
@@ -621,6 +701,7 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// REPORT PRINT JOB
+    /** Opens the report of the job in a new tab. */
     this.reportPrintJobItem = function () {
         window
             .open(
@@ -702,6 +783,7 @@ function PrintJobHistoryExtendedEditDialog() {
         );
     };
 
+    /** Selects the job's file for printing and closes the dialog. */
     this.selectForPrinting = function () {
         // This closes the dialog too, so unsaved edits would be lost just as silently.
         if (self.hasUnsavedChanges() == true) {
@@ -756,6 +838,7 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// DELETE IMAGE
+    /** Deletes the job's image. */
     this.deleteImage = function () {
         var result = confirm("Do you really want to delete the image?");
         if (result == true) {
@@ -776,6 +859,7 @@ function PrintJobHistoryExtendedEditDialog() {
     var reCaptureText = "Capture";
     var takeSnapshotText = "Take snapshot";
 
+    /** First click shows the webcam stream, the next takes the snapshot. */
     this.captureImage = function () {
         self.snapshotSuccessMessageSpan.hide();
         self.snapshotErrorMessageSpan.hide();
@@ -915,14 +999,19 @@ function PrintJobHistoryExtendedEditDialog() {
         }
     };
 
+    /** Leaves the webcam stream and shows the stored image again. */
     this.cancelCaptureImage = function () {
         self.imageDisplayMode(IMAGEDISPLAYMODE_SNAPSHOTIMAGE);
         self.captureButtonText.text(reCaptureText);
         $("#printJobHistoryExtended-cancelCaptureButton").hide();
     };
 
-    // The image of a finished print is taken in the background and may arrive while the
-    // dialog for that print is already open.
+    /**
+     * The image of a finished print is taken in the background and may arrive while the
+     * dialog for that print is already open.
+     *
+     * @param {string} snapshotFilename - Image name of the job.
+     */
     this.refreshSnapshotImage = function (snapshotFilename) {
         if (self.printJobItemForEdit == null || self.snapshotImage == null) {
             return;
@@ -937,6 +1026,7 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// UPLOAD IMAGE
+    /** Uploads the chosen image file for the job. */
     this.performSnapshotUpload = function () {
         if (self.snapshotUploadData === undefined) return;
 
@@ -961,6 +1051,7 @@ function PrintJobHistoryExtendedEditDialog() {
     /////////////////////////////////////////////////////////////////////////////////////////////////// TOGGLE FULL EDIT MODE
     this.fullEditMode = ko.observable(false);
 
+    /** Switches between the short and the full edit form. */
     self.toggleFullEditMode = function () {
         self.fullEditMode(!this.fullEditMode());
     };

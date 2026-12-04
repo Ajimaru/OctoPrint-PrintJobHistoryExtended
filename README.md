@@ -1,72 +1,71 @@
 <!-- markdownlint-disable MD033 MD041 -->
 <p align="center">
-  <img
-    src="assets/img/printjobhistoryextended.svg"
-    alt="Print Job History Extended logo"
-    width="64"
-    height="64"
-  />
+  <img src="assets/img/printjobhistoryextended.svg" alt="OctoPrint‑PrintJobHistoryExtended icon" width="96" />
 </p>
-<h1 align="center">OctoPrint-PrintJobHistoryExtended</h1>
+<h1 align="center">OctoPrint‑PrintJobHistoryExtended</h1>
 <!-- markdownlint-enable MD033 MD041 -->
 
-[![License][badge-license]](LICENSE.txt)
-[![Python][badge-python]](https://python.org)
-[![OctoPrint][badge-octoprint]](https://octoprint.org)
-[![Latest Release][badge-release]](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/releases/latest)
-[![Pre-release][badge-prerelease]](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/releases)
-[![Downloads][badge-downloads]](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/releases)
-[![Made with Love][badge-love]](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended)
+[![License](https://img.shields.io/github/license/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=gnu&logoColor=white)](LICENSE.txt)
+[![Python](https://img.shields.io/badge/python-3.9--3.15-blue?style=flat-square&logo=python&logoColor=white)](https://www.python.org)
+[![OctoPrint](https://img.shields.io/badge/OctoPrint-2.0.0%2B-blue?style=flat-square&logo=octoprint&logoColor=white)](https://octoprint.org)
+[![Release](https://img.shields.io/github/v/release/Ajimaru/OctoPrint-PrintJobHistoryExtended?sort=semver&style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/releases/latest)
+[![Pre-release](https://img.shields.io/github/v/release/Ajimaru/OctoPrint-PrintJobHistoryExtended?include_prereleases&sort=semver&label=pre-release&style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/releases)
+[![Downloads](https://img.shields.io/github/downloads/Ajimaru/OctoPrint-PrintJobHistoryExtended/total?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/releases)
+[![Made with Love](https://img.shields.io/badge/made_with-%E2%9D%A4%EF%B8%8F-ff69b4?style=flat-square)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended)
 
-[badge-license]: https://img.shields.io/github/license/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=gnu&logoColor=white
-[badge-python]: https://img.shields.io/badge/python-3.9--3.15-blue?style=flat-square&logo=python&logoColor=white
-[badge-octoprint]: https://img.shields.io/badge/OctoPrint-2.0.0%2B-1a9f29?style=flat-square&logo=octoprint&logoColor=white
-[badge-release]: https://img.shields.io/github/v/release/Ajimaru/OctoPrint-PrintJobHistoryExtended?sort=semver&style=flat-square&logo=github&logoColor=white
-[badge-prerelease]: https://img.shields.io/github/v/release/Ajimaru/OctoPrint-PrintJobHistoryExtended?include_prereleases&label=prerelease&style=flat-square&logo=github&logoColor=white
-[badge-downloads]: https://img.shields.io/github/downloads/Ajimaru/OctoPrint-PrintJobHistoryExtended/total?style=flat-square&logo=github&logoColor=white&label=downloads
-[badge-love]: https://img.shields.io/badge/made_with-%E2%9D%A4%EF%B8%8F-ff69b4?style=flat-square
+**Records every print job with result, duration, temperatures, filament, cost and an image.**\
+**Browse, edit, compare and report your print history, stored in SQLite or MySQL/MariaDB.**
 
-An OctoPrint plugin that records every print job — result, duration, temperatures, filament
-use, cost, slicer settings and an image — and stores it in a database. Data is collected from
-OctoPrint itself and, where available, from other plugins; see
-[Optional plugins](#optional-plugins).
+<!-- markdownlint-disable MD033 -->
+<p align="center">
+  <img src="assets/img/print-job-table.png" width="588" alt="Print job table with filament use, notes, costs and images">
+  <br>
+  <em>Print job table – every print with filament, costs and an image</em>
+</p>
 
-## Disclaimer
+<br>
+
+<p align="center">
+  <img src="assets/img/edit-print-job-costs.png" width="640" alt="Edit dialog of a print job showing its cost breakdown">
+  <br>
+  <em>Edit dialog – costs, note and image of a single print job</em>
+</p>
+
+<!-- markdownlint-enable MD033 -->
+
+## Highlights
+
+- 📋 **Every print recorded** – result, times, temperatures, layers, file and a note
+- 🧵 **Filament and spools** – usage and material cost from SpoolManagerExtended
+- 💶 **Cost breakdown** – filament, measured electricity (Tasmota), printer wear and extras
+- 🖼️ **Image per job** – slicer preview or webcam snapshot, upload your own
+- ⚖️ **Compare slicer settings** – side by side for two or more jobs
+- 📊 **Statistics, reports and CSV** – totals per filter, printable reports, export and import
+- 🗄️ **SQLite or MySQL/MariaDB** – shared database for several OctoPrint instances
+
+## About this fork
+
+Forked from [vojtakaniok/OctoPrint-PrintJobHistory](https://github.com/vojtakaniok/OctoPrint-PrintJobHistory),\
+based on the original [OctoPrint-PrintJobHistory](https://github.com/OllisGit/OctoPrint-PrintJobHistory) by **OllisGit**.
+
+> [!NOTE]
+> I maintain this fork for my own printer setup with the help of
+> AI, and if it helps others, even better. I have tested my changes to the best of my
+> knowledge and ability; every change runs through an automated test suite, CI and security scanning
+> (CodeQL, secret scanning). Disclosed here per the OctoPrint plugin guidelines. Issues
+> and discussions are welcome.
+
+## Installation
 
 > [!CAUTION]
-> **About the codebase.** This is a personal project, in an early development stage,
+> This is a personal project, in an early development stage,
 > and I make no guarantees about its functionality or safety.
 > It has not been fully tested and should not be used in production environments.
 > **Use at your own risk.**
 
-> [!NOTE]
-> **About this project.** I built this for my own printer setup with AI,
-> and if it helps others, even better.
-> I have tested it to the best of my knowledge and ability, and every change is backed
-> by an automated test suite that runs in CI.
-> Disclosed here per the OctoPrint plugin guidelines. Issues and PRs are welcome.
-
-## Origin
-
-This plugin is a fork descending from:
-
-- [OllisGit/OctoPrint-PrintJobHistory](https://github.com/OllisGit/OctoPrint-PrintJobHistory) — original project
-- [vojtakaniok/OctoPrint-PrintJobHistory](https://github.com/vojtakaniok/OctoPrint-PrintJobHistory) — fork this repository is based on
-
-This fork is maintained by [Ajimaru](https://github.com/Ajimaru).
-
-## Requirements
-
-- **OctoPrint 2.0.0 or newer.** The OctoPrint 1.x branch is **not supported**: the plugin
-  declines to load on a 1.x core.
-- **Python 3.9 to 3.15**, the versions OctoPrint 2.x runs on.
-
-## Installation
-
 > [!WARNING]
-> Create a backup of your OctoPrint instance before installing this plugin. If you already
-> use the original PrintJobHistory plugin, read
-> [Migrating from PrintJobHistory](#migrating-from-printjobhistory) first.
+> Back up OctoPrint before installing. Coming from PrintJobHistory? Read the
+> [migration notes](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki/User-Guide#migrating-from-printjobhistory) first.
 
 In OctoPrint, open **Settings → Plugin Manager → Get More…**, paste this URL
 under **… from URL**, click **Install** and restart OctoPrint:
@@ -79,88 +78,13 @@ The link always installs the newest stable release; updates then arrive through
 OctoPrint's Software Update. Pre-releases and older versions are on the
 [releases page](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/releases).
 
-## Features
+## Documentation
 
-Recorded per print job:
+Configuration, usage and development notes live in the **[wiki](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki)**:
 
-- Result (success, fail, cancel), start and end time, and the resulting duration
-- Bed and tool temperatures — one selectable tool is recorded
-- User, filename and file size
-- A note, written in a rich-text editor
-- A single image: a webcam snapshot or the slicer thumbnail from the file
-- Printed layers and height
-- Spool name, material, used and calculated length, used weight, and filament cost
-- Cost breakdown: filament, electricity (measured, when a Tasmota plug reports it),
-  printer wear and free-form other costs
-- Slicer settings, with a side-by-side comparison between two jobs
-
-In the user interface:
-
-- List, filter, sort the print job table, and choose which columns it shows
-- Add, edit and delete single print jobs, and capture or upload an image
-- Statistics across the recorded jobs
-- Re-select a recorded job's file for printing, when the file is still available
-- CSV export and import, including export of data from the PrintHistory plugin
-
-Storage and access:
-
-- SQLite by default, or an external MySQL/MariaDB database
-- Separate OctoPrint permissions for viewing, editing and deleting print jobs
-
-> [!NOTE]
-> Report diagrams are not included.
-
-## Optional plugins
-
-Two plugins unlock data this plugin cannot collect on its own. If either is missing, a
-one-time hint points at it; the check can be switched off in the settings.
-
-- [SpoolManagerExtended](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended) (2.0.0+, including its alpha, beta and dev builds) — filament usage, spool assignment and material cost
-- [Tasmota](https://plugins.octoprint.org/plugins/tasmota/) — measured electricity cost
-
-These are used when present and never asked for:
-
-- [DisplayLayerProgress](https://plugins.octoprint.org/plugins/DisplayLayerProgress/) (1.26.0+) — printed layers and height
-- [Cura Thumbnails](https://plugins.octoprint.org/plugins/UltimakerFormatPackage/) — preview image
-- [PrusaSlicer Thumbnails](https://plugins.octoprint.org/plugins/prusaslicerthumbnails/) — preview image
-- [CostEstimation](https://plugins.octoprint.org/plugins/costestimation/) — its cost settings are imported once, so they do not have to be entered again
-- [PrintHistory](https://plugins.octoprint.org/plugins/printhistory/) — import source for its recorded jobs
-
-> [!NOTE]
-> Filament tracking is no longer a choice between plugins: it is simply on whenever
-> SpoolManagerExtended is installed. Configurations still naming FilamentManager or
-> Spoolman are migrated forward automatically.
-
-## Screenshots
-
-![Plugin tab](screenshots/plugin-tab.png "The print job table")
-![Edit print job](screenshots/editPrintJob-dialog.png "Editing a single print job")
-![Change print status](screenshots/editPrintJob-changeStatus-dialog.png "Changing a print's status")
-![Statistics](screenshots/statistics-dialog.png "Print statistics")
-![Settings](screenshots/plugin-settings.png "Plugin settings")
-
-## Migrating from PrintJobHistory
-
-This plugin uses its own identifier, so it can be installed **alongside** the original
-[PrintJobHistory](https://github.com/vojtakaniok/OctoPrint-PrintJobHistory) plugin. Both
-keep separate databases, snapshots and settings.
-
-To adopt the data of an existing PrintJobHistory install, open
-*Settings* → *Print Job History Extended*. While there is something to migrate, a banner
-offers a migration dialog; afterwards it stays reachable under the *Storage* tab.
-
-The dialog shows what the old database holds and lets you pick what to copy — the database
-and snapshots are preselected, backups are not. Settings can be copied along, except those
-pointing at the old plugin's data folder.
-
-Good to know:
-
-- Files are **copied, never moved** — the original plugin keeps working with its own data.
-- If this install already has print jobs, the migration stops and asks before replacing
-  anything. Replaced files are kept as `<name>.pre-migration-<timestamp>`.
-- Each migration can be **undone** (data and settings separately) from the same dialog.
-- The plugin holds its database open while running, so a migration ends with a prompt to
-  **restart OctoPrint** — the copied print jobs only appear afterwards.
+- [Configuration](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki/Configuration) – recording, costs, camera, reports, storage and permissions
+- [User Guide](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki/User-Guide) – table, edit dialog, statistics, compare, reports and migration
+- [Development Guide](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki/Development-Guide) – architecture, hooks, REST API and code reference
 
 ## Code of Conduct
 
@@ -168,7 +92,68 @@ This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
 
 ## License
 
-AGPLv3 — see [LICENSE.txt](LICENSE.txt).
+AGPL-3.0 – see [LICENSE.txt](LICENSE.txt). The bundled JavaScript libraries (Quill, Day.js,
+jQuery DateTimePicker) keep their own licenses – see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-The bundled JavaScript libraries (Quill, Day.js, jQuery DateTimePicker) keep their own
-licenses — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Support
+
+- 🐛 [Issues](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/issues) – bug reports and feature requests
+- 💬 [Discussions](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/discussions) – questions, ideas and show-and-tell
+
+## 100% Badge Coverage
+
+Every status and quality badge of this project, grouped by topic.
+
+<!-- markdownlint-disable MD033 -->
+<details>
+<summary>Show all badges</summary>
+
+### 🏗️ Build & Test
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Ajimaru/OctoPrint-PrintJobHistoryExtended/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/actions/workflows/ci.yml?query=branch%3Amain)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/Ajimaru/OctoPrint-PrintJobHistoryExtended/codeql.yml?branch=main&style=flat-square&label=CodeQL&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/actions/workflows/codeql.yml?query=branch%3Amain)
+[![Release](https://img.shields.io/github/actions/workflow/status/Ajimaru/OctoPrint-PrintJobHistoryExtended/release.yaml?style=flat-square&label=release&logo=githubactions&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/actions/workflows/release.yaml)
+[![Wiki sync](https://img.shields.io/github/actions/workflow/status/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki-sync.yml?branch=main&style=flat-square&label=wiki&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/actions/workflows/wiki-sync.yml?query=branch%3Amain)
+
+### 🧪 Code Quality
+
+[![Code style: Ruff](https://img.shields.io/badge/code%20style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64)](https://github.com/astral-sh/ruff)
+[![Imports: isort](https://img.shields.io/badge/%20imports-isort-%231674b1?style=flat-square&labelColor=ef8336&logo=python&logoColor=white)](https://pycqa.github.io/isort/)
+[![Code style: prettier](https://img.shields.io/badge/code_style-prettier-ff69b4?style=flat-square&logo=prettier&logoColor=white)](https://github.com/prettier/prettier)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?style=flat-square&logo=pre-commit&logoColor=white)](https://pre-commit.com/)
+[![Codacy](https://img.shields.io/badge/code%20quality-not%20set%20up-lightgrey?style=flat-square&logo=codacy&logoColor=white)](https://app.codacy.com/gh/Ajimaru/OctoPrint-PrintJobHistoryExtended/dashboard)
+[![Coverage](https://img.shields.io/codecov/c/github/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=codecov&logoColor=white)](https://codecov.io/gh/Ajimaru/OctoPrint-PrintJobHistoryExtended)
+
+### 🔄 Release
+
+[![Versioning: PEP 440](https://img.shields.io/badge/versioning-PEP%20440-blue?style=flat-square&logo=python&logoColor=white)](https://peps.python.org/pep-0440/)
+[![Release date](https://img.shields.io/github/release-date/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/releases)
+[![Maintenance](https://img.shields.io/maintenance/yes/2026?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/graphs/commit-activity)
+
+### 📊 Activity
+
+[![Open issues](https://img.shields.io/github/issues/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/issues?q=is%3Aissue%20state%3Aopen)
+[![Closed issues](https://img.shields.io/github/issues-closed-raw/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/issues?q=is%3Aissue%20state%3Aclosed)
+[![Open PRs](https://img.shields.io/github/issues-pr/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/pulls?q=is%3Apr%20is%3Aopen)
+[![Closed PRs](https://img.shields.io/github/issues-pr-closed/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/pulls?q=is%3Apr%20is%3Aclosed)
+[![Last commit](https://img.shields.io/github/last-commit/Ajimaru/OctoPrint-PrintJobHistoryExtended/main?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/commits/main)
+[![Commit activity](https://img.shields.io/github/commit-activity/y/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/graphs/commit-activity)
+[![Contributors](https://img.shields.io/github/contributors/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=github&logoColor=white)](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/graphs/contributors)
+
+### 🧾 Metadata
+
+![Code size](https://img.shields.io/github/languages/code-size/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=github&logoColor=white)
+[![Security policy](https://img.shields.io/badge/security-policy-blue?style=flat-square&logo=github&logoColor=white)](SECURITY.md)
+![Languages](https://img.shields.io/github/languages/count/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=github&logoColor=white)
+![Top language](https://img.shields.io/github/languages/top/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=flat-square&logo=github&logoColor=white)
+
+</details>
+<!-- markdownlint-enable MD033 -->
+
+---
+
+![Stars](https://img.shields.io/github/stars/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=social&logo=github)
+![Forks](https://img.shields.io/github/forks/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=social&logo=github)
+![Watchers](https://img.shields.io/github/watchers/Ajimaru/OctoPrint-PrintJobHistoryExtended?style=social&logo=github)
+
+**Like this plugin?** ⭐ Star the repo and share it with the OctoPrint community!

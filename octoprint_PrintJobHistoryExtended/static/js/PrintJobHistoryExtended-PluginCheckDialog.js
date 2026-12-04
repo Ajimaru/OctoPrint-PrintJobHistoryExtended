@@ -1,3 +1,15 @@
+/**
+ * Dialog that names optional plugins that are missing.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Hint about missing optional plugins, with a switch to turn the check off.
+ *
+ * @constructor
+ */
 function PrintJobHistoryExtendedPluginCheckDialog() {
     "use strict";
 
@@ -13,6 +25,12 @@ function PrintJobHistoryExtendedPluginCheckDialog() {
     self.confirmButton = null;
     self.deactivatePluginCheck = ko.observable(false);
 
+    /**
+     * Keeps the API client and the plugin settings.
+     *
+     * @param {Object} apiClient - PrintJobHistoryExtendedAPIClient.
+     * @param {Object} pluginSettings - The plugin's settings observables.
+     */
     self.init = function (apiClient, pluginSettings) {
         self.apiClient = apiClient;
         myPluginSettings = pluginSettings;
@@ -21,14 +39,25 @@ function PrintJobHistoryExtendedPluginCheckDialog() {
         self.confirmButton = $("button.btn-confirm", self.missingPluginsDialog);
     };
 
+    /**
+     * Whether init() has run.
+     *
+     * @returns {boolean} True once initialized.
+     */
     this.isInitialized = function () {
         return self.apiClient != null;
     };
 
+    /** Closes the dialog. */
     this.hideDialog = function () {
         self.missingPluginsDialog.modal("hide");
     };
 
+    /**
+     * Opens the dialog unless it is shown already.
+     *
+     * @param {string} dialogMessage - HTML list of the missing plugins from the server.
+     */
     this.showMissingPluginsDialog = function (dialogMessage) {
         if (
             self.missingPluginsDialog != null &&

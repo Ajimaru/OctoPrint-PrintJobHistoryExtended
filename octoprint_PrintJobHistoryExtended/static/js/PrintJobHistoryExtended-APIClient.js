@@ -1,3 +1,17 @@
+/**
+ * REST client for the Print Job History Extended blueprint routes.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Builds the plugin's URLs and calls its blueprint routes.
+ *
+ * @constructor
+ * @param {string} pluginId - Plugin identifier.
+ * @param {string} baseUrl - OctoPrint's base URL.
+ */
 function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
     "use strict";
 
@@ -30,14 +44,30 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         return urlContext;
     };
 
+    /**
+     * URL to download the SQLite database file.
+     *
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.getDownloadDatabaseUrl = function (exportType) {
         return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/downloadDatabase");
     };
 
+    /**
+     * URL of a sample CSV file with every column.
+     *
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.getSampleCSVUrl = function () {
         return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/sampleCSV");
     };
 
+    /**
+     * URL to download a database backup.
+     *
+     * @param {string} backupFileName - Backup file name.
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.getDatabaseBackupDownloadUrl = function (backupFileName) {
         return _addApiKeyIfNecessary(
             "./plugin/" +
@@ -47,16 +77,33 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /**
+     * URL to export a dump of the database.
+     *
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.getDatabaseDumpExportUrl = function () {
         return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/exportDatabaseDump");
     };
 
+    /**
+     * URL to export the print jobs.
+     *
+     * @param {string} exportType - Export format, `CSV`.
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.getExportUrl = function (exportType) {
         return _addApiKeyIfNecessary(
             "./plugin/" + this.pluginId + "/exportPrintJobHistory/" + exportType
         );
     };
 
+    /**
+     * URL of a print job image.
+     *
+     * @param {string} snapshotFilename - Image name of the job.
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.getSnapshotUrl = function (snapshotFilename) {
         //http://localhost:5000/plugin/PrintJobHistory/printJobSnapshot/20191003-153311
         return _addApiKeyIfNecessary(
@@ -64,6 +111,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /**
+     * URL of the report of one print job.
+     *
+     * @param {(number|string)} databaseId - Job id, or `sample`.
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.callCreateSingleReportUrl = function (databaseId) {
         //http://localhost:5000/plugin/PrintJobHistory/singlePrintJobReport/5
         return _addApiKeyIfNecessary(
@@ -71,6 +124,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /**
+     * URL of the report of several print jobs.
+     *
+     * @param {(Object|string)} tableQuery - Table query, or `sample`.
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.callCreateMultiReportUrl = function (tableQuery) {
         var query = _buildRequestQuery(tableQuery);
         var urlToCall =
@@ -78,6 +137,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         return _addApiKeyIfNecessary(urlToCall);
     };
 
+    /**
+     * Unused: points to a route the server does not have.
+     *
+     * @param {number} databaseId - Job id.
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.getMultiReportUrl = function (databaseId) {
         //http://localhost:5000/plugin/PrintJobHistory/multiPrintJobReport/5
         return _addApiKeyIfNecessary(
@@ -85,6 +150,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /**
+     * URL to download a report template.
+     *
+     * @param {string} reportType - `single` or `multi`.
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.getPrintJobReportTemplateUrl = function (reportType) {
         //http://localhost:5000/plugin/PrintJobHistory/downloadSinglePrintJobReportTemplate
         return _addApiKeyIfNecessary(
@@ -92,6 +163,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
+    /**
+     * URL to upload a print job image.
+     *
+     * @param {string} snapshotFilename - Image name of the job.
+     * @returns {string} URL, with the API key when the UI uses one.
+     */
     this.uploadSnapshotUrl = function (snapshotFilename) {
         //http://localhost:5000/plugin/PrintJobHistory/printJobSnapshot/20191003-153311
         return _addApiKeyIfNecessary(
@@ -99,7 +176,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         );
     };
 
-    // load FILTERED/SORTED PrintJob-Items
+    /**
+     * Loads one page of print jobs.
+     *
+     * @param {Object} tableQuery - Paging, sorting and filter of the table.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callLoadPrintJobsByQuery = function (tableQuery, responseHandler) {
         var query = _buildRequestQuery(tableQuery);
         var urlToCall =
@@ -119,7 +201,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
             //countdownCircle = null;
         });
     };
-    // load STATISTICS PrintJob-Items
+    /**
+     * Loads the statistics of the jobs matching the table query.
+     *
+     * @param {Object} tableQuery - Filter of the table.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callLoadStatisticsByQuery = function (tableQuery, responseHandler) {
         var query = _buildRequestQuery(tableQuery);
         var urlToCall =
@@ -136,7 +223,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
-    // load COMPARE SlicerSettigs
+    /**
+     * Loads the slicer settings of several jobs side by side.
+     *
+     * @param {string} selectedJobDatabaseIds - Job ids, comma separated.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callCompareSlicerSettings = function (selectedJobDatabaseIds, responseHandler) {
         var urlToCall =
             this.baseUrl +
@@ -155,6 +247,11 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
+    /**
+     * Deletes the database (a new, empty one is created).
+     *
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callDeleteDatabase = function (responseHandler) {
         $.ajax({
             //url: API_BASEURL + "plugin/"+PLUGIN_ID+"/loadPrintJobHistory",
@@ -168,6 +265,13 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
+    /**
+     * Tests the connection to an external database.
+     *
+     * @param {Object} databaseSettings - Connection settings.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {function()} [errorHandler] - Called when the request fails.
+     */
     this.callTestDatabaseConnection = function (
         databaseSettings,
         responseHandler,
@@ -190,6 +294,11 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
             });
     };
 
+    /**
+     * Loads scheme version and job counts of the databases.
+     *
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callLoadDatabaseMetaData = function (responseHandler) {
         $.ajax({
             url: this.baseUrl + "plugin/" + this.pluginId + "/loadDatabaseMetaData",
@@ -211,6 +320,13 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
             });
     };
 
+    /**
+     * Copies the local database into an external one.
+     *
+     * @param {Object} databaseSettings - Connection settings.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {function()} [errorHandler] - Called when the request fails.
+     */
     this.callCopyDatabase = function (databaseSettings, responseHandler, errorHandler) {
         $.ajax({
             url: this.baseUrl + "plugin/" + this.pluginId + "/copyDatabase",
@@ -229,6 +345,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
             });
     };
 
+    /**
+     * Creates a backup of the local database without upgrading it.
+     *
+     * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {function()} [errorHandler] - Called when the request fails.
+     */
     this.callCreateDatabaseBackup = function (responseHandler, errorHandler) {
         $.ajax({
             url: this.baseUrl + "plugin/" + this.pluginId + "/createDatabaseBackup",
@@ -244,6 +366,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
             });
     };
 
+    /**
+     * Upgrades the scheme of the database in use.
+     *
+     * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {function()} [errorHandler] - Called when the request fails.
+     */
     this.callUpgradeDatabaseScheme = function (responseHandler, errorHandler) {
         $.ajax({
             url: this.baseUrl + "plugin/" + this.pluginId + "/upgradeDatabaseScheme",
@@ -259,6 +387,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
             });
     };
 
+    /**
+     * Loads the instance names stored in the database.
+     *
+     * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {function()} [errorHandler] - Called when the request fails.
+     */
     this.callLoadKnownInstances = function (responseHandler, errorHandler) {
         $.ajax({
             url: this.baseUrl + "plugin/" + this.pluginId + "/loadKnownInstances",
@@ -274,7 +408,13 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
             });
     };
 
-    // remove PrintJob-Item
+    /**
+     * Creates or updates a print job.
+     *
+     * @param {(number|string)} databaseId - Job id.
+     * @param {Object} printJobItem - Job data.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callStorePrintJob = function (databaseId, printJobItem, responseHandler) {
         var jsonPayload = ko.toJSON(printJobItem);
 
@@ -291,7 +431,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
-    // remove PrintJob-Item
+    /**
+     * Deletes a print job.
+     *
+     * @param {number} databaseId - Job id.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callRemovePrintJob = function (databaseId, responseHandler) {
         $.ajax({
             //url: API_BASEURL + "plugin/"+PLUGIN_ID+"/loadPrintJobHistory",
@@ -307,7 +452,13 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
-    // is the file of this PrintJob-Item still there to be selected?
+    /**
+     * Asks whether the job's file can still be selected for printing.
+     *
+     * @param {number} databaseId - Job id.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {function()} [errorHandler] - Called when the request fails.
+     */
     this.callLoadPrintJobReprintable = function (
         databaseId,
         responseHandler,
@@ -332,9 +483,15 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
             });
     };
 
-    // select PrintJob-Item for printing
-    // A failed selection answers with an error status, not with 200: the dialog closes on
-    // success, so treating a failure as success would throw away unsaved edits.
+    /**
+     * Selects the job's file for printing.
+     * A failed selection answers with an error status, not with 200: the dialog closes on
+     * success, so treating a failure as success would throw away unsaved edits.
+     *
+     * @param {number} databaseId - Job id.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {function()} [errorHandler] - Called when the request fails.
+     */
     this.callSelectPrintJobForPrinting = function (
         databaseId,
         responseHandler,
@@ -360,7 +517,7 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
             });
     };
 
-    // confirm the message dialog
+    /** Marks the message dialog as confirmed. */
     this.callConfirmMessageDialog = function () {
         $.ajax({
             url: this.baseUrl + "plugin/" + this.pluginId + "/confirmMessageDialog",
@@ -370,7 +527,7 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
-    // deactivate the Plugin/Check
+    /** Turns the optional plugin check off. */
     this.callDeactivatePluginCheck = function () {
         $.ajax({
             url: this.baseUrl + "plugin/" + this.pluginId + "/deactivatePluginCheck",
@@ -380,6 +537,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
+    /**
+     * Resets a report template to the default.
+     *
+     * @param {string} reportType - `single` or `multi`.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callResetPrintJobReportTemplate = function (reportType, responseHandler) {
         $.ajax({
             url:
@@ -394,6 +557,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
+    /**
+     * Takes a webcam snapshot for a job now.
+     *
+     * @param {string} snapshotFilename - Image name of the job.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callTakeSnapshot = function (snapshotFilename, responseHandler) {
         $.ajax({
             url:
@@ -408,7 +577,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
-    // delete snapshotImage
+    /**
+     * Deletes the image of a job.
+     *
+     * @param {string} snapshotFilename - Image name of the job.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callDeleteSnapshotImage = function (snapshotFilename, responseHandler) {
         $.ajax({
             url:
@@ -423,6 +597,11 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
+    /**
+     * Tells the server the edit dialog shown after a print was closed.
+     *
+     * @param {function(Object)} responseHandler - Gets the answer.
+     */
     this.callForceCloseEditDialog = function (responseHandler) {
         $.ajax({
             //url: API_BASEURL + "plugin/"+PLUGIN_ID+"/loadPrintJobHistory",
