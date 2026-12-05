@@ -7,13 +7,13 @@
                 class="close"
                 data-dismiss="modal"
                 aria-hidden="true">×</button>
-        <h3>Migrate from Print Job History</h3>
+        <h3>{{ _("Migrate from Print Job History") }}</h3>
     </div>
 
     <div class="modal-body">
 
         <div data-bind="visible: !status().available">
-            <p>No previous <b>PrintJobHistory</b> installation was found. There is nothing to migrate.</p>
+            <p>{{ _("No previous <b>PrintJobHistory</b> installation was found. There is nothing to migrate.") }}</p>
         </div>
 
         <div data-bind="visible: status().available">
@@ -21,42 +21,38 @@
             <!-- The restart is what actually puts the migrated database into use -->
             <div class="alert alert-warning"
                  data-bind="visible: status().restartRequired">
-                <b>A restart is needed to finish the migration.</b>
-                The plugin keeps its database open while running, so the copied print jobs
-                only appear after the OctoPrint server has restarted.
+                <b>{{ _("A restart is needed to finish the migration.") }}</b>
+                {{ _("The plugin keeps its database open while running, so the copied print jobs only appear after the OctoPrint server has restarted.") }}
                 <div style="margin-top:8px">
                     <button class="btn btn-primary"
                             data-bind="enable: !restartInProgress(), click: restartServer">
                         <i class="icon-spinner icon-spin"
                            data-bind="visible: restartInProgress"></i>
-                        Restart OctoPrint now
+                        {{ _("Restart OctoPrint now") }}
                     </button>
-                    <small style="margin-left:6px">Not while a print is running.</small>
+                    <small style="margin-left:6px">{{ _("Not while a print is running.") }}</small>
                 </div>
             </div>
 
             <div class="alert alert-success"
                  data-bind="visible: status().done() && !status().restartRequired()">
-                <b>This installation has already been migrated.</b>
-                To run the migration again, undo the previous one first.
+                <b>{{ _("This installation has already been migrated.") }}</b>
+                {{ _("To run the migration again, undo the previous one first.") }}
             </div>
 
             <p>
-                Data of a previous <b>PrintJobHistory</b> install was found in
-                <code data-bind="text: status().dataFolder"></code>.
-                The files are <b>copied</b>, never moved — the other plugin keeps working with its own data.
+                {{ _('Data of a previous <b>PrintJobHistory</b> install was found in <code data-bind="text: status().dataFolder"></code>. The files are <b>copied</b>, never moved — the other plugin keeps working with its own data.') }}
             </p>
 
             <!-- Preview of what the old database holds -->
             <div class="alert alert-info" data-bind="visible: preview().readable">
-                <b><span data-bind="text: preview().jobCount"></span> print jobs</b>
+                <b>{{ _('<span data-bind="text: preview().jobCount"></span> print jobs') }}</b>
                 <span data-bind="visible: preview().schemeVersion">
-                    (database scheme <span data-bind="text: preview().schemeVersion"></span>)
+                    {{ _('(database scheme <span data-bind="text: preview().schemeVersion"></span>)') }}
                 </span>
                 <div data-bind="visible: preview().firstJobDate">
                     <small>
-                        from <span data-bind="text: preview().firstJobDate"></span>
-                        to <span data-bind="text: preview().lastJobDate"></span>
+                        {{ _('from <span data-bind="text: preview().firstJobDate"></span> to <span data-bind="text: preview().lastJobDate"></span>') }}
                     </small>
                 </div>
                 <ul style="margin-top:8px" data-bind="foreach: preview().jobs">
@@ -67,23 +63,23 @@
                     </li>
                 </ul>
                 <small data-bind="visible: preview().moreJobs > 0">
-                    … and <span data-bind="text: preview().moreJobs"></span> more
+                    {{ _('… and <span data-bind="text: preview().moreJobs"></span> more') }}
                 </small>
             </div>
 
             <div class="alert alert-warning"
                  data-bind="visible: status().available && !preview().readable">
-                The previous database could not be read, so no summary can be shown. The copy can still be attempted.
+                {{ _("The previous database could not be read, so no summary can be shown. The copy can still be attempted.") }}
             </div>
 
-            <h4>What to copy</h4>
+            <h4>{{ _("What to copy") }}</h4>
             <table class="table table-condensed">
                 <thead>
                     <tr>
                         <th style="width:20px"></th>
-                        <th>Name</th>
-                        <th>Type</th>
-                        <th style="text-align:right">Size</th>
+                        <th>{{ _("Name") }}</th>
+                        <th>{{ _("Type") }}</th>
+                        <th style="text-align:right">{{ _("Size") }}</th>
                     </tr>
                 </thead>
                 <tbody data-bind="foreach: files">
@@ -107,18 +103,17 @@
             <label class="checkbox">
                 <input type="checkbox"
                        data-bind="checked: includeSettings, enable: status().hasSettings">
-                Also copy the settings of the previous installation
-                <small data-bind="visible: !status().hasSettings">(the previous install has no stored settings)</small>
+                {{ _("Also copy the settings of the previous installation") }}
+                <small data-bind="visible: !status().hasSettings">{{ _("(the previous install has no stored settings)") }}</small>
             </label>
 
             <!-- Shown when this install already holds print jobs of its own -->
             <div class="alert alert-error" data-bind="visible: conflict">
-                <b>This installation already has print jobs.</b>
+                <b>{{ _("This installation already has print jobs.") }}</b>
                 <div data-bind="text: errorMessage"></div>
                 <label class="checkbox" style="margin-top:8px">
                     <input type="checkbox" data-bind="checked: overwriteExisting">
-                    Replace them with the data from the previous install
-                    (the replaced files are kept as <code>.pre-migration-…</code> and can be undone)
+                    {{ _("Replace them with the data from the previous install (the replaced files are kept as <code>.pre-migration-…</code> and can be undone)") }}
                 </label>
             </div>
 
@@ -139,21 +134,23 @@
               data-bind="visible: status().databaseUndoAvailable() || status().settingsUndoAvailable()">
             <button class="btn btn-warning"
                     data-bind="visible: status().databaseUndoAvailable, click: function(){ $data.undo('database'); }">
-                Undo data migration
+                {{ _("Undo data migration") }}
             </button>
             <button class="btn btn-warning"
                     data-bind="visible: status().settingsUndoAvailable, click: function(){ $data.undo('settings'); }">
-                Undo settings migration
+                {{ _("Undo settings migration") }}
             </button>
         </span>
-        <button class="btn" data-dismiss="modal" aria-hidden="true">Close</button>
+        <button class="btn"
+                data-dismiss="modal"
+                aria-hidden="true">{{ _("Close") }}</button>
         <button class="btn btn-primary"
                 data-bind="visible: status().available,
                            enable: !inProgress() && !status().done(),
-                           attr: {title: status().done() ? 'Already migrated - undo the previous migration first' : ''},
+                           attr: {title: status().done() ? '{{ _('Already migrated - undo the previous migration first')|esq }}' : ''},
                            click: migrate">
             <i class="icon-spinner icon-spin" data-bind="visible: inProgress"></i>
-            <span data-bind="text: status().done() ? 'Already migrated' : 'Migrate'"></span>
+            <span data-bind="text: status().done() ? '{{ _('Already migrated')|esq }}' : '{{ _('Migrate')|esq }}'"></span>
         </button>
     </div>
 </div>

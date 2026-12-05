@@ -102,7 +102,7 @@ function PrintJobHistoryExtendedLegacyMigration() {
                 if (onDone) onDone();
             })
             .fail(function () {
-                self.errorMessage("Could not read the migration status.");
+                self.errorMessage(gettext("Could not read the migration status."));
                 if (onDone) onDone();
             });
     };
@@ -152,12 +152,20 @@ function PrintJobHistoryExtendedLegacyMigration() {
             .done(function (data) {
                 self.conflict(false);
                 self.resultMessage(
-                    "Migrated " +
-                        data.copiedFiles +
-                        " entr" +
-                        (data.copiedFiles === 1 ? "y" : "ies") +
-                        (data.settingsMigrated ? " and the settings" : "") +
-                        "."
+                    _.sprintf(
+                        data.settingsMigrated
+                            ? ngettext(
+                                  "Migrated %(count)s entry and the settings.",
+                                  "Migrated %(count)s entries and the settings.",
+                                  data.copiedFiles
+                              )
+                            : ngettext(
+                                  "Migrated %(count)s entry.",
+                                  "Migrated %(count)s entries.",
+                                  data.copiedFiles
+                              ),
+                        {count: data.copiedFiles}
+                    )
                 );
                 self.loadStatus();
             })
@@ -167,7 +175,7 @@ function PrintJobHistoryExtendedLegacyMigration() {
                 self.conflict(xhr.status === 409);
                 self.errorMessage(
                     data.errorMessage ||
-                        "The migration failed. See octoprint.log for details."
+                        gettext("The migration failed. See octoprint.log for details.")
                 );
             })
             .always(function () {
@@ -192,17 +200,18 @@ function PrintJobHistoryExtendedLegacyMigration() {
         })
             .done(function (data) {
                 self.resultMessage(
-                    "Undone: " +
-                        data.restoredFiles +
-                        " file(s) and " +
-                        data.restoredSettings +
-                        " setting(s) restored."
+                    _.sprintf(
+                        gettext(
+                            "Undone: %(files)s file(s) and %(settings)s setting(s) restored."
+                        ),
+                        {files: data.restoredFiles, settings: data.restoredSettings}
+                    )
                 );
                 self.loadStatus();
             })
             .fail(function (xhr) {
                 var data = xhr.responseJSON || {};
-                self.errorMessage(data.errorMessage || "The undo failed.");
+                self.errorMessage(data.errorMessage || gettext("The undo failed."));
             })
             .always(function () {
                 self.inProgress(false);
@@ -217,7 +226,9 @@ function PrintJobHistoryExtendedLegacyMigration() {
     self.restartServer = function () {
         if (
             !confirm(
-                "Restart the OctoPrint server now? Do not do this while a print is running."
+                gettext(
+                    "Restart the OctoPrint server now? Do not do this while a print is running."
+                )
             )
         ) {
             return;
@@ -229,14 +240,18 @@ function PrintJobHistoryExtendedLegacyMigration() {
             .executeCommand("core", "restart")
             .done(function () {
                 self.resultMessage(
-                    "The server is restarting. This page will reconnect on its own."
+                    gettext(
+                        "The server is restarting. This page will reconnect on its own."
+                    )
                 );
             })
             .fail(function () {
                 self.restartInProgress(false);
                 self.errorMessage(
-                    "Could not restart the server. Restart it yourself, or from " +
-                        "OctoPrint's own restart button, to see the migrated print jobs."
+                    gettext(
+                        "Could not restart the server. Restart it yourself, or from " +
+                            "OctoPrint's own restart button, to see the migrated print jobs."
+                    )
                 );
             });
     };

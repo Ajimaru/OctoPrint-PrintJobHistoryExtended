@@ -260,7 +260,7 @@ function PrintJobHistoryExtendedEditDialog() {
             },
             done: function (e, data) {
                 self.snapshotSuccessMessageSpan.show();
-                self.snapshotSuccessMessageSpan.text("Snapshot uploaded!");
+                self.snapshotSuccessMessageSpan.text(gettext("Snapshot uploaded!"));
                 self.snapshotUploadName(undefined);
                 self.snapshotUploadData = undefined;
                 _setSnapshotImageSource(
@@ -273,7 +273,7 @@ function PrintJobHistoryExtendedEditDialog() {
                 new PNotify({
                     title: gettext("Something went wrong"),
                     text: gettext(
-                        "Maybe the filesize was to big (limit 5MB). Please consult octoprint.log for details"
+                        "Maybe the file size was too big (limit 5 MB). Please consult octoprint.log for details."
                     ),
                     type: "error",
                     hide: false
@@ -330,7 +330,7 @@ function PrintJobHistoryExtendedEditDialog() {
     /** Shows the job's slicer settings as text. */
     self.showSlicerSettingsDialog = function () {
         self._showTextAreaDialog(
-            "Slicer-Settings for print job",
+            gettext("Slicer settings of the print job"),
             self.printJobItemForEdit.slicerSettingsAsText()
         );
     };
@@ -338,7 +338,7 @@ function PrintJobHistoryExtendedEditDialog() {
     /** Shows the job's technical log as text. */
     self.showTechnicalLogDialog = function () {
         self._showTextAreaDialog(
-            "Technical log for print job",
+            gettext("Technical log for print job"),
             self.printJobItemForEdit.technicalLog()
         );
     };
@@ -608,7 +608,9 @@ function PrintJobHistoryExtendedEditDialog() {
     this.abortPrintJobItem = function () {
         if (self.hasUnsavedChanges() == true) {
             var discard = confirm(
-                "There are unsaved changes.\n\nDiscard them and close the dialog?"
+                gettext(
+                    "There are unsaved changes.\n\nDiscard them and close the dialog?"
+                )
             );
             if (discard != true) {
                 return;
@@ -647,7 +649,9 @@ function PrintJobHistoryExtendedEditDialog() {
             isEmpty(self.printJobItemForEdit.printEndDateTimeFormatted()) ||
             isEmpty(self.printJobItemForEdit.duration())
         ) {
-            alert("fields are required: filename, start/end datetime, duration");
+            alert(
+                gettext("Required fields: file name, start/end date and time, duration.")
+            );
             return;
         }
 
@@ -686,7 +690,7 @@ function PrintJobHistoryExtendedEditDialog() {
     /////////////////////////////////////////////////////////////////////////////////////////////////// DELETE PRINT JOB
     /** Deletes the job after asking. */
     this.deletePrintJobItem = function () {
-        var result = confirm("Do you really want to delete the print job?");
+        var result = confirm(gettext("Do you really want to delete the print job?"));
         if (result == true) {
             self.apiClient.callRemovePrintJob(
                 self.printJobItemForEdit.databaseId(),
@@ -788,7 +792,9 @@ function PrintJobHistoryExtendedEditDialog() {
         // This closes the dialog too, so unsaved edits would be lost just as silently.
         if (self.hasUnsavedChanges() == true) {
             var discard = confirm(
-                "There are unsaved changes.\n\nDiscard them and select this file for printing?"
+                gettext(
+                    "There are unsaved changes.\n\nDiscard them and select this file for printing?"
+                )
             );
             if (discard != true) {
                 return;
@@ -815,23 +821,30 @@ function PrintJobHistoryExtendedEditDialog() {
         if (self.printJobItemForEdit != null) {
             var fullPath = self.printJobItemForEdit.fullFileLocation();
             if (self.selectionCheckState() == "pending") {
-                toolTip = "Checking whether the file is still there...";
+                toolTip = gettext("Checking whether the file is still there...");
             } else if (self.selectionCheckState() == "failed") {
-                toolTip =
-                    "Could not check whether the file is still there. Reopen the dialog to try again.";
+                toolTip = gettext(
+                    "Could not check whether the file is still there. Reopen the dialog to try again."
+                );
             } else if (self.printJobItemForEdit.isRePrintable() == true) {
-                toolTip = "Print file: " + fullPath;
+                toolTip = _.sprintf(gettext("Print file: %(path)s"), {path: fullPath});
             } else if (self.notReprintableReason() == "placeholder") {
-                toolTip =
-                    "Selecting not possible! The printer never reported which file it was printing.";
+                toolTip = gettext(
+                    "Selecting not possible! The printer never reported which file it was printing."
+                );
             } else if (self.notReprintableReason() == "missing") {
-                toolTip =
-                    "Selecting not possible! This print job is no longer in the database.";
+                toolTip = gettext(
+                    "Selecting not possible! This print job is no longer in the database."
+                );
             } else if (self.notReprintableReason() == "unresolvable") {
-                toolTip =
-                    "Selecting not possible! The storage could not work out where this file is.";
+                toolTip = gettext(
+                    "Selecting not possible! The storage could not work out where this file is."
+                );
             } else {
-                toolTip = "Selecting not possible! File not found in " + fullPath;
+                toolTip = _.sprintf(
+                    gettext("Selecting not possible! File not found in %(path)s"),
+                    {path: fullPath}
+                );
             }
         }
         return toolTip;
@@ -840,7 +853,7 @@ function PrintJobHistoryExtendedEditDialog() {
     /////////////////////////////////////////////////////////////////////////////////////////////////// DELETE IMAGE
     /** Deletes the job's image. */
     this.deleteImage = function () {
-        var result = confirm("Do you really want to delete the image?");
+        var result = confirm(gettext("Do you really want to delete the image?"));
         if (result == true) {
             self.apiClient.callDeleteSnapshotImage(
                 self.printJobItemForEdit.snapshotFilename(),
@@ -856,8 +869,8 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// CAPTURE IMAGE
-    var reCaptureText = "Capture";
-    var takeSnapshotText = "Take snapshot";
+    var reCaptureText = gettext("Capture");
+    var takeSnapshotText = gettext("Take snapshot");
 
     /** First click shows the webcam stream, the next takes the snapshot. */
     this.captureImage = function () {
@@ -876,7 +889,7 @@ function PrintJobHistoryExtendedEditDialog() {
                 self.imageDisplayMode(IMAGEDISPLAYMODE_VIDEOSTREAM_ERROR);
                 self.snapshotErrorMessageSpan.show();
                 self.snapshotErrorMessageSpan.text(
-                    "Camera settings are not loaded yet. Try again in a moment."
+                    gettext("Camera settings are not loaded yet. Try again in a moment.")
                 );
                 return;
             }
@@ -893,7 +906,9 @@ function PrintJobHistoryExtendedEditDialog() {
                 // stop here: testing an empty url only produced a generic "went wrong"
                 self.imageDisplayMode(IMAGEDISPLAYMODE_VIDEOSTREAM_ERROR);
                 alert(
-                    "Camera-Error: Please make sure that both stream- and snapshot-url is configured in your camera-settings"
+                    gettext(
+                        "Camera-Error: Please make sure that both stream- and snapshot-url is configured in your camera-settings"
+                    )
                 );
                 return;
             }
@@ -926,7 +941,9 @@ function PrintJobHistoryExtendedEditDialog() {
                             self.imageDisplayMode(IMAGEDISPLAYMODE_VIDEOSTREAM_ERROR);
                             self.snapshotErrorMessageSpan.show();
                             self.snapshotErrorMessageSpan.text(
-                                "The snapshot URL did not return an image. Check your camera settings."
+                                gettext(
+                                    "The snapshot URL did not return an image. Check your camera settings."
+                                )
                             );
                         }
                     })
@@ -935,19 +952,22 @@ function PrintJobHistoryExtendedEditDialog() {
 
                         // say which error it was: a plain "went wrong" sent us looking in the
                         // wrong place for a session that had simply gone stale
-                        var errorMessage = "Something went wrong. Try again!";
+                        var errorMessage = gettext("Something went wrong. Try again!");
                         if (jqXHR != null && jqXHR.status == 403) {
-                            errorMessage =
-                                "Not allowed to test the camera URL. Log in again as an administrator and retry.";
+                            errorMessage = gettext(
+                                "Not allowed to test the camera URL. Log in again as an administrator and retry."
+                            );
                         } else if (
                             jqXHR != null &&
                             jqXHR.status != null &&
                             jqXHR.status != 0
                         ) {
-                            errorMessage =
-                                "Could not test the camera URL (HTTP " +
-                                jqXHR.status +
-                                "). Try again!";
+                            errorMessage = _.sprintf(
+                                gettext(
+                                    "Could not test the camera URL (HTTP %(status)s). Try again!"
+                                ),
+                                {status: jqXHR.status}
+                            );
                         }
                         self.snapshotErrorMessageSpan.show();
                         self.snapshotErrorMessageSpan.text(errorMessage);
@@ -967,11 +987,13 @@ function PrintJobHistoryExtendedEditDialog() {
                 function (responseData) {
                     if (responseData["snapshotFilename"] != undefined) {
                         self.snapshotSuccessMessageSpan.show();
-                        self.snapshotSuccessMessageSpan.text("Snapshot captured!");
+                        self.snapshotSuccessMessageSpan.text(
+                            gettext("Snapshot captured!")
+                        );
                     } else {
                         self.snapshotErrorMessageSpan.show();
                         self.snapshotErrorMessageSpan.text(
-                            "Something went wrong. Try again!"
+                            gettext("Something went wrong. Try again!")
                         );
                     }
 

@@ -4,6 +4,8 @@ Print Job History Extended records every print job (result, duration, temperatur
 use, cost, slicer settings and an image) and stores it in a database. Data is collected from
 OctoPrint itself and, where available, from other plugins.
 
+The interface follows OctoPrint's language setting; English and German are included.
+
 > [!CAUTION]
 > This is a personal project in an early development stage. It has not been fully tested;
 > use it at your own risk.

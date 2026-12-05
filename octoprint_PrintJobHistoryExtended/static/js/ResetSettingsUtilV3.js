@@ -32,7 +32,10 @@ function PrintJobHistoryExtendedResetSettingsUtilV3(pluginSettings) {
     const pluginSettingsFromPlugin = pluginSettings;
 
     const RESET_BUTTON_ID = "printJobHistoryExtended-resetSettingsButton";
-    const RESET_BUTTON_HTML = `<button id="${RESET_BUTTON_ID}" class="btn btn-warning" style="margin-right:3%; display:none">Reset Settings</button>`;
+    const RESET_BUTTON_HTML =
+        `<button id="${RESET_BUTTON_ID}" class="btn btn-warning" style="margin-right:3%; display:none">` +
+        gettext("Reset Settings") +
+        "</button>";
     const RESET_BUTTON_SELECTOR = `#${RESET_BUTTON_ID}`;
     const EVENT_NAMESPACE = ".printJobHistoryExtendedResetSettings";
 
@@ -68,9 +71,11 @@ function PrintJobHistoryExtendedResetSettingsUtilV3(pluginSettings) {
         // own footer, and a second Bootstrap 2 modal on top fires "hide" on #settings_dialog,
         // which hides this very button in the middle of the click.
         const hasConfirmed = confirm(
-            "Reset all Print Job History Extended settings to their default values?\n\n" +
-                "This includes the database connection on the Storage tab. " +
-                "The change is only applied in the dialog and takes effect once you save the settings."
+            gettext(
+                "Reset all Print Job History Extended settings to their default values?\n\n" +
+                    "This includes the database connection on the Storage tab. " +
+                    "The change is only applied in the dialog and takes effect once you save the settings."
+            )
         );
 
         if (!hasConfirmed) {
@@ -91,8 +96,10 @@ function PrintJobHistoryExtendedResetSettingsUtilV3(pluginSettings) {
 
             // only reported once the reset actually happened
             new PNotify({
-                title: "Default settings restored!",
-                text: "The plugin settings have been reset but not yet been saved.<br>Remember to save. If you reset the settings accidentally, you can reload the page to revert.",
+                title: gettext("Default settings restored!"),
+                text: gettext(
+                    "The plugin settings have been reset but not yet been saved.<br>Remember to save. If you reset the settings accidentally, you can reload the page to revert."
+                ),
                 type: "info",
                 hide: true
             });
@@ -100,8 +107,10 @@ function PrintJobHistoryExtendedResetSettingsUtilV3(pluginSettings) {
             console.error("ERROR: Plugin settings reset", error);
 
             new PNotify({
-                title: "Plugin settings reset",
-                text: "An error occurred while loading the default settings. The settings have not been changed.",
+                title: gettext("Plugin settings reset"),
+                text: gettext(
+                    "An error occurred while loading the default settings. The settings have not been changed."
+                ),
                 type: "error",
                 hide: true
             });
