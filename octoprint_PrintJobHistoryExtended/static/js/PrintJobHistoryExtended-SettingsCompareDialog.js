@@ -119,7 +119,7 @@ function CompareSlicerSettingsDialog() {
             function (responseData) {
                 var compareResult = JSON.parse(responseData);
                 // Fill headers
-                self.compareResultTableHeaders.push({fileName: "Keys"});
+                self.compareResultTableHeaders.push({fileName: gettext("Keys")});
                 for (let slicerSettingJob of compareResult.slicerSettingsJobList) {
                     self.compareResultTableHeaders.push({
                         fileName: slicerSettingJob.fileName

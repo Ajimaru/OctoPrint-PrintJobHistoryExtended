@@ -7,10 +7,10 @@
     <div id="dialog_printJobHistoryExtended_missingPlugins"
          class="modal hide fade">
         <div class="modal-header">
-            <h3 class="modal-title">Optional plugins</h3>
+            <h3 class="modal-title">{{ _("Optional plugins") }}</h3>
         </div>
         <div class="modal-body">
-            To get the real power of <b>Print Job History Extended</b> you need the following plugins installed/enabled:
+            {{ _("To get the real power of <b>Print Job History Extended</b> you need the following plugins installed/enabled:") }}
 
             <div>
                 <br>
@@ -28,10 +28,10 @@
                         <input data-bind="checked: pluginCheckDialog.deactivatePluginCheck"
                                type="checkbox"
                                style="margin-bottom: 10px">
-                        disable optional plugin check
+                        {{ _("disable optional plugin check") }}
                     </span>
                     <button class="btn btn-confirm"
-                            style="text-align:right">Close</button>
+                            style="text-align:right">{{ _("Close") }}</button>
                 </div>
             </div>
         </div>
@@ -41,30 +41,28 @@
     <div id="dialog_printJobHistoryExtended_copyDatabase"
          class="modal hide fade">
         <div class="modal-header">
-            <h3 class="modal-title">Copy print jobs to the external database</h3>
+            <h3 class="modal-title">{{ _("Copy print jobs to the external database") }}</h3>
         </div>
         <div class="modal-body">
-            <p>Copy all print jobs from the local SQLite database to the external database?</p>
+            <p>{{ _("Copy all print jobs from the local SQLite database to the external database?") }}</p>
 
             <p>
-                The print jobs already stored in the external database are <b>kept</b>. The jobs of this
-                instance are added to them, so several OctoPrint instances can share one database.
+                {{ _("The print jobs already stored in the external database are <b>kept</b>. The jobs of this instance are added to them, so several OctoPrint instances can share one database.") }}
             </p>
 
             <div class="alert">
-                Snapshot images stay on this OctoPrint instance and are <b>not</b> copied. Print jobs
-                of other instances are therefore shown without an image.
+                {{ _("Snapshot images stay on this OctoPrint instance and are <b>not</b> copied. Print jobs of other instances are therefore shown without an image.") }}
             </div>
 
             <div data-bind="visible: databaseBusy">
-                <i class="fa fa-spinner fa-spin"></i> Copying...
+                <i class="fa fa-spinner fa-spin"></i> {{ _("Copying...") }}
             </div>
         </div>
         <div class="modal-footer">
             <button class="btn"
-                    data-bind="disable: databaseBusy, click: cancelCopyDatabaseAction">Cancel</button>
+                    data-bind="disable: databaseBusy, click: cancelCopyDatabaseAction">{{ _("Cancel") }}</button>
             <button class="btn btn-primary"
-                    data-bind="disable: databaseBusy, click: confirmCopyDatabaseAction">Copy print jobs</button>
+                    data-bind="disable: databaseBusy, click: confirmCopyDatabaseAction">{{ _("Copy print jobs") }}</button>
         </div>
     </div>
 
@@ -72,12 +70,12 @@
     <div id="dialog_printJobHistoryExtended_csvImportStatus"
          class="modal hide fade">
         <div class="modal-header">
-            <h3 class="modal-title">CSV Import-Status <i class="fa fa-spinner fa-spin"
-                                                         data-bind="visible: csvImportDialog.importInProgress"></i></h3>
+            <h3 class="modal-title">{{ _("CSV Import-Status") }} <i class="fa fa-spinner fa-spin"
+                                                                    data-bind="visible: csvImportDialog.importInProgress"></i></h3>
         </div>
         <div class="modal-body">
-            <div>Status: <b data-bind="text: csvImportDialog.importStatus"></b></div>
-            <div data-bind="visible:csvImportDialog.currentLineNumber">Parsing/Importing line: <b data-bind="text: csvImportDialog.currentLineNumber"></b></div>
+            <div>{{ _("Status:") }} <b data-bind="text: csvImportDialog.importStatus"></b></div>
+            <div data-bind="visible:csvImportDialog.currentLineNumber">{{ _("Parsing/Importing line:") }} <b data-bind="text: csvImportDialog.currentLineNumber"></b></div>
             <br />
             <div data-bind="visible:csvImportDialog.successMessages">
                 <b style="white-space: pre-line"
@@ -90,16 +88,16 @@
                    data-bind="text: csvImportDialog.errorMessages"></b>
             </div>
             <br />
-            <div data-bind="visible:csvImportDialog.backupFilePath">Backup Database: <b data-bind="text: csvImportDialog.backupFilePath"></b></div>
+            <div data-bind="visible:csvImportDialog.backupFilePath">{{ _("Backup Database:") }} <b data-bind="text: csvImportDialog.backupFilePath"></b></div>
             <br />
-            <div data-bind="visible:csvImportDialog.backupSnapshotFilePath">Backup Snapshots: <b data-bind="text: csvImportDialog.backupSnapshotFilePath"></b></div>
+            <div data-bind="visible:csvImportDialog.backupSnapshotFilePath">{{ _("Backup Snapshots:") }} <b data-bind="text: csvImportDialog.backupSnapshotFilePath"></b></div>
         </div>
         <div class="modal-footer">
             <div class="control-group">
                 <div class="controls">
                     <button class="btn"
                             data-bind="disable: csvImportDialog.importInProgress, click: csvImportDialog.closeDialog"
-                            style="text-align:right">Close</button>
+                            style="text-align:right">{{ _("Close") }}</button>
                 </div>
             </div>
         </div>
@@ -192,19 +190,19 @@
                     <div class="row">
                         <div class="span12">
                             <div class="row">
-                                <div class="span4"><b>Start</b> <span data-bind="text: printJobForEditing().printStartDateTimeFormatted" /></div>
-                                <div class="span3"><b>Height</b> <span data-bind="text: printJobForEditing().printedHeight"></span>mm</div>
-                                <div class="span2"><b>Nozzle</b> <span data-bind="text: printJobForEditing().temperatureNozzle"></span>°C</div>
+                                <div class="span4"><b>{{ _("Start") }}</b> <span data-bind="text: printJobForEditing().printStartDateTimeFormatted" /></div>
+                                <div class="span3"><b>{{ _("Height") }}</b> <span data-bind="text: printJobForEditing().printedHeight"></span>mm</div>
+                                <div class="span2"><b>{{ _("Nozzle") }}</b> <span data-bind="text: printJobForEditing().temperatureNozzle"></span>°C</div>
                                 <div class="span3"></div>
                             </div>
                             <div class="row">
-                                <div class="span4"><b>End</b> <span data-bind="text: printJobForEditing().printEndDateTimeFormatted" /></div>
-                                <div class="span3"><b>Layer</b> <span data-bind="text: printJobForEditing().printedLayers"></span></div>
-                                <div class="span2"><b>Bed</b> <span data-bind="text: printJobForEditing().temperatureBed"></span>°C</div>
+                                <div class="span4"><b>{{ _("End") }}</b> <span data-bind="text: printJobForEditing().printEndDateTimeFormatted" /></div>
+                                <div class="span3"><b>{{ _("Layer") }}</b> <span data-bind="text: printJobForEditing().printedLayers"></span></div>
+                                <div class="span2"><b>{{ _("Bed") }}</b> <span data-bind="text: printJobForEditing().temperatureBed"></span>°C</div>
                                 <div class="span3"></div>
                             </div>
                             <div class="row">
-                                <div class="span4"><b>Duration</b> <span data-bind="text: printJobForEditing().durationFormatted" /></div>
+                                <div class="span4"><b>{{ _("Duration") }}</b> <span data-bind="text: printJobForEditing().durationFormatted" /></div>
                                 <div class="span3"></div>
                                 <div class="span2"></div>
                                 <div class="span3"></div>
@@ -233,7 +231,7 @@
                             <div class="row">
                                 <!--                                <div class="span4">Start <input type="text" class="input-medium" data-bind="value: printJobForEditing().printStartDateTimeFormatted" /> </div>-->
                                 <div class="span4">
-                                    Start
+                                    {{ _("Start") }}
                                     <span class="input-append datetime">
                                         <input id="printStartDateTimeExtended-picker"
                                                type="text"
@@ -243,7 +241,7 @@
                                     </span>
                                 </div>
                                 <div class="span3">
-                                    Height
+                                    {{ _("Height") }}
                                     <span class="input-append">
                                         <input type="text"
                                                class="input-small"
@@ -251,7 +249,7 @@
                                     </span>
                                 </div>
                                 <div class="span3">
-                                    Nozzle
+                                    {{ _("Nozzle") }}
                                     <span class="input-append">
                                         <input type="number"
                                                step="0.1"
@@ -265,7 +263,7 @@
                             <div class="row">
                                 <!--                                <div class="span4">End <input type="text" class="input-medium" data-bind="value: printJobForEditing().printEndDateTimeFormatted" /></div>-->
                                 <div class="span4">
-                                    End
+                                    {{ _("End") }}
                                     <span class="input-append datetime">
                                         <input id="printEndDateTimeExtended-picker"
                                                type="text"
@@ -275,13 +273,13 @@
                                     </span>
                                 </div>
                                 <div class="span3">
-                                    Layer
+                                    {{ _("Layer") }}
                                     <input type="text"
                                            class="input-mini"
                                            data-bind="value: printJobForEditing().printedLayers" />
                                 </div>
                                 <div class="span3">
-                                    Bed
+                                    {{ _("Bed") }}
                                     <span class="input-append">
                                         <input type="number"
                                                step="0.1"
@@ -294,7 +292,7 @@
                             </div>
                             <div class="row">
                                 <div class="span4">
-                                    Duration
+                                    {{ _("Duration") }}
                                     <span class="input-append">
                                         <input type="number"
                                                min="0"
@@ -333,7 +331,7 @@
                                     padding:6px 10px"
                              data-bind="visible: isFilamentUsagePending">
                             <i class="fas fa-spinner fa-spin"></i>
-                            &nbsp;Reading filament usage…
+                            &nbsp;{{ _("Reading filament usage…") }}
                         </div>
 
                         <!-- TABs General / Tool measure / Costs - TABs -->
@@ -342,17 +340,17 @@
                             {# TAB - NAVIGATION #}
                             <ul class="nav nav-tabs" id="editPrintJobExtendedTabs">
                                 <li class="active"><a href="#tab-pjhe-editjob-total"
-                                                      data-toggle="tab">General</a></li>
-                                <li data-bind="visible: printJobForEditing().isMultiToolPrint"><a href="#tab-pjhe-editjob-details" data-toggle="tab">Tool measurement</a></li>
+                                                      data-toggle="tab">{{ _("General") }}</a></li>
+                                <li data-bind="visible: printJobForEditing().isMultiToolPrint"><a href="#tab-pjhe-editjob-details" data-toggle="tab">{{ _("Tool measurement") }}</a></li>
                                 <li><a href="#tab-pjhe-editjob-costs"
-                                       data-toggle="tab">Costs</a></li>
+                                       data-toggle="tab">{{ _("Costs") }}</a></li>
                             </ul>
                             <div class="tab-content">
                                 <!-- General - TAB -->
                                 <div class="tab-pane active" id="tab-pjhe-editjob-total">
 
                                     <div class="control-group">
-                                        <label class="control-label">Spool *</label>
+                                        <label class="control-label">{{ _("Spool *") }}</label>
                                         <div class="controls">
                                             <input type="text"
                                                    class="input-large"
@@ -360,7 +358,7 @@
                                         </div>
                                     </div>
                                     <div class="control-group no-bottom-gap">
-                                        <label class="control-label">Spool Vendor *</label>
+                                        <label class="control-label">{{ _("Spool Vendor *") }}</label>
                                         <div class="controls">
                                             <input type="text"
                                                    class="input-large"
@@ -368,7 +366,7 @@
                                         </div>
                                     </div>
                                     <div class="control-group no-bottom-gap">
-                                        <label class="control-label">Material *</label>
+                                        <label class="control-label">{{ _("Material *") }}</label>
                                         <div class="controls">
                                             <input type="text"
                                                    class="input-large"
@@ -376,10 +374,10 @@
                                         </div>
                                     </div>
                                     <div class="" style="margin-left:80px">
-                                        <small><font color="Gray"> * spool values will not be reflected to Spool- or Filament- ManagerPlugin</font></small>
+                                        <small><font color="Gray"> {{ _("* spool values will not be reflected to Spool- or Filament- ManagerPlugin") }}</font></small>
                                     </div>
                                     <div class="control-group no-bottom-gap">
-                                        <label class="control-label">Used length</label>
+                                        <label class="control-label">{{ _("Used length") }}</label>
                                         <div class="controls">
                                             <div class="input-append">
                                                 <input type="number"
@@ -392,7 +390,7 @@
                                         </div>
                                     </div>
                                     <div class="control-group">
-                                        <label class="control-label">Calculated length</label>
+                                        <label class="control-label">{{ _("Calculated length") }}</label>
                                         <div class="controls">
                                             <div class="input-append">
                                                 <input type="number"
@@ -405,7 +403,7 @@
                                         </div>
                                     </div>
                                     <div class="control-group">
-                                        <label class="control-label">Used Weight</label>
+                                        <label class="control-label">{{ _("Used Weight") }}</label>
                                         <div class="controls">
                                             <div class="input-append">
                                                 <input type="number"
@@ -425,13 +423,13 @@
                                            style="clear: both">
                                         <thead>
                                             <tr>
-                                                <th style="width: 15%">Tool</th>
-                                                <th style="width: 15%">Spool</th>
-                                                <th style="width: 15%">Material</th>
-                                                <th style="width: 15%">Used [m]</th>
-                                                <th style="width: 15%">Calculated [m]</th>
-                                                <th style="width: 15%">Used weight [g]</th>
-                                                <th style="width: 10%">Cost [<span data-bind="text: $root.currencySymbol">€</span>]</th>
+                                                <th style="width: 15%">{{ _("Tool") }}</th>
+                                                <th style="width: 15%">{{ _("Spool") }}</th>
+                                                <th style="width: 15%">{{ _("Material") }}</th>
+                                                <th style="width: 15%">{{ _("Used [m]") }}</th>
+                                                <th style="width: 15%">{{ _("Calculated [m]") }}</th>
+                                                <th style="width: 15%">{{ _("Used weight [g]") }}</th>
+                                                <th style="width: 10%">{{ _("Cost") }} [<span data-bind="text: $root.currencySymbol">€</span>]</th>
                                             </tr>
                                         </thead>
                                         <tbody data-bind="foreach:printJobForEditing().allToolKeys">
@@ -450,7 +448,7 @@
                                 <!-- Costs - TAB -->
                                 <div class="tab-pane" id="tab-pjhe-editjob-costs">
                                     <div class="control-group">
-                                        <label class="control-label"><b>Total</b></label>
+                                        <label class="control-label"><b>{{ _("Total") }}</b></label>
                                         <div class="controls">
                                             <div class="input-append">
                                                 <input disabled
@@ -465,7 +463,7 @@
                                         </div>
                                     </div>
                                     <div class="control-group" style="margin-bottom: 0px">
-                                        <label class="control-label">Filament</label>
+                                        <label class="control-label">{{ _("Filament") }}</label>
                                         <div class="controls">
                                             <div class="input-append">
                                                 <input type="number"
@@ -478,12 +476,12 @@
                                             </div>
                                             <label class="checkbox">
                                                 <input type="checkbox"
-                                                       data-bind="checked: printJobForEditing().withDefaultSpoolValues"><small>Default values used for calculation, because Filamentracking not used</small></input>
+                                                       data-bind="checked: printJobForEditing().withDefaultSpoolValues"><small>{{ _("Default values used for calculation because filament tracking is not used") }}</small></input>
                                             </label>
                                         </div>
                                     </div>
                                     <div class="control-group">
-                                        <label class="control-label">Electricity</label>
+                                        <label class="control-label">{{ _("Electricity") }}</label>
                                         <div class="controls">
                                             <div class="input-append">
                                                 <input type="number"
@@ -497,7 +495,7 @@
                                         </div>
                                     </div>
                                     <div class="control-group">
-                                        <label class="control-label">Printer</label>
+                                        <label class="control-label">{{ _("Printer") }}</label>
                                         <div class="controls">
                                             <div class="input-append">
                                                 <input type="number"
@@ -515,7 +513,7 @@
                                                style="padding-top: 0px">
                                             <input class="input-small"
                                                    type="text"
-                                                   placeholder="Other cost"
+                                                   placeholder="{{ _('Other cost') }}"
                                                    data-bind="value: printJobForEditing().otherCostLabel">
                                         </label>
                                         <div class="controls">
@@ -547,13 +545,13 @@
                                   data-bind="visible:printJobEditDialog.isSlicerSettingsPresent() && printJobForEditing().databaseId()">
                                 <a href=''
                                    data-bind="click: printJobEditDialog.showSlicerSettingsDialog"
-                                   style="text-align:right">Slicer Settings</a>
+                                   style="text-align:right">{{ _("Slicer Settings") }}</a>
                             </span>
                             <span class="pull-right"
                                   data-bind="visible:printJobEditDialog.isTechnicalLogPresent() && printJobForEditing().databaseId()">
                                 <a href=''
                                    data-bind="click: printJobEditDialog.showTechnicalLogDialog"
-                                   style="text-align:right">Technical Log</a>
+                                   style="text-align:right">{{ _("Technical Log") }}</a>
                             </span>
                         </div>
 
@@ -568,7 +566,7 @@
                             <div class="row-fluid text-center">
                                 <span data-bind="visible: loginStateViewModel.hasPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB)">
                                     <span class="span5 text-left">
-                                        <span data-bind="visible: !printJobEditDialog.webCamEnabled()">WebCam not enabled!</span>
+                                        <span data-bind="visible: !printJobEditDialog.webCamEnabled()">{{ _("WebCam not enabled!") }}</span>
                                         <button id="printJobHistoryExtended-captureButton"
                                                 data-bind="visible: printJobEditDialog.webCamEnabled, click: printJobEditDialog.captureImage"
                                                 class="btn btn-success">
@@ -576,7 +574,7 @@
                                                id="printJobHistoryExtended-captureInProgress"
                                                style="display: none"></i>
                                             <i class="fa fa-camera"></i>
-                                            <span id="printJobHistoryExtended-captureButtonText">Capture</span>
+                                            <span id="printJobHistoryExtended-captureButtonText">{{ _("Capture") }}</span>
                                         </button>
                                         <!-- DEBUGGING OUTPUT  <span data-bind="text: printJobEditDialog.imageDisplayMode"></span>-->
                                         <button id="printJobHistoryExtended-cancelCaptureButton"
@@ -585,12 +583,12 @@
                                                                             || printJobEditDialog.imageDisplayMode()=='videoStreamLoading'
                                                                             || printJobEditDialog.imageDisplayMode()=='videoStreamError'
                                                                             || printJobEditDialog.imageDisplayMode()=='videoStreamWithShutter'"
-                                                class="btn">Cancel</button>
+                                                class="btn">{{ _("Cancel") }}</button>
                                     </span>
                                     <span class="span6 text-right">
                                         <button type="button"
                                                 class="btn btn-danger"
-                                                data-bind="click: printJobEditDialog.deleteImage"><i class="fa fa-trash"></i>Delete Image</button>
+                                                data-bind="click: printJobEditDialog.deleteImage"><i class="fa fa-trash"></i>{{ _("Delete Image") }}</button>
                                     </span>
                                 </span>
                             </div>
@@ -620,16 +618,16 @@
                                         <div class="printjobhistory nowebcam">
                                             <div data-bind="visible: printJobEditDialog.imageDisplayMode()=='videoStreamLoading'"
                                                  class="printjobhistory text webcam_loading">
-                                                <p><strong>Webcam stream loading...</strong></p>
+                                                <p><strong>{{ _("Webcam stream loading...") }}</strong></p>
                                             </div>
                                             <div data-bind="visible: printJobEditDialog.imageDisplayMode()=='videoStreamError'"
                                                  class="text webcam_error">
-                                                <p><strong>Webcam stream not loaded</strong></p>
-                                                <!--                <p data-bind="visible: !loginState.isAdmin()"><small>{{ _('It might not be configured correctly or require authentication. To have this fixed, get in touch with an administrator of this OctoPrint instance.') }}</small></p>-->
-                                                <!--                <p data-bind="visible: loginState.isAdmin"><small>{{ _('It might not be configured correctly or require authentication. You can change the URL of the stream under "Settings" > "Webcam & Timelapse" > "Webcam" > "Stream URL". If you don\'t have a webcam you can also just disable webcam support there.') }}</small></p>-->
-                                                <p><small>Currently configured stream URL: <a target="_blank"
-                                                                                              rel="noreferrer"
-                                                                                              data-bind="attr: {href: printJobEditDialog.webCamStreamUrl()}, text: printJobEditDialog.webCamStreamUrl()"></a></small></p>
+                                                <p><strong>{{ _("Webcam stream not loaded") }}</strong></p>
+                                                <!--                <p data-bind="visible: !loginState.isAdmin()"><small>It might not be configured correctly or require authentication. To have this fixed, get in touch with an administrator of this OctoPrint instance.</small></p>-->
+                                                <!--                <p data-bind="visible: loginState.isAdmin"><small>It might not be configured correctly or require authentication. You can change the URL of the stream under "Settings" > "Webcam & Timelapse" > "Webcam" > "Stream URL". If you don't have a webcam you can also just disable webcam support there.</small></p>-->
+                                                <p><small>{{ _("Currently configured stream URL:") }} <a target="_blank"
+                                                                                                         rel="noreferrer"
+                                                                                                         data-bind="attr: {href: printJobEditDialog.webCamStreamUrl()}, text: printJobEditDialog.webCamStreamUrl()"></a></small></p>
                                             </div>
                                         </div>
                                         <!--  END WEBCAM LOADER   -->
@@ -661,7 +659,7 @@
                                 <div class="span6 text-center">
                                     <span class="input-prepend">
                                         <span class="btn fileinput-button">
-                                            <span>Choose Image:</span>
+                                            <span>{{ _("Choose Image:") }}</span>
                                             <input id="printJobHistoryExtended-snapshotUploadButton"
                                                    type="file"
                                                    name="file">
@@ -671,16 +669,16 @@
                                         <button data-bind="enable: !printJobEditDialog.snapshotUploadInProgress(), click: printJobEditDialog.performSnapshotUpload"
                                                 class="btn btn-primary"><i class="fa fa-spinner fa-spin"
                                                                            data-bind="visible: printJobEditDialog.snapshotUploadInProgress"
-                                                                           style="display: none"></i>Upload</button>
+                                                                           style="display: none"></i>{{ _("Upload") }}</button>
                                     </span>
                                 </div>
                             </div>
                             <div class="row">
                                 <div class="span6 text-center">
                                     <span id="printJobHistoryExtended-editdialog-success-message"
-                                          class="hide text-success">Image is saved</span>
+                                          class="hide text-success">{{ _("Image is saved") }}</span>
                                     <span id="printJobHistoryExtended-editdialog-error-message"
-                                          class="hide text-error">Image is saved</span>
+                                          class="hide text-error">{{ _("Image is saved") }}</span>
                                 </div>
                             </div>
                         </div>
@@ -699,7 +697,7 @@
                             <button type="button"
                                     class="btn btn-danger"
                                     data-bind="visible:printJobForEditing().databaseId,
-                                                                                    click: printJobEditDialog.deletePrintJobItem">Delete</button>
+                                                                                    click: printJobEditDialog.deletePrintJobItem">{{ _("Delete") }}</button>
                         </span>
 
                         <span data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
@@ -707,7 +705,7 @@
                                     class="btn btn-inverse"
                                     data-bind="
                                                                                       visible:printJobForEditing().databaseId,
-                                                                                      click: printJobEditDialog.reportPrintJobItem">Report</button>
+                                                                                      click: printJobEditDialog.reportPrintJobItem">{{ _("Report") }}</button>
                         </span>
 
                         <!-- Acting on this needs EDIT_JOB, and so does the route behind it.
@@ -720,7 +718,7 @@
                                                                                      visible:printJobForEditing().databaseId,
                                                                                      attr: {title: printJobEditDialog.tooltipForSelection},
                                                                                      enable: printJobForEditing().isRePrintable(),
-                                                                                     click: printJobEditDialog.selectForPrinting">Select for printing</button>
+                                                                                     click: printJobEditDialog.selectForPrinting">{{ _("Select for printing") }}</button>
                         </span>
 
                     </span>
@@ -728,12 +726,12 @@
                         <button class="btn"
                                 data-bind="click: printJobEditDialog.abortPrintJobItem"
                                 style="text-align:right"
-                                title="Close without saving">Close</button>
+                                title="{{ _('Close without saving') }}">{{ _("Close") }}</button>
 
                         <span data-bind="visible: loginStateViewModel.hasPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB)">
                             <button class="btn btn-primary"
                                     data-bind="click: printJobEditDialog.savePrintJobItem"
-                                    style="text-align:right">Save</button>
+                                    style="text-align:right">{{ _("Save") }}</button>
                         </span>
                     </span>
                 </div>
@@ -766,7 +764,7 @@
                 <div class="controls">
                     <button class="btn"
                             data-bind="click: printJobEditDialog.closeTextAreaDialog"
-                            style="text-align:right">Close</button>
+                            style="text-align:right">{{ _("Close") }}</button>
                 </div>
             </div>
         </div>
@@ -776,7 +774,7 @@
     <div id="dialog_printJobHistoryExtended_changePrintStatus"
          class="modal hide fade">
         <div class="modal-header">
-            <h3 class="modal-title">Change print result status</h3>
+            <h3 class="modal-title">{{ _("Change print result status") }}</h3>
         </div>
         <div class="modal-body">
             <div class="container-fluid">
@@ -800,7 +798,7 @@
                 <div class="controls">
                     <button class="btn"
                             data-bind="click: printJobEditDialog.closePrintStatusDialog"
-                            style="text-align:right">Close</button>
+                            style="text-align:right">{{ _("Close") }}</button>
                 </div>
             </div>
         </div>
@@ -810,7 +808,7 @@
     <div id="dialog_printJobHistoryExtended_statistic" class="modal hide fade">
         <div class="modal-header">
             <div class="modal-title">
-                <h3>Print job statistic</h3>
+                <h3>{{ _("Print job statistic") }}</h3>
                 <h4 data-bind="text:statisticDialog.query"></h4>
             </div>
         </div>
@@ -821,7 +819,7 @@
 
                     <div class="row">
                         <div class="span3">
-                            <div><b>Print Job Count</b></div>
+                            <div><b>{{ _("Print Job Count") }}</b></div>
                         </div>
                         <div class="span9">
                             <span class="text-right"
@@ -830,7 +828,7 @@
                     </div>
                     <div class="row">
                         <div class="span3">
-                            <div><b>Print Results</b></div>
+                            <div><b>{{ _("Print Results") }}</b></div>
                         </div>
                         <div class="span9">
                             <span class="text-right"
@@ -840,7 +838,7 @@
                     </div>
                     <div class="row">
                         <div class="span3">
-                            <div><b>First/Last</b></div>
+                            <div><b>{{ _("First/Last") }}</b></div>
                         </div>
                         <div class="span9">
                             <span class="text-right"
@@ -851,7 +849,7 @@
 
                     <div class="row">
                         <div class="span3">
-                            <div><b>Duration</b></div>
+                            <div><b>{{ _("Duration") }}</b></div>
                         </div>
                         <div class="span9">
                             <span class="text-right"
@@ -862,7 +860,7 @@
 
                     <div class="row">
                         <div class="span3">
-                            <div><b>Used Length</b></div>
+                            <div><b>{{ _("Used Length") }}</b></div>
                         </div>
                         <div class="span9">
                             <span class="text-right"
@@ -876,7 +874,7 @@
 
                     <div class="row">
                         <div class="span3">
-                            <div><b>Used Weight</b></div>
+                            <div><b>{{ _("Used Weight") }}</b></div>
                         </div>
                         <div class="span9">
                             <span class="text-right"
@@ -890,7 +888,7 @@
 
                     <div class="row">
                         <div class="span3">
-                            <div><b>File Size</b></div>
+                            <div><b>{{ _("File Size") }}</b></div>
                         </div>
                         <div class="span9">
                             <span class="text-right"
@@ -904,7 +902,7 @@
 
                     <div class="row">
                         <div class="span3">
-                            <div><b>Materials</b></div>
+                            <div><b>{{ _("Materials") }}</b></div>
                         </div>
                         <div class="span9">
                             <span class="text-right"
@@ -915,7 +913,7 @@
 
                     <div class="row">
                         <div class="span3">
-                            <div><b>Spools</b></div>
+                            <div><b>{{ _("Spools") }}</b></div>
                         </div>
                         <div class="span9">
                             <span class="text-right"
@@ -934,7 +932,7 @@
                 <div class="controls">
                     <button class="btn"
                             data-bind="click: statisticDialog.closeDialog"
-                            style="text-align:right">Close</button>
+                            style="text-align:right">{{ _("Close") }}</button>
                 </div>
             </div>
         </div>
@@ -945,7 +943,7 @@
          class="modal hide fade">
         <div class="modal-header">
             <div class="modal-title">
-                <h3>Compare SlicerSettings</h3>
+                <h3>{{ _("Compare SlicerSettings") }}</h3>
             </div>
         </div>
         <div class="modal-body">
@@ -1001,7 +999,7 @@
                 <div class="controls">
                     <button class="btn"
                             data-bind="click: compareSlicerSettingsDialog.closeDialog"
-                            style="text-align:right">Close</button>
+                            style="text-align:right">{{ _("Close") }}</button>
                 </div>
             </div>
         </div>
@@ -1011,7 +1009,7 @@
     <div id="dialog_printJobHistoryExtended_messageConfirm"
          class="modal hide fade">
         <div class="modal-header">
-            <h3 class="modal-title">Message from the backend</h3>
+            <h3 class="modal-title">{{ _("Message from the backend") }}</h3>
         </div>
         <div class="modal-body">
 
@@ -1027,10 +1025,10 @@
                 <div class="controls">
                     <button id="pjhe_confirmmessage_button"
                             class="btn btn-primary"
-                            style="text-align:right">Confirm</button>
+                            style="text-align:right">{{ _("Confirm") }}</button>
                     <button id="pjhe_cancel_button"
                             class="btn btn-confirm"
-                            style="text-align:right">Cancel</button>
+                            style="text-align:right">{{ _("Cancel") }}</button>
                 </div>
             </div>
         </div>

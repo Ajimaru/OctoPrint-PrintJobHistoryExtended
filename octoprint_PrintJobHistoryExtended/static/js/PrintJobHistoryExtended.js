@@ -520,9 +520,9 @@ $(function () {
 
         self.isPrintHistoryPluginAvailable = ko.observable(false);
         self.isSpoolManagerInstalled = ko.observable(false);
-        self.isSpoolManagerInstalledText = ko.observable("unknown");
+        self.isSpoolManagerInstalledText = ko.observable(gettext("unknown"));
         self.isTasmotaInstalled = ko.observable(false);
-        self.isTasmotaInstalledText = ko.observable("unknown");
+        self.isTasmotaInstalledText = ko.observable(gettext("unknown"));
         self.tasmotaPlugs = ko.observableArray([]);
 
         self.databaseFileLocation = ko.observable();
@@ -628,15 +628,20 @@ $(function () {
 
         /** Deletes all print jobs after asking. */
         self.deleteDatabaseAction = function () {
-            var confirmMessage = "Do you really want to delete all PrintJobHistory data?";
+            var confirmMessage = gettext(
+                "Do you really want to delete all Print Job History data?"
+            );
             if (self.pluginSettings.useExternal() == true) {
                 // A shared external database holds the history of every connected instance.
-                confirmMessage =
-                    "WARNING: an external database is in use.\n\n" +
-                    "This deletes the print jobs of ALL OctoPrint instances connected to '" +
-                    self.pluginSettings.databaseName() +
-                    "', not just this one.\n\n" +
-                    "Do you really want to continue?";
+                confirmMessage = _.sprintf(
+                    gettext(
+                        "WARNING: an external database is in use.\n\n" +
+                            "This deletes the print jobs of ALL OctoPrint instances connected to " +
+                            "%(database)s, not just this one.\n\n" +
+                            "Do you really want to continue?"
+                    ),
+                    {database: self.pluginSettings.databaseName()}
+                );
             }
             var result = confirm(confirmMessage);
             if (result == true) {
@@ -698,7 +703,9 @@ $(function () {
                 if (metaData.success != true) {
                     self.databaseConnectionTestSuccess(false);
                     self.databaseConnectionTestResult(
-                        "Connection failed: " + metaData.errorMessage
+                        _.sprintf(gettext("Connection failed: %(error)s"), {
+                            error: metaData.errorMessage
+                        })
                     );
                 }
                 return;
@@ -706,10 +713,12 @@ $(function () {
 
             self.databaseConnectionTestSuccess(metaData.success == true);
             if (metaData.success == true) {
-                self.databaseConnectionTestResult("Connection successful.");
+                self.databaseConnectionTestResult(gettext("Connection successful."));
             } else {
                 self.databaseConnectionTestResult(
-                    "Connection failed: " + metaData.errorMessage
+                    _.sprintf(gettext("Connection failed: %(error)s"), {
+                        error: metaData.errorMessage
+                    })
                 );
             }
         };
@@ -724,7 +733,7 @@ $(function () {
         /** Tests the external database settings from the dialog. */
         self.testDatabaseConnection = function () {
             self.databaseBusy(true);
-            self.databaseConnectionTestResult("Testing connection...");
+            self.databaseConnectionTestResult(gettext("Testing connection..."));
             self.apiClient.callTestDatabaseConnection(
                 self.buildDatabaseSettings(),
                 function (responseData) {
@@ -734,7 +743,7 @@ $(function () {
                     self.databaseBusy(false);
                     self.databaseConnectionTestSuccess(false);
                     self.databaseConnectionTestResult(
-                        "Connection test failed. See OctoPrint.log for details."
+                        gettext("Connection test failed. See OctoPrint.log for details.")
                     );
                 }
             );
@@ -753,7 +762,7 @@ $(function () {
         /** Copies the local database to the external one. */
         self.confirmCopyDatabaseAction = function () {
             self.databaseBusy(true);
-            self.databaseConnectionTestResult("Copying data...");
+            self.databaseConnectionTestResult(gettext("Copying data..."));
             self.apiClient.callCopyDatabase(
                 self.buildDatabaseSettings(),
                 function (responseData) {
@@ -762,14 +771,26 @@ $(function () {
                     var metaData = responseData.metadata;
                     if (metaData.success == true) {
                         self.databaseConnectionTestSuccess(true);
-                        var message =
-                            "Copied " + metaData.copiedJobCount + " print job(s).";
+                        var message = _.sprintf(
+                            ngettext(
+                                "Copied %(count)s print job.",
+                                "Copied %(count)s print jobs.",
+                                metaData.copiedJobCount
+                            ),
+                            {count: metaData.copiedJobCount}
+                        );
                         if (metaData.totalJobCountAfterCopy != null) {
                             message =
                                 message +
-                                " The external database now holds " +
-                                metaData.totalJobCountAfterCopy +
-                                " print job(s) in total.";
+                                " " +
+                                _.sprintf(
+                                    ngettext(
+                                        "The external database now holds %(count)s print job in total.",
+                                        "The external database now holds %(count)s print jobs in total.",
+                                        metaData.totalJobCountAfterCopy
+                                    ),
+                                    {count: metaData.totalJobCountAfterCopy}
+                                );
                         }
                         self.databaseConnectionTestResult(message);
                         self.loadDatabaseMetaData();
@@ -777,7 +798,9 @@ $(function () {
                     } else {
                         self.databaseConnectionTestSuccess(false);
                         self.databaseConnectionTestResult(
-                            "Copy failed: " + metaData.errorMessage
+                            _.sprintf(gettext("Copy failed: %(error)s"), {
+                                error: metaData.errorMessage
+                            })
                         );
                     }
                 },
@@ -786,7 +809,7 @@ $(function () {
                     $("#dialog_printJobHistoryExtended_copyDatabase").modal("hide");
                     self.databaseConnectionTestSuccess(false);
                     self.databaseConnectionTestResult(
-                        "Copy failed. See OctoPrint.log for details."
+                        gettext("Copy failed. See OctoPrint.log for details.")
                     );
                 }
             );
@@ -806,9 +829,12 @@ $(function () {
                         return response.text().then(function (text) {
                             throw new Error(
                                 text ||
-                                    "Backup download failed (HTTP " +
-                                        response.status +
-                                        ")"
+                                    _.sprintf(
+                                        gettext(
+                                            "Backup download failed (HTTP %(status)s)"
+                                        ),
+                                        {status: response.status}
+                                    )
                             );
                         });
                     }
@@ -817,7 +843,9 @@ $(function () {
                 .then(function (blob) {
                     if (blob == null || blob.size == 0) {
                         throw new Error(
-                            "Backup download failed (empty file), upgrade aborted."
+                            gettext(
+                                "Backup download failed (empty file), upgrade aborted."
+                            )
                         );
                     }
                     var link = document.createElement("a");
@@ -843,16 +871,19 @@ $(function () {
                 if (metaData.success == true) {
                     self.databaseConnectionTestSuccess(true);
                     self.databaseConnectionTestResult(
-                        "Database scheme upgraded to version " +
-                            metaData.schemeVersion +
-                            "."
+                        _.sprintf(
+                            gettext("Database scheme upgraded to version %(version)s."),
+                            {version: metaData.schemeVersion}
+                        )
                     );
                     self.databaseSchemeUpgradeNeeded(false);
                     self.loadDatabaseMetaData();
                 } else {
                     self.databaseConnectionTestSuccess(false);
                     self.databaseConnectionTestResult(
-                        "Upgrade failed: " + metaData.errorMessage
+                        _.sprintf(gettext("Upgrade failed: %(error)s"), {
+                            error: metaData.errorMessage
+                        })
                     );
                 }
             };
@@ -861,7 +892,7 @@ $(function () {
                 self.databaseBusy(false);
                 self.databaseConnectionTestSuccess(false);
                 self.databaseConnectionTestResult(
-                    "Upgrade failed. See OctoPrint.log for details."
+                    gettext("Upgrade failed. See OctoPrint.log for details.")
                 );
             };
 
@@ -869,12 +900,18 @@ $(function () {
                 self.databaseBusy(false);
                 self.databaseConnectionTestSuccess(false);
                 self.databaseConnectionTestResult(
-                    "Backup before upgrade failed, upgrade aborted: " +
-                        (error != null && error.message ? error.message : error)
+                    _.sprintf(
+                        gettext(
+                            "Backup before upgrade failed, upgrade aborted: %(error)s"
+                        ),
+                        {error: error != null && error.message ? error.message : error}
+                    )
                 );
             };
 
-            self.databaseConnectionTestResult("Creating backup before upgrade...");
+            self.databaseConnectionTestResult(
+                gettext("Creating backup before upgrade...")
+            );
 
             if (self.pluginSettings.useExternal() == true) {
                 var now = new Date();
@@ -912,7 +949,7 @@ $(function () {
                             new Error(
                                 backupResponse != null && backupResponse.errorMessage
                                     ? backupResponse.errorMessage
-                                    : "Could not create the database backup."
+                                    : gettext("Could not create the database backup.")
                             )
                         );
                         return;
@@ -932,7 +969,7 @@ $(function () {
                 },
                 function (jqXHR) {
                     abortWithBackupError(
-                        new Error("Could not create the database backup.")
+                        new Error(gettext("Could not create the database backup."))
                     );
                 }
             );
@@ -1061,7 +1098,7 @@ $(function () {
          */
         self.resetPrintJobReportTemplate = function (reportType) {
             var result = confirm(
-                "Do you really want reset to the default template report ?"
+                gettext("Do you really want to reset the report template to the default?")
             );
             if (result == true) {
                 self.apiClient.callResetPrintJobReportTemplate(
@@ -1356,20 +1393,20 @@ $(function () {
 
                 if (data.isSpoolManagerInstalled == true) {
                     self.isSpoolManagerInstalledText(
-                        "<span style='color:green'>available</span>"
+                        "<span style='color:green'>" + gettext("available") + "</span>"
                     );
                 } else {
                     self.isSpoolManagerInstalledText(
-                        "<span style='color:red'>not available</span>"
+                        "<span style='color:red'>" + gettext("not available") + "</span>"
                     );
                 }
                 if (data.isTasmotaInstalled == true) {
                     self.isTasmotaInstalledText(
-                        "<span style='color:green'>available</span>"
+                        "<span style='color:green'>" + gettext("available") + "</span>"
                     );
                 } else {
                     self.isTasmotaInstalledText(
-                        "<span style='color:red'>not available</span>"
+                        "<span style='color:red'>" + gettext("not available") + "</span>"
                     );
                 }
                 self.currencySymbol(data.currencySymbol);
@@ -1667,12 +1704,12 @@ $(function () {
 
         // - timeframe query
         self.allTimeFrames = ko.observableArray([
-            {key: "all", label: "all"},
-            {key: "custom", label: "custom"},
-            {key: "lastWeek", label: "last 7 days"},
-            {key: "lastMonth", label: "last 30 days"},
-            {key: "lastThreeMonth", label: "last 90 days"},
-            {key: "lastYear", label: "last 365 days"}
+            {key: "all", label: gettext("all")},
+            {key: "custom", label: gettext("custom")},
+            {key: "lastWeek", label: gettext("last 7 days")},
+            {key: "lastMonth", label: gettext("last 30 days")},
+            {key: "lastThreeMonth", label: gettext("last 90 days")},
+            {key: "lastYear", label: gettext("last 365 days")}
         ]);
 
         self.selectedTimeFrame = ko.observable("all");
@@ -1765,10 +1802,15 @@ $(function () {
         self.deleteSelectedPrintJobs = function () {
             if (self.selectedDatabaseIdsAsCSV.trim().length > 1) {
                 var result = confirm(
-                    "Do you really want to delete all selected(" +
-                        self.printJobHistoryExtendedTableHelper.selectedTableItems()
-                            .length +
-                        ") printjobs?"
+                    _.sprintf(
+                        gettext(
+                            "Do you really want to delete all %(count)s selected print jobs?"
+                        ),
+                        {
+                            count: self.printJobHistoryExtendedTableHelper.selectedTableItems()
+                                .length
+                        }
+                    )
                 );
                 if (result == true) {
                     self.apiClient.callRemovePrintJob(

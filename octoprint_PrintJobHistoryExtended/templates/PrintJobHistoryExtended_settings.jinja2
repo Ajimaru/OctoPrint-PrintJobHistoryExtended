@@ -1,24 +1,23 @@
 <form id="settings_printJobHistoryExtended" class="form-horizontal">
-    <h3>Print Job History Extended  <small>{{ _("Version") }}: <span data-bind="text: pluginSettings.installed_version"></span></small></h3>
+    <h3>{{ _("Print Job History Extended") }}  <small>{{ _("Version") }}: <span data-bind="text: pluginSettings.installed_version"></span></small></h3>
 
     <!-- Shown once while data of a previous PrintJobHistory install is still unadopted -->
     <div class="alert alert-info"
          data-bind="visible: legacyMigration.status().available && !legacyMigration.status().done()">
-        <b>Data from a previous Print Job History installation was found.</b>
-        You can copy its print jobs, snapshots and settings into this plugin.
-        The other plugin keeps its own data.
+        <b>{{ _("Data from a previous Print Job History installation was found.") }}</b>
+        {{ _("You can copy its print jobs, snapshots and settings into this plugin. The other plugin keeps its own data.") }}
         <button class="btn btn-primary btn-small pull-right"
-                data-bind="click: legacyMigration.showDialog">Migrate…</button>
+                data-bind="click: legacyMigration.showDialog">{{ _("Migrate…") }}</button>
     </div>
 
     <!-- The migration is only finished once the server has reopened the database -->
     <div class="alert alert-warning"
          data-bind="visible: legacyMigration.status().restartRequired">
-        <b>Restart needed to finish the migration.</b>
-        The migrated print jobs appear once the OctoPrint server has restarted.
+        <b>{{ _("Restart needed to finish the migration.") }}</b>
+        {{ _("The migrated print jobs appear once the OctoPrint server has restarted.") }}
         <button class="btn btn-primary btn-small pull-right"
                 data-bind="enable: !legacyMigration.restartInProgress(), click: legacyMigration.restartServer">
-            Restart OctoPrint…
+            {{ _("Restart OctoPrint…") }}
         </button>
     </div>
 
@@ -26,15 +25,17 @@
         <!-- Only required for left/right tabs -->
         <ul class="nav nav-tabs">
             <li class="active"><a href="#tab-pjhe-General"
-                                  data-toggle="tab">General</a></li>
-            <li><a href="#tab-pjhe-Camera" data-toggle="tab">Camera</a></li>
-            <li><a href="#tab-pjhe-Temperature" data-toggle="tab">Temperature</a></li>
+                                  data-toggle="tab">{{ _("General") }}</a></li>
+            <li><a href="#tab-pjhe-Camera" data-toggle="tab">{{ _("Camera") }}</a></li>
+            <li><a href="#tab-pjhe-Temperature"
+                   data-toggle="tab">{{ _("Temperature") }}</a></li>
             {#            <li><a href="#tab-pjhe-Maintenance" data-toggle="tab">Maintenance</a></li>#}
-            <li><a href="#tab-pjhe-Report" data-toggle="tab">Report</a></li>
+            <li><a href="#tab-pjhe-Report" data-toggle="tab">{{ _("Report") }}</a></li>
             <li><a href="#tab-pjhe-Export-Import"
-                   data-toggle="tab">Export / Import</a></li>
-            <li><a href="#tab-pjhe-Storage" data-toggle="tab">Storage</a></li>
-            <li><a href="#tab-pjhe-Debugging" data-toggle="tab">Debugging</a></li>
+                   data-toggle="tab">{{ _("Export / Import") }}</a></li>
+            <li><a href="#tab-pjhe-Storage" data-toggle="tab">{{ _("Storage") }}</a></li>
+            <li><a href="#tab-pjhe-Debugging"
+                   data-toggle="tab">{{ _("Debugging") }}</a></li>
         </ul>
         <div class="tab-content">
             <!-- GENERAL - TAB -->
@@ -42,14 +43,14 @@
                 <div class="control-group">
                     <div class="controls">
                         <label class="">
-                            Capture print history:
+                            {{ _("Capture print history:") }}
                             <label class="checkbox">
                                 <input style="margin-top:-4px"
                                        type="radio"
                                        name="capturePrintJobHistoryMode"
                                        value="none"
                                        data-bind="checked: pluginSettings.capturePrintJobHistoryMode">
-                                none
+                                {{ _("none") }}
                             </label>
                             <label class="checkbox">
                                 <input style="margin-top:-4px"
@@ -57,7 +58,7 @@
                                        name="capturePrintJobHistoryMode"
                                        value="always"
                                        data-bind="checked: pluginSettings.capturePrintJobHistoryMode">
-                                always
+                                {{ _("always") }}
                             </label>
                             <label class="checkbox">
                                 <input style="margin-top:-4px"
@@ -65,21 +66,20 @@
                                        name="capturePrintJobHistoryMode"
                                        value="successful"
                                        data-bind="checked: pluginSettings.capturePrintJobHistoryMode">
-                                only on successful prints
+                                {{ _("only on successful prints") }}
                             </label>
                         </label>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Ignore prints shorter than</label>
+                    <label class="control-label">{{ _("Ignore prints shorter than") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"
                                data-bind="value: pluginSettings.minimumPrintDurationInSeconds">
-                        seconds
+                        {{ _("seconds") }}
                         <span class="help-inline">
-                            Acknowledging an error on the printer can look like a print of a few
-                            seconds. <b>0</b> records every print.
+                            {{ _("Acknowledging an error on the printer can look like a print of a few seconds. <b>0</b> records every print.") }}
                         </span>
                     </div>
                 </div>
@@ -89,27 +89,27 @@
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.showPrintJobDialogAfterPrint">
-                            Show print job edit dialog after print
+                            {{ _("Show print job edit dialog after print") }}
                             <label class="radio">
                                 <input type="radio"
                                        name="showPrintJobDialogAfterPrintMode"
                                        value="always"
                                        data-bind="checked: pluginSettings.showPrintJobDialogAfterPrintMode, enable: pluginSettings.showPrintJobDialogAfterPrint">
-                                always
+                                {{ _("always") }}
                             </label>
                             <label class="radio">
                                 <input type="radio"
                                        name="showPrintJobDialogAfterPrintMode"
                                        value="successful"
                                        data-bind="checked: pluginSettings.showPrintJobDialogAfterPrintMode, enable: pluginSettings.showPrintJobDialogAfterPrint">
-                                only on successful prints
+                                {{ _("only on successful prints") }}
                             </label>
                             <label class="radio">
                                 <input type="radio"
                                        name="showPrintJobDialogAfterPrintMode"
                                        value="failed"
                                        data-bind="checked: pluginSettings.showPrintJobDialogAfterPrintMode, enable: pluginSettings.showPrintJobDialogAfterPrint">
-                                only on canceled/failed prints
+                                {{ _("only on canceled/failed prints") }}
                             </label>
 
                         </label>
@@ -119,21 +119,18 @@
                 <div class="control-group">
                     <div class="controls">
                         <label class="">
-                            Filament usage, spool assignment and material cost are provided by
-                            <a target="_newTab"
-                               href="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended">SpoolManagerExtended</a>
-                            (Status: <span data-bind="html:isSpoolManagerInstalledText"></span>)
+                            {{ _('Filament usage, spool assignment and material cost are provided by <a target="_newTab" href="https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended">SpoolManagerExtended</a> (Status: <span data-bind="html:isSpoolManagerInstalledText"></span>)') }}
                         </label>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.noNotificationTrackingPluginSelection">
-                            Don't notify me again
+                            {{ _("Don't notify me again") }}
                         </label>
                     </div>
                 </div>
                 <hr />
                 <div class="control-group">
-                    <label class="control-label">Currency symbol</label>
+                    <label class="control-label">{{ _("Currency symbol") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"
@@ -141,8 +138,8 @@
                     </div>
                 </div>
                 <div class="control-group"
-                     title="Format string that allows control of symbol position (%v = value, %s = symbol)">
-                    <label class="control-label">String format</label>
+                     title="{{ _('Format string that allows control of symbol position (%%v = value, %%s = symbol)') }}">
+                    <label class="control-label">{{ _("String format") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"
@@ -150,54 +147,51 @@
                     </div>
                 </div>
                 <hr />
-                <div><b>Printer running cost</b></div>
+                <div><b>{{ _("Printer running cost") }}</b></div>
                 <div class="control-group">
-                    <label class="control-label">Purchase price</label>
+                    <label class="control-label">{{ _("Purchase price") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"
                                data-bind="value: pluginSettings.printerPurchasePrice">
-                        <span class="help-inline">What the printer cost, in your currency.</span>
+                        <span class="help-inline">{{ _("What the printer cost, in your currency.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Expected lifespan</label>
+                    <label class="control-label">{{ _("Expected lifespan") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"
                                data-bind="value: pluginSettings.printerLifespanHours">
-                        <span class="help-inline">Printing hours before the machine is written off.</span>
+                        <span class="help-inline">{{ _("Printing hours before the machine is written off.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Maintenance per hour</label>
+                    <label class="control-label">{{ _("Maintenance per hour") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"
                                data-bind="value: pluginSettings.printerMaintenancePerHour">
-                        <span class="help-inline">Spare parts and servicing, spread over one printing hour.</span>
+                        <span class="help-inline">{{ _("Spare parts and servicing, spread over one printing hour.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Wear multiplier</label>
+                    <label class="control-label">{{ _("Wear multiplier") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"
                                data-bind="value: pluginSettings.printerWearMultiplier">
                         <span class="help-inline">
-                            Scales depreciation and maintenance. Leave at <b>1.0</b>; raise it for heavy wear, e.g. abrasive filaments.
+                            {{ _("Scales depreciation and maintenance. Leave at <b>1.0</b>; raise it for heavy wear, e.g. abrasive filaments.") }}
                         </span>
                     </div>
                 </div>
                 <hr />
                 <div>
-                    <b>Electricity</b> — measured through the
-                    <a target="_newTab"
-                       href="https://plugins.octoprint.org/plugins/tasmota/">Tasmota</a> plugin
-                    (Status: <span data-bind="html:isTasmotaInstalledText"></span>)
+                    {{ _('<b>Electricity</b> — measured through the <a target="_newTab" href="https://plugins.octoprint.org/plugins/tasmota/">Tasmota</a> plugin (Status: <span data-bind="html:isTasmotaInstalledText"></span>)') }}
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Printer's smart plug</label>
+                    <label class="control-label">{{ _("Printer's smart plug") }}</label>
                     <div class="controls">
                         <!-- valueAllowUnset keeps the stored ip when the option list is still
                              empty: the plugs arrive with the initalData push, which lands after
@@ -211,20 +205,20 @@
                                            valueAllowUnset: true,
                                            optionsCaption: 'None',
                                            enable: isTasmotaInstalled()"></select>
-                        <span class="help-inline">Which plug powers this printer. Tasmota does not know by itself.</span>
+                        <span class="help-inline">{{ _("Which plug powers this printer. Tasmota does not know by itself.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Plug channel (idx)</label>
+                    <label class="control-label">{{ _("Plug channel (idx)") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"
                                data-bind="value: pluginSettings.tasmotaPlugIdx">
-                        <span class="help-inline">Relay channel, <b>1</b> for a single-relay plug.</span>
+                        <span class="help-inline">{{ _("Relay channel, <b>1</b> for a single-relay plug.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Price per kWh</label>
+                    <label class="control-label">{{ _("Price per kWh") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"
@@ -236,27 +230,25 @@
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.noNotificationTasmotaPolling">
-                            Don't warn me about the Tasmota polling interval
+                            {{ _("Don't warn me about the Tasmota polling interval") }}
                         </label>
                         <span class="help-block">
-                            Energy is only recorded while Tasmota polls the plug. Polling is off by default and runs
-                            every 5 minutes; a 1 minute interval is recommended, otherwise short prints record too few
-                            samples and their electricity cost stays empty.
+                            {{ _("Energy is only recorded while Tasmota polls the plug. Polling is off by default and runs every 5 minutes; a 1 minute interval is recommended, otherwise short prints record too few samples and their electricity cost stays empty.") }}
                         </span>
                     </div>
                 </div>
                 <hr />
                 <div class="control-group">
                     <label class="">
-                        Slicer Settings expressions&nbsp;
+                        {{ _("Slicer Settings expressions") }}&nbsp;
                         <textarea rows="3"
                                   cols="60"
                                   data-bind="value: pluginSettings.slicerSettingsKeyValueExpression"></textarea>
                     </label>
                     <div class="help-inline">
-                        Here you can define expression which are used for parsing the slicersettings from gcode.
+                        {{ _("Here you can define expression which are used for parsing the slicersettings from gcode.") }}
                         <br>
-                        Your expression needs two groups (brackets). First group is the key and the second group is the value.
+                        {{ _("Your expression needs two groups (brackets). First group is the key and the second group is the value.") }}
                     </div>
                 </div>
 
@@ -266,7 +258,7 @@
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.pluginCheckActivated">
-                            Activate Plugin dependency check
+                            {{ _("Activate Plugin dependency check") }}
                         </label>
                     </div>
                 </div>
@@ -274,17 +266,17 @@
             <!-- CAMERA - TAB -->
             <div class="tab-pane" id="tab-pjhe-Camera">
                 <div class="control-group">
-                    <label class="control-label">Image of the print job</label>
+                    <label class="control-label">{{ _("Image of the print job") }}</label>
                     <div class="controls">
                         <select class="input-xlarge"
                                 data-bind="value: pluginSettings.imageSourceAfterPrint">
-                            <option value="camera">Webcam snapshot</option>
-                            <option value="thumbnail">File preview (slicer thumbnail)</option>
-                            <option value="none">No image</option>
+                            <option value="camera">{{ _("Webcam snapshot") }}</option>
+                            <option value="thumbnail">{{ _("File preview (slicer thumbnail)") }}</option>
+                            <option value="none">{{ _("No image") }}</option>
                         </select>
                         <span class="help-block"
                               data-bind="visible: pluginSettings.imageSourceAfterPrint() != 'none'">
-                            Taken when the print ends. If the selected source has no image to give, the other one is used.
+                            {{ _("Taken when the print ends. If the selected source has no image to give, the other one is used.") }}
                         </span>
                     </div>
                 </div>
@@ -294,25 +286,21 @@
                     <div class="controls">
                         <span class="help-block"
                               data-bind="visible: canTakeWebcamSnapshot">
-                            Uses the webcam <b data-bind="text: snapshotWebcamDisplayName"></b> that is selected for snapshots
-                            under <i>Webcam &amp; Timelapse</i>, turned the way it is configured there.
+                            {{ _('Uses the webcam <b data-bind="text: snapshotWebcamDisplayName"></b> that is selected for snapshots under <i>Webcam &amp; Timelapse</i>, turned the way it is configured there.') }}
                         </span>
                         <div class="alert" data-bind="visible: !canTakeWebcamSnapshot()">
-                            No webcam that can take snapshots is configured under <i>Webcam &amp; Timelapse</i>.
-                            The file preview is used instead.
+                            {{ _("No webcam that can take snapshots is configured under <i>Webcam &amp; Timelapse</i>. The file preview is used instead.") }}
                         </div>
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.takeSnapshotOnM118Commnd">
-                            Take the snapshot when the printer sends <code>M118 //action:pjhTakeSnapshot</code>
+                            {{ _("Take the snapshot when the printer sends <code>M118 //action:pjhTakeSnapshot</code>") }}
                         </label>
                         <span class="help-block">
-                            Lets the gcode choose the moment, e.g. once the bed has moved to the front. Without the command
-                            the snapshot is taken at the end of the print. Only printers connected directly (serial, e.g. Marlin)
-                            send such commands.
+                            {{ _("Lets the gcode choose the moment, e.g. once the bed has moved to the front. Without the command the snapshot is taken at the end of the print. Only printers connected directly (serial, e.g. Marlin) send such commands.") }}
                         </span>
                         <details>
-                            <summary>Example gcode</summary>
+                            <summary>{{ _("Example gcode") }}</summary>
                             <textarea disabled rows="8" cols="60" style="font-family: Courier;min-width: 96%">
 M400 ;Finish moves
 G4 P1000 ;Wait for no vibrations
@@ -331,9 +319,7 @@ M300 S440 P100 ;Playing a beep
                      data-bind="visible: pluginSettings.imageSourceAfterPrint() == 'thumbnail'">
                     <div class="controls">
                         <span class="help-block">
-                            The preview the slicer embedded into the print file (G-code, 3MF). OctoPrint reads it from uploaded
-                            files, for files stored on the printer (e.g. Moonraker, Bambu Lab) the printer connection provides it.
-                            Older uploads use the preview a thumbnail plugin (Slicer Thumbnails, Cura Thumbnails) stored for them.
+                            {{ _("The preview the slicer embedded into the print file (G-code, 3MF). OctoPrint reads it from uploaded files, for files stored on the printer (e.g. Moonraker, Bambu Lab) the printer connection provides it. Older uploads use the preview a thumbnail plugin (Slicer Thumbnails, Cura Thumbnails) stored for them.") }}
                         </span>
                     </div>
                 </div>
@@ -342,7 +328,7 @@ M300 S440 P100 ;Playing a beep
             <div class="tab-pane" id="tab-pjhe-Temperature">
                 <div class="control-group">
                     <label class="">
-                        Read temperature from printer after print start with a delay of
+                        {{ _("Read temperature from printer after print start with a delay of") }}
                         <span class="input">
                             <span class="input-append">
                                 <input type="number"
@@ -350,7 +336,7 @@ M300 S440 P100 ;Playing a beep
                                        min="0"
                                        class="input-mini text-right"
                                        data-bind="value: pluginSettings.delayReadingTemperatureFromPrinter">
-                                <span class="add-on">seconds</span>
+                                <span class="add-on">{{ _("seconds") }}</span>
                             </span>
                         </span>
                     </label>
@@ -358,7 +344,7 @@ M300 S440 P100 ;Playing a beep
 
                 <div class="control-group">
                     <label class="">
-                        Default extruder tool&nbsp;
+                        {{ _("Default extruder tool") }}&nbsp;
                         <span class="input">
                             <input type="text"
                                    class="input-mini text-right"
@@ -371,8 +357,8 @@ M300 S440 P100 ;Playing a beep
             <div class="tab-pane" id="tab-pjhe-Report">
                 {# Single - Report #}
                 <div class="control-group no-bottom-gap">
-                    <h4>Single print job report</h4>
-                    <label class="control-label">Print Job - Report Template</label>
+                    <h4>{{ _("Single print job report") }}</h4>
+                    <label class="control-label">{{ _("Print Job - Report Template") }}</label>
                     <div class="controls">
                         <div class="input-append">
                             <input type="text"
@@ -381,10 +367,10 @@ M300 S440 P100 ;Playing a beep
                                    data-bind="value: pluginSettings.singlePrintJobTemplateName">
                             <a href="#"
                                class="btn btn-warning"
-                               title="Reset to default report template"
+                               title="{{ _('Reset to default report template') }}"
                                data-bind="click: function(){ resetPrintJobReportTemplate('single'); }"><i class="icon-reply"></i></a>
                             <a class="btn btn-primary"
-                               title="Download Report-Template"
+                               title="{{ _('Download Report-Template') }}"
                                data-bind="attr: {href: downloadPrintJobReportTemplateUrl('single')}"
                                target="_blank"><i class="icon-download"></i></a>
                         </div>
@@ -392,11 +378,11 @@ M300 S440 P100 ;Playing a beep
                 </div>
 
                 <div class="control-group">
-                    <label class="control-label">Upload Print Job - Report</label>
+                    <label class="control-label">{{ _("Upload Print Job - Report") }}</label>
                     <div class="controls">
                         <div class="input-prepend">
                             <span class="btn fileinput-button">
-                                <span>Browse...</span>
+                                <span>{{ _("Browse...") }}</span>
                                 <input id="settings-pjhe-uploadSingleReportTemplate-upload"
                                        type="file"
                                        name="file"
@@ -411,7 +397,7 @@ M300 S440 P100 ;Playing a beep
                                 disabled="">
                             <i class="fa fa-spinner fa-spin"
                                data-bind="visible: singlePrintJobReportTemplateInProgress"
-                               style="display: none"></i> Upload Template
+                               style="display: none"></i> {{ _("Upload Template") }}
                         </button>
                     </div>
                 </div>
@@ -420,17 +406,17 @@ M300 S440 P100 ;Playing a beep
                     <label class="control-label"></label>
                     <div class="controls">
                         <div class="input">
-                            <button title="Create a sample print report"
+                            <button title="{{ _('Create a sample print report') }}"
                                     class="btn btn-inverse pull-center"
-                                    data-bind="click: function(){ reportSamplePrintJobItem('single'); }">Create Sample-Report</button>
+                                    data-bind="click: function(){ reportSamplePrintJobItem('single'); }">{{ _("Create Sample-Report") }}</button>
                         </div>
                     </div>
                 </div>
                 <hr />
                 {# Multi - Report #}
                 <div class="control-group no-bottom-gap">
-                    <h4>Multi print job report</h4>
-                    <label class="control-label">Print Job - Report Template</label>
+                    <h4>{{ _("Multi print job report") }}</h4>
+                    <label class="control-label">{{ _("Print Job - Report Template") }}</label>
                     <div class="controls">
                         <div class="input-append">
                             <input type="text"
@@ -439,10 +425,10 @@ M300 S440 P100 ;Playing a beep
                                    data-bind="value: pluginSettings.multiPrintJobTemplateName">
                             <a href="#"
                                class="btn btn-warning"
-                               title="Reset to default report template"
+                               title="{{ _('Reset to default report template') }}"
                                data-bind="click: function(){ resetPrintJobReportTemplate('multi'); }"><i class="icon-reply"></i></a>
                             <a class="btn btn-primary"
-                               title="Download Report-Template"
+                               title="{{ _('Download Report-Template') }}"
                                data-bind="attr: {href: downloadPrintJobReportTemplateUrl('multi')}"
                                target="_blank"><i class="icon-download"></i></a>
                         </div>
@@ -450,11 +436,11 @@ M300 S440 P100 ;Playing a beep
                 </div>
 
                 <div class="control-group">
-                    <label class="control-label">Upload Print Job - Report</label>
+                    <label class="control-label">{{ _("Upload Print Job - Report") }}</label>
                     <div class="controls">
                         <div class="input-prepend">
                             <span class="btn fileinput-button">
-                                <span>Browse...</span>
+                                <span>{{ _("Browse...") }}</span>
                                 <input id="settings-pjhe-uploadMultiReportTemplate-upload"
                                        type="file"
                                        name="file"
@@ -469,7 +455,7 @@ M300 S440 P100 ;Playing a beep
                                 disabled="">
                             <i class="fa fa-spinner fa-spin"
                                data-bind="visible: multiPrintJobReportTemplateInProgress"
-                               style="display: none"></i> Upload Template
+                               style="display: none"></i> {{ _("Upload Template") }}
                         </button>
                     </div>
                 </div>
@@ -478,9 +464,9 @@ M300 S440 P100 ;Playing a beep
                     <label class="control-label"></label>
                     <div class="controls">
                         <div class="input">
-                            <button title="Create a sample print report"
+                            <button title="{{ _('Create a sample print report') }}"
                                     class="btn btn-inverse pull-center"
-                                    data-bind="click: function(){ reportSamplePrintJobItem('multi'); }">Create Sample-Report</button>
+                                    data-bind="click: function(){ reportSamplePrintJobItem('multi'); }">{{ _("Create Sample-Report") }}</button>
                         </div>
                     </div>
                 </div>
@@ -535,18 +521,18 @@ M300 S440 P100 ;Playing a beep
 
             <!-- EXPORT / IMPORT - TAB -->
             <div class="tab-pane" id="tab-pjhe-Export-Import">
-                <h3>Export</h3>
+                <h3>{{ _("Export") }}</h3>
                 <div class="control-group">
                     <div class="controls">
-                        <span><b>Print Job History Extended Database</b>: Export all data as <a href="#"
-                                                                                                data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}">CSV-File</a></span>
+                        <span>{{ _("<b>Print Job History Extended Database</b>: Export all data as") }} <a href="#"
+                                                                                                           data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}">{{ _("CSV file") }}</a></span>
                     </div>
                 </div>
                 <div class="control-group"
                      data-bind="visible: isPrintHistoryPluginAvailable">
                     <div class="controls">
-                        <span><b>Legacy: Print History Database</b>: Export all data as <a href="#"
-                                                                                           data-bind="attr: {href: $root.exportUrl('legacyPrintHistory'), css: {disabled: !$root.exportUrl('legacyPrintHistory')}}">CSV-File</a></span>
+                        <span>{{ _("<b>Legacy: Print History Database</b>: Export all data as") }} <a href="#"
+                                                                                                      data-bind="attr: {href: $root.exportUrl('legacyPrintHistory'), css: {disabled: !$root.exportUrl('legacyPrintHistory')}}">{{ _("CSV file") }}</a></span>
                     </div>
                 </div>
                 <!--                <div class="control-group">-->
@@ -559,12 +545,12 @@ M300 S440 P100 ;Playing a beep
                 <!--                        <span><b>TODO PrintHistory-Plugin</b>: Export all data from plugin as <a href="#" data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}">CSV-File</a></span>-->
                 <!--                    </div>-->
                 <!--                </div>-->
-                <h3>Import</h3>
+                <h3>{{ _("Import") }}</h3>
 
                 <div class="control-group">
                     <div class="controls">
                         <div class="row">
-                            Import a CSV-File to the Print Job History Extended database.
+                            {{ _("Import a CSV-File to the Print Job History Extended database.") }}
                         </div>
                         <br />
                         <div class="row">
@@ -574,21 +560,21 @@ M300 S440 P100 ;Playing a beep
                                            name="importCSVMode"
                                            value="replace"
                                            data-bind="checked: pluginSettings.importCSVMode">
-                                    Replace current database
+                                    {{ _("Replace current database") }}
                                 </label>
                                 <label class="radio">
                                     <input type="radio"
                                            name="importCSVMode"
                                            value="append"
                                            data-bind="checked: pluginSettings.importCSVMode">
-                                    Append to database
+                                    {{ _("Append to database") }}
                                 </label>
                             </div>
 
                             <div class="span6">
                                 <div class="input-prepend">
                                     <span class="btn fileinput-button">
-                                        <span>Browse...</span>
+                                        <span>{{ _("Browse...") }}</span>
                                         <input id="settings-pjhe-importcsv-upload"
                                                type="file"
                                                name="file"
@@ -601,7 +587,7 @@ M300 S440 P100 ;Playing a beep
                                 <button class="btn btn-primary"
                                         data-bind="disable: (csvImportInProgress() || csvFileUploadName() == undefined), click: performCSVImportFromUpload">
                                     <i class="fa fa-spinner fa-spin"
-                                       data-bind="visible: csvImportInProgress"></i> Upload & import
+                                       data-bind="visible: csvImportInProgress"></i> {{ _("Upload & import") }}
                                 </button>
                             </div>
                         </div>
@@ -611,21 +597,21 @@ M300 S440 P100 ;Playing a beep
                 <div class="control-group">
                     <div class="controls">
                         <div>
-                            The CSV data is added to the current database or replaces it. Spools in SpoolManagerExtended are not changed.
+                            {{ _("The CSV data is added to the current database or replaces it. Spools in SpoolManagerExtended are not changed.") }}
                         </div>
                         <div>
-                            HINT: Before importing a backup file of the database will be automatically created. See Storage-Tab for more details.<!-- <a href="#tab-pjhe-Storage" data-toggle="tab">storage folder</a>. -->
+                            {{ _("HINT: Before importing a backup file of the database will be automatically created. See Storage-Tab for more details.") }}<!-- <a href="#tab-pjhe-Storage" data-toggle="tab">storage folder</a>. -->
                         </div>
                         <br>
                         <div>
-                            Format:
+                            {{ _("Format:") }}
                             <ul>
-                                <li>CSV-Delimiter is a comma</li>
-                                <li>You need a header row and value rows</li>
-                                <li>The order of the columns doesn't matter</li>
-                                <li>Use allowed header names for importing values (see below). Other column names will be skipped</li>
+                                <li>{{ _("CSV-Delimiter is a comma") }}</li>
+                                <li>{{ _("You need a header row and value rows") }}</li>
+                                <li>{{ _("The order of the columns doesn't matter") }}</li>
+                                <li>{{ _("Use allowed header names for importing values (see below). Other column names will be skipped") }}</li>
                             </ul>
-                            Mandatory column names:
+                            {{ _("Mandatory column names:") }}
                             <ul>
                                 <li><code>Print result [success canceled failed]</code></li>
                                 <li><code>File Name</code></li>
@@ -633,7 +619,7 @@ M300 S440 P100 ;Playing a beep
                                 <li><code>Duration</code></li>
                             </ul>
                             <br>
-                            Other column names:
+                            {{ _("Other column names:") }}
                             <ul>
                                 <li><code>User</code></li>
                                 <li><code>End Datetime [dd.mm.yyyy hh:mm]</code></li>
@@ -652,8 +638,8 @@ M300 S440 P100 ;Playing a beep
                             </ul>
                         </div>
                         <div>
-                            Download a <a href="#"
-                                          data-bind="attr: {href: $root.sampleCSVUrl(), css: {disabled: !$root.sampleCSVUrl()}}">sample csv</a> for a full list of all columns
+                            <a href="#"
+                               data-bind="attr: {href: $root.sampleCSVUrl(), css: {disabled: !$root.sampleCSVUrl()}}">{{ _("Download a sample CSV with all columns") }}</a>
                         </div>
 
                         <!--                        <div class="input-prepend">-->
@@ -683,63 +669,61 @@ M300 S440 P100 ;Playing a beep
             <!-- STORAGE - TAB -->
             <div class="tab-pane" id="tab-pjhe-Storage">
 
-                <h4>Migration from Print Job History</h4>
+                <h4>{{ _("Migration from Print Job History") }}</h4>
                 <div class="control-group">
                     <div class="controls">
                         <span data-bind="visible: legacyMigration.status().available">
-                            Copy print jobs, snapshots and settings from a previous
-                            <b>PrintJobHistory</b> installation into this plugin.
-                            The originals are kept.
+                            {{ _("Copy print jobs, snapshots and settings from a previous <b>PrintJobHistory</b> installation into this plugin. The originals are kept.") }}
                         </span>
                         <span data-bind="visible: !legacyMigration.status().available">
-                            No previous PrintJobHistory installation was found.
+                            {{ _("No previous PrintJobHistory installation was found.") }}
                         </span>
                         <div style="margin-top:8px">
                             <button class="btn"
                                     data-bind="enable: legacyMigration.status().available, click: legacyMigration.showDialog">
-                                Open migration dialog…
+                                {{ _("Open migration dialog…") }}
                             </button>
                         </div>
                     </div>
                 </div>
                 <hr />
 
-                <h4>Instance Name</h4>
+                <h4>{{ _("Instance Name") }}</h4>
                 <div class="control-group">
-                    <label class="control-label">OctoPrint Name</label>
+                    <label class="control-label">{{ _("OctoPrint Name") }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-block-level"
                                data-bind="value: pluginSettings.instanceName">
-                        <span class="help-block">The instance name identifies the print jobs of this OctoPrint instance in a shared external database.
+                        <span class="help-block">{{ _("The instance name identifies the print jobs of this OctoPrint instance in a shared external database.") }}
                             <br />
-                            <div class="alert">If you change this name, the print jobs already stored under the old name will no longer be shown for this instance. You would have to rename them manually in the database.</div>
+                            <div class="alert">{{ _("If you change this name, the print jobs already stored under the old name will no longer be shown for this instance. You would have to rename them manually in the database.") }}</div>
                         </span>
                     </div>
                 </div>
 
-                <h4>Database Backend</h4>
+                <h4>{{ _("Database Backend") }}</h4>
 
                 <div class="controls">
                     <label class="radio">
                         <input type="radio"
                                name="externalDatabaseGroup"
                                data-bind="checked: pluginSettings.useExternal, checkedValue: false">
-                        Use local SQLite3 database
+                        {{ _("Use local SQLite3 database") }}
                     </label>
                     <label class="radio">
                         <input type="radio"
                                name="externalDatabaseGroup"
                                data-bind="checked: pluginSettings.useExternal, checkedValue: true">
-                        Use external database
+                        {{ _("Use external database") }}
                     </label>
-                    <span class="help-block">You need to save the settings before a change of the backend takes effect.</span>
+                    <span class="help-block">{{ _("You need to save the settings before a change of the backend takes effect.") }}</span>
                 </div>
 
-                <h4>Local SQLite3 Database</h4>
+                <h4>{{ _("Local SQLite3 Database") }}</h4>
 
                 <div class="control-group">
-                    <label class="control-label">Database file location</label>
+                    <label class="control-label">{{ _("Database file location") }}</label>
                     <div class="controls">
                         <div class="input-append">
                             <input type="text"
@@ -748,29 +732,29 @@ M300 S440 P100 ;Playing a beep
                                    data-bind="value: databaseFileLocation" />
                             <a href="#"
                                class="btn btn-danger"
-                               title="ReCreate Database"
+                               title="{{ _('ReCreate Database') }}"
                                data-bind="click: deleteDatabaseAction"><i class="icon-trash"></i></a>
                             <a href="#"
                                class="btn btn-primary"
-                               title="Download Database"
+                               title="{{ _('Download Database') }}"
                                data-bind="attr: {href: downloadDatabaseUrl}, visible: !pluginSettings.useExternal()"
                                target="_blank"><i class="icon-download"></i></a>
                         </div>
-                        <span class="help-block" data-bind="visible: pluginSettings.useExternal()">An external database is in use. Back it up with the database server's own tools (e.g. <code>mysqldump</code>).</span>
+                        <span class="help-block" data-bind="visible: pluginSettings.useExternal()">{{ _("An external database is in use. Back it up with the database server's own tools (e.g. <code>mysqldump</code>).") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Snapshot file location</label>
+                    <label class="control-label">{{ _("Snapshot file location") }}</label>
                     <div class="controls">
                         <input type="text"
                                disabled
                                class="input-xlarge text-right"
                                data-bind="value: snapshotFileLocation" />
-                        <span class="help-block">Snapshot images are always stored as files on this OctoPrint instance. They are never stored in the database and are not shared with other instances.</span>
+                        <span class="help-block">{{ _("Snapshot images are always stored as files on this OctoPrint instance. They are never stored in the database and are not shared with other instances.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">Database Backupname</label>
+                    <label class="control-label">{{ _("Database Backupname") }}</label>
                     <div class="controls">
                         e.g.<code>printJobHistoryExtended-backup-V2-20191207-0924.db</code>
                     </div>
@@ -778,19 +762,19 @@ M300 S440 P100 ;Playing a beep
 
                 <!-- EXTERNAL DATABASE -->
                 <div data-bind="visible: pluginSettings.useExternal()">
-                    <h4>External Database</h4>
+                    <h4>{{ _("External Database") }}</h4>
 
                     <div class="control-group">
-                        <label class="control-label">Type</label>
+                        <label class="control-label">{{ _("Type") }}</label>
                         <div class="controls">
                             <select class="input-medium"
                                     data-bind="value: pluginSettings.databaseType">
-                                <option value="mysql">MySQL / MariaDB</option>
+                                <option value="mysql">{{ _("MySQL / MariaDB") }}</option>
                             </select>
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">Host</label>
+                        <label class="control-label">{{ _("Host") }}</label>
                         <div class="controls">
                             <input type="text"
                                    placeholder="e.g. 127.0.0.1"
@@ -798,7 +782,7 @@ M300 S440 P100 ;Playing a beep
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">Port</label>
+                        <label class="control-label">{{ _("Port") }}</label>
                         <div class="controls">
                             <input type="text"
                                    placeholder="e.g. 3306"
@@ -806,23 +790,23 @@ M300 S440 P100 ;Playing a beep
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">Database Name</label>
+                        <label class="control-label">{{ _("Database Name") }}</label>
                         <div class="controls">
                             <input type="text"
-                                   placeholder="name of the existing, empty database"
+                                   placeholder="{{ _('name of the existing, empty database') }}"
                                    data-bind="value: pluginSettings.databaseName" />
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">User</label>
+                        <label class="control-label">{{ _("User") }}</label>
                         <div class="controls">
                             <input type="text"
-                                   placeholder="database user"
+                                   placeholder="{{ _('database user') }}"
                                    data-bind="value: pluginSettings.databaseUser" />
                         </div>
                     </div>
                     <div class="control-group">
-                        <label class="control-label">Password</label>
+                        <label class="control-label">{{ _("Password") }}</label>
                         <div class="controls">
                             <input type="password"
                                    data-bind="value: pluginSettings.databasePassword" />
@@ -832,19 +816,19 @@ M300 S440 P100 ;Playing a beep
                     <div class="control-group">
                         <div class="controls">
                             <button class="btn btn-info"
-                                    data-bind="click: testDatabaseConnection, enable: !databaseBusy()">Test connection</button>
+                                    data-bind="click: testDatabaseConnection, enable: !databaseBusy()">{{ _("Test connection") }}</button>
                             <button class="btn"
                                     data-bind="click: copyDatabaseAction, enable: !databaseBusy()"
-                                    title="Copy all print jobs from the local SQLite database to the external database">Copy local data to external database</button>
+                                    title="{{ _('Copy all print jobs from the local SQLite database to the external database') }}">{{ _("Copy local data to external database") }}</button>
                             <button class="btn btn-warning"
                                     data-bind="click: upgradeDatabaseSchemeAction, enable: !databaseBusy(), visible: databaseSchemeUpgradeNeeded()"
-                                    title="Run the pending database scheme migration">Upgrade database scheme</button>
+                                    title="{{ _('Run the pending database scheme migration') }}">{{ _("Upgrade database scheme") }}</button>
                         </div>
                     </div>
                     <div class="control-group"
                          data-bind="visible: databaseSchemeUpgradeNeeded()">
                         <div class="controls">
-                            <div class="alert">The external database needs a scheme upgrade. It is not done automatically, because several OctoPrint instances may share this database. Make sure the other instances are not writing to it, then press "Upgrade database scheme".</div>
+                            <div class="alert">{{ _('The external database needs a scheme upgrade. It is not done automatically, because several OctoPrint instances may share this database. Make sure the other instances are not writing to it, then press "Upgrade database scheme".') }}</div>
                         </div>
                     </div>
                 </div>
@@ -855,33 +839,33 @@ M300 S440 P100 ;Playing a beep
                     </div>
                 </div>
 
-                <h4>Database scheme</h4>
+                <h4>{{ _("Database scheme") }}</h4>
                 <div class="control-group">
                     <div class="controls">
                         <table class="table table-condensed table-hover">
                             <thead>
                                 <tr>
                                     <th></th>
-                                    <th>Scheme version</th>
-                                    <th>Print jobs</th>
+                                    <th>{{ _("Scheme version") }}</th>
+                                    <th>{{ _("Print jobs") }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td>Local SQLite</td>
+                                    <td>{{ _("Local SQLite") }}</td>
                                     <td data-bind="text: databaseLocalSchemeVersion">
                                     </td>
                                     <td data-bind="text: databaseLocalJobCount"></td>
                                 </tr>
                                 <tr data-bind="visible: pluginSettings.useExternal()">
-                                    <td>External</td>
+                                    <td>{{ _("External") }}</td>
                                     <td data-bind="text: databaseExternalSchemeVersion">
                                     </td>
                                     <td data-bind="text: databaseExternalJobCount"></td>
                                 </tr>
                             </tbody>
                         </table>
-                        <span class="help-block">Scheme version required by this plugin version: <span data-bind="text: databaseSchemeVersionFromPlugin"></span></span>
+                        <span class="help-block">{{ _("Scheme version required by this plugin version:") }} <span data-bind="text: databaseSchemeVersionFromPlugin"></span></span>
                     </div>
                 </div>
 
@@ -894,9 +878,9 @@ M300 S440 P100 ;Playing a beep
                         <label class="checkbox">
                             <input type="checkbox"
                                    data-bind="checked: pluginSettings.sqlLoggingEnabled">
-                            SQL Logging enabled
+                            {{ _("SQL Logging enabled") }}
                         </label>
-                        <span class="help-inline">Hint: You need to restart your server after you changed the checkbox value.</span>
+                        <span class="help-inline">{{ _("Hint: You need to restart your server after you changed the checkbox value.") }}</span>
                     </div>
                 </div>
             </div>

@@ -40,6 +40,7 @@ dependencies are `peewee`, `pillow`, and `pymysql` with `cryptography` for MySQL
 | `static/js/TableItemHelper.js`, `ResetSettingsUtilV3.js` | Paging, sorting and filtering of the table; the settings reset button. |
 | `test/` | pytest suite. |
 | `3rdPartySoftware/` | Sources of the bundled Quill, Day.js and jQuery DateTimePicker, see `THIRD_PARTY_NOTICES.md`. |
+| `translations/`     | Babel catalogs (see `translations/README.txt`).                                               |
 
 ## Architecture
 
@@ -135,6 +136,27 @@ The server pushes to the browsers with `send_plugin_message`; `action` names the
 `initalData`, `printFinished`, `showPrintJobDialogAfterClientConnection`, `reloadTableItems`,
 `closeEditDialog`, `printJobImageUpdated`, `filamentUsageArrived`, `csvImportStatus`,
 `missingPlugin`, `showMessageConfirmDialog`, `messagePopUp` and `errorPopUp`.
+
+## Translations
+
+English and German are included; the interface follows OctoPrint's language setting.
+
+- Templates mark text with `{{ _("…") }}`, the JavaScript with `gettext()`. Sentences with
+  values use placeholders, `_.sprintf(gettext("… %(name)s …"), {name: …})`, never concatenated
+  pieces. In templates a literal `%` is written `%%`.
+- `gettext` only exists once OctoPrint has started: call it inside functions or getters, never
+  while a script loads.
+- Stays English: the print job report templates (users replace them with their own), CSV column
+  names (the import matches them) and messages the server sends.
+- Strings OctoPrint itself translates (Save, Cancel, …) take OctoPrint's German wording. All
+  catalogs are merged at runtime, so a different translation would also change OctoPrint's own
+  interface.
+- The catalogs are `translations/messages.pot` and
+  `translations/<locale>/LC_MESSAGES/messages.po` with its compiled `.mo`. Both files are copied
+  to `octoprint_PrintJobHistoryExtended/translations/`: templates read the `.mo`, the JavaScript
+  strings come from the `.po`. `translations/README.txt` has the pybabel commands.
+- The Translations job of the CI workflow fails when `messages.pot` or a catalog no longer
+  matches the sources.
 
 ## Releases
 
