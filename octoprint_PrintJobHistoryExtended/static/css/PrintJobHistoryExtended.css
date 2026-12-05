@@ -67,3 +67,11 @@
 #printjobhistoryextended_webcam_contaier .webcam_unrotated .webcam_fixed_ratio .webcam_fixed_ratio_inner{position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none}
 
 #printjobhistoryextended_webcam_contaier img{width:100%;height:100%;object-fit:contain}
+
+/* OctoPrint fixes the table layout and clips header overflow: hyphenate long headers instead
+   (needs the table's lang attribute). */
+#printjobhistoryextended_main_table th {
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+}

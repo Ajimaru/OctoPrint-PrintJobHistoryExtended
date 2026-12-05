@@ -270,7 +270,7 @@ class DurationCSVFormattorParser:
 
 
 class TemperaturCSVFormattorParser:
-    tempPattern = re.compile("bed:([0-9]*\.?[0-9]*) (tool[0-9]):([0-9]*\.?[0-9]*)")
+    tempPattern = re.compile(r"bed:([0-9]*\.?[0-9]*) (tool[0-9]):([0-9]*\.?[0-9]*)")
 
     def formatValue(self, printJob, fieldName):
         if hasattr(printJob, fieldName) == False:
