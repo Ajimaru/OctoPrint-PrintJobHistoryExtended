@@ -1,0 +1,60 @@
+"""
+Tests for reading the temperature column of a CSV import.
+"""
+
+import os
+import sys
+import unittest
+import warnings
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+
+from octoprint_PrintJobHistoryExtended.common import CSVExportImporter
+from octoprint_PrintJobHistoryExtended.common.CSVExportImporter import (
+    TemperaturCSVFormattorParser,
+)
+
+
+class FakePrintJob:
+    def __init__(self):
+        self.temperatures = []
+
+    def addTemperatureModel(self, model):
+        self.temperatures.append(model)
+
+
+class TemperatureCSVFormatTest(unittest.TestCase):
+    def test_moduleCompilesWithoutSyntaxWarnings(self):
+        with open(CSVExportImporter.__file__, encoding="utf-8") as sourceFile:
+            source = sourceFile.read()
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", SyntaxWarning)
+            compile(source, CSVExportImporter.__file__, "exec")
+
+    def test_bedAndToolTemperatureAreRead(self):
+        printJob = FakePrintJob()
+        errors = []
+        TemperaturCSVFormattorParser().parseAndAssignFieldValue(
+            "Temperature", "temperatures", "bed:60.5 tool1:215", printJob, errors, 2
+        )
+
+        self.assertEqual([], errors)
+        self.assertEqual(
+            [("bed", 60.5), ("tool1", 215.0)],
+            [(model.sensorName, model.sensorValue) for model in printJob.temperatures],
+        )
+
+    def test_otherFormatIsReported(self):
+        printJob = FakePrintJob()
+        errors = []
+        TemperaturCSVFormattorParser().parseAndAssignFieldValue(
+            "Temperature", "temperatures", "bed=60 tool0=200", printJob, errors, 7
+        )
+
+        self.assertEqual([], printJob.temperatures)
+        self.assertEqual(1, len(errors))
+        self.assertTrue(errors[0].startswith("[7]"))
+
+
+if __name__ == "__main__":
+    unittest.main()
