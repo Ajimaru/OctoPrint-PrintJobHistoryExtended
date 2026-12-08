@@ -55,7 +55,10 @@ flowchart TD
 
 ![Print job table with filament, notes, costs and images](../assets/img/print-job-table.png)
 
-The **Print Job History Extended** tab lists the recorded jobs, newest first. Each row shows the
+The **Print Job History Extended** tab has two sub-tabs: **Print jobs**, the table described
+here, and the [**Calendar**](#print-calendar).
+
+The table lists the recorded jobs, newest first. Each row shows the
 result, user, start and end time, duration, file with size, temperatures, height and layers,
 filament use, the note, the total cost and the image.
 
@@ -76,6 +79,31 @@ column):
 | Report | opens the report of all jobs, or only the selected ones |
 | Compare selected | [compares the slicer settings](#comparing-slicer-settings) of two or more jobs |
 | Delete selected | deletes the selected jobs after asking |
+
+## Print calendar
+
+![Print calendar: month view](../assets/img/print-calendar-month.png)
+
+The **Calendar** sub-tab shows what was printed when, and how it went. ‹ and › move by a month
+(or a year), **Today** jumps back, **Month** and **Year** switch the view. With several
+instances in one database, **Instance:** picks one; it is the same filter as the table's.
+
+- **Month**: each print is a chip on the day it started (the server's clock, as in the table):
+  green ✓ successful, red ✗ failed, grey ⊘ canceled. Hovering shows file, result, start and
+  end, duration and instance; clicking opens the [edit dialog](#editing-a-print-job). A day
+  shows up to three chips, **+N more** the rest. The line above the grid counts the prints of
+  the month: results, print time and filament.
+- **Year**: one small month per card, each day shaded by its number of prints (1, 2–3, 4–5,
+  6 or more), a red dot marks a day with a failed or canceled print. Clicking a day or a month
+  name opens that month.
+
+![Print calendar: year view](../assets/img/print-calendar-year.png)
+
+Clicking a day's number, or **+N more**, opens the list of that day's prints. A print in
+the list opens its edit dialog; closing it returns to the list. **Show in job list** switches
+to the table with the timeframe set to that day.
+
+![Prints of one day](../assets/img/print-calendar-day.png)
 
 ## Editing a print job
 

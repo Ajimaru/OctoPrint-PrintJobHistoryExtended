@@ -5,536 +5,680 @@
 <div id="tab_printJobHistoryExtended"
      data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
 
-    <div class="row-fluid">
-        <div class="span5">
+    <ul class="nav nav-tabs" id="pjhe_tabs">
+        <li class="active">
+            <a href="#pjhe_tab_jobs" data-toggle="tab">{{ _("Print jobs") }}</a>
+        </li>
+        <li>
+            <a href="#pjhe_tab_calendar" data-toggle="tab">{{ _("Calendar") }}</a>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane active" id="pjhe_tab_jobs">
+            <div class="row-fluid">
+                <div class="span5">
 
-            <div data-bind="visible: busyIndicatorActive">
-                <i class="fa fa-spinner fa-spin"></i>
-            </div>
+                    <div data-bind="visible: busyIndicatorActive">
+                        <i class="fa fa-spinner fa-spin"></i>
+                    </div>
 
-            <div data-bind="visible: loginStateViewModel.hasPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB)">
-                <!--                <button title="Add new Printjob" class="btn" data-bind="click: addNewPrintJobItem"><i class="fa fa-plus"></i> Add Printjob</button>-->
-                <a href="#"
-                   data-bind="click: addNewPrintJobItem"
-                   title="{{ _('Force refresh') }}"><span class="fa fa-plus"></span> {{ _("Add Printjob") }}</a>
-            </div>
+                    <div data-bind="visible: loginStateViewModel.hasPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB)">
+                        <!--                <button title="Add new Printjob" class="btn" data-bind="click: addNewPrintJobItem"><i class="fa fa-plus"></i> Add Printjob</button>-->
+                        <a href="#"
+                           data-bind="click: addNewPrintJobItem"
+                           title="{{ _('Force refresh') }}"><span class="fa fa-plus"></span> {{ _("Add Printjob") }}</a>
+                    </div>
 
-            <div data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
-                <a href="#"
-                   data-bind="click: showStatisticDialog"
-                   title="{{ _('Force refresh') }}"><span class="icon-bar-chart"></span> {{ _("Statistic") }}</a>
-            </div>
+                    <div data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
+                        <a href="#"
+                           data-bind="click: showStatisticDialog"
+                           title="{{ _('Force refresh') }}"><span class="icon-bar-chart"></span> {{ _("Statistic") }}</a>
+                    </div>
 
-            <div data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
-                <a href="#"
-                   data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}"> <i class="icon-reorder"></i> {{ _("CSV Export") }}</a>
-                <span data-bind="visible: printJobHistoryExtendedTableHelper.selectedTableItems().length > 0">| <a href="#"
-                                                                                                                   data-bind="attr: {href: $root.exportedSelectedURL, css: {disabled: !$root.exportUrl('CSV')}}"> {{ _('only selected (<span data-bind="text: printJobHistoryExtendedTableHelper.selectedTableItems().length"></span>)') }}</a> </span>
-            </div>
+                    <div data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
+                        <a href="#"
+                           data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}"> <i class="icon-reorder"></i> {{ _("CSV Export") }}</a>
+                        <span data-bind="visible: printJobHistoryExtendedTableHelper.selectedTableItems().length > 0">| <a href="#"
+                                                                                                                           data-bind="attr: {href: $root.exportedSelectedURL, css: {disabled: !$root.exportUrl('CSV')}}"> {{ _('only selected (<span data-bind="text: printJobHistoryExtendedTableHelper.selectedTableItems().length"></span>)') }}</a> </span>
+                    </div>
 
-            <div data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
-                <a href="#"
-                   target="_blank"
-                   data-bind="attr: {href: $root.reportMultiPrintJobItem('all')}"> <i class="icon-print"></i> {{ _("Report") }}</a>
-                <span data-bind="visible: printJobHistoryExtendedTableHelper.selectedTableItems().length > 0">| <a href="#"
-                                                                                                                   target="_blank"
-                                                                                                                   data-bind="attr: {href: $root.reportMultiPrintJobItem()}"> {{ _('only selected (<span data-bind="text: printJobHistoryExtendedTableHelper.selectedTableItems().length"></span>)') }}</a> </span>
-            </div>
+                    <div data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
+                        <a href="#"
+                           target="_blank"
+                           data-bind="attr: {href: $root.reportMultiPrintJobItem('all')}"> <i class="icon-print"></i> {{ _("Report") }}</a>
+                        <span data-bind="visible: printJobHistoryExtendedTableHelper.selectedTableItems().length > 0">| <a href="#"
+                                                                                                                           target="_blank"
+                                                                                                                           data-bind="attr: {href: $root.reportMultiPrintJobItem()}"> {{ _('only selected (<span data-bind="text: printJobHistoryExtendedTableHelper.selectedTableItems().length"></span>)') }}</a> </span>
+                    </div>
 
-            <div data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
-                <a href="#" data-bind="click:compareSelectedPrintJobs"> <i class="icon-columns"></i> {{ _('Compare selected (<span data-bind="text: printJobHistoryExtendedTableHelper.selectedTableItems().length"></span>)') }}</a>
-            </div>
-            <div data-bind="visible: loginStateViewModel.hasPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
-                <a href="#" data-bind="click:deleteSelectedPrintJobs"> <i class="icon-trash"></i> {{ _('Delete selected (<span data-bind="text: printJobHistoryExtendedTableHelper.selectedTableItems().length"></span>)') }}</a>
-            </div>
-            <div>
-                {{ _("Pagesize:") }}
-                <select class="input-mini text-right"
-                        style="margin-bottom: 0px"
-                        data-bind="options: printJobHistoryExtendedTableHelper.pageSizeOptions,
-                                   value: printJobHistoryExtendedTableHelper.selectedPageSize">
-                </select>
-            </div>
-            <div>
-                {{ _("Total:") }} <b><span data-bind="text: printJobHistoryExtendedTableHelper.totalItemCount"></span></b>
-            </div>
-
-        </div>
-
-        <div class="span7">
-            <div class="pull-right">
-                <small>
-                    {{ _("Sort by:") }}
-                    <a href="#"
-                       data-bind="click: function() { printJobHistoryExtendedTableHelper.changeSortOrder('fileName'); }">{{ _("Name") }} <span data-bind="text: printJobHistoryExtendedTableHelper.sortOrderLabel('fileName')"></span></a> |
-                    <a href="#"
-                       data-bind="click: function() { printJobHistoryExtendedTableHelper.changeSortOrder('printStartDateTime'); }">{{ _("Date") }} <span data-bind="text: printJobHistoryExtendedTableHelper.sortOrderLabel('printStartDateTime')"></span></a>
-                </small>
-            </div>
-            <div class="pull-right" style="clear: both;">
-                <small>
-                    {{ _("Show prints:") }}
-                    <a href="#"
-                       data-bind="click: function() { printJobHistoryExtendedTableHelper.changeFilter('all'); }"><i class="icon-ok"
-                                                                                                                    data-bind="style: {visibility: printJobHistoryExtendedTableHelper.isFilterSelected('all') ? 'visible' : 'hidden'}"></i> {{ _("all") }}</a> |
-                    <a href="#"
-                       data-bind="click: function() { printJobHistoryExtendedTableHelper.changeFilter('onlySuccess'); }"><i class="icon-ok"
-                                                                                                                            data-bind="style: {visibility: printJobHistoryExtendedTableHelper.isFilterSelected('onlySuccess') ? 'visible' : 'hidden'}"></i> {{ _("only successful") }}</a> |
-                    <a href="#"
-                       data-bind="click: function() { printJobHistoryExtendedTableHelper.changeFilter('onlyFailed'); }"><i class="icon-ok"
-                                                                                                                           data-bind="style: {visibility: printJobHistoryExtendedTableHelper.isFilterSelected('onlyFailed') ? 'visible' : 'hidden'}"></i> {{ _("only failed") }}</a>
-                </small>
-            </div>
-            <!-- instance filter: only shown when the database holds jobs of more than one OctoPrint instance -->
-            <div class="pull-right"
-                 style="clear: both"
-                 data-bind="visible: knownInstanceNames().length > 1">
-                <small>
-                    {{ _("Instance:") }}
-                    <a href="#"
-                       data-bind="click: function() { printJobHistoryExtendedTableHelper.changeInstanceFilter('all'); }"><i class="icon-ok"
-                                                                                                                            data-bind="style: {visibility: printJobHistoryExtendedTableHelper.isInstanceFilterSelected('all') ? 'visible' : 'hidden'}"></i> {{ _("all") }}</a>
-                    <!-- ko foreach: knownInstanceNames -->
-                    | <a href="#"
-                         data-bind="click: function() { $parent.printJobHistoryExtendedTableHelper.changeInstanceFilter($data); }"><i class="icon-ok"
-                                                                                                                                      data-bind="style: {visibility: $parent.printJobHistoryExtendedTableHelper.isInstanceFilterSelected($data) ? 'visible' : 'hidden'}"></i> <span data-bind="text: $data"></span></a>
-                    <!-- /ko -->
-                </small>
-            </div>
-            <div>
-                <div>
-
-                    <div class="pull-right">
-                        <span>{{ _("Timeframe:") }}&nbsp;&nbsp;</span>
-
-                        <select class="input-medium pull-right"
-                                style="margin-bottom: 2px"
-                                data-bind="options: allTimeFrames,
-                                                                                                      optionsValue: 'key',
-                                                                                                      optionsText: 'label',
-                                                                                                      value: selectedTimeFrame">
+                    <div data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
+                        <a href="#" data-bind="click:compareSelectedPrintJobs"> <i class="icon-columns"></i> {{ _('Compare selected (<span data-bind="text: printJobHistoryExtendedTableHelper.selectedTableItems().length"></span>)') }}</a>
+                    </div>
+                    <div data-bind="visible: loginStateViewModel.hasPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
+                        <a href="#" data-bind="click:deleteSelectedPrintJobs"> <i class="icon-trash"></i> {{ _('Delete selected (<span data-bind="text: printJobHistoryExtendedTableHelper.selectedTableItems().length"></span>)') }}</a>
+                    </div>
+                    <div>
+                        {{ _("Pagesize:") }}
+                        <select class="input-mini text-right"
+                                style="margin-bottom: 0px"
+                                data-bind="options: printJobHistoryExtendedTableHelper.pageSizeOptions,
+                                           value: printJobHistoryExtendedTableHelper.selectedPageSize">
                         </select>
-
-                        <!--<select class="input-medium pull-right" style="margin-bottom: 2px;">-->
-                        <!--    <option value="all">all</option>-->
-                        <!--    <option selected value="all">custom</option>-->
-                        <!--    <option value="10">last Week</option>-->
-                        <!--    <option value="25">last Month</option>-->
-                        <!--    <option value="50">last three Month</option>-->
-                        <!--    <option value="100">last Year</option>-->
-                        <!--</select>-->
+                    </div>
+                    <div>
+                        {{ _("Total:") }} <b><span data-bind="text: printJobHistoryExtendedTableHelper.totalItemCount"></span></b>
                     </div>
 
-                    <div class="pull-right" style="margin-bottom: 10px;">
+                </div>
 
-                        <span class="input-append datetime">
-                            <input id="queryStartExtended-date-picker"
-                                   type="text"
-                                   class="input-small text-right"
-                                   value="14.02.2020"
-                                   data-bind="value: printJobHistoryExtendedTableHelper.queryStartDate, disable: (isCustomTimeFrame() == false)">
-                            <span class="add-on"><i class="icon-th"></i></span>
-                        </span>
-                        <span class="input-append datetime">
-                            <input id="queryEndExtended-date-picker"
-                                   type="text"
-                                   class="input-small text-right"
-                                   data-bind="value: printJobHistoryExtendedTableHelper.queryEndDate, disable: (isCustomTimeFrame() == false)">
-                            <span class="add-on"><i class="icon-th"></i></span>
-                        </span>
-
-                        <a style="margin-left:10px"
-                           href="#"
-                           data-bind="click: printJobHistoryExtendedTableHelper.reloadItems"
-                           title="{{ _('Force refresh') }}"><span class="icon-refresh icon-2x"></span></a>
+                <div class="span7">
+                    <div class="pull-right">
+                        <small>
+                            {{ _("Sort by:") }}
+                            <a href="#"
+                               data-bind="click: function() { printJobHistoryExtendedTableHelper.changeSortOrder('fileName'); }">{{ _("Name") }} <span data-bind="text: printJobHistoryExtendedTableHelper.sortOrderLabel('fileName')"></span></a> |
+                            <a href="#"
+                               data-bind="click: function() { printJobHistoryExtendedTableHelper.changeSortOrder('printStartDateTime'); }">{{ _("Date") }} <span data-bind="text: printJobHistoryExtendedTableHelper.sortOrderLabel('printStartDateTime')"></span></a>
+                        </small>
                     </div>
+                    <div class="pull-right" style="clear: both;">
+                        <small>
+                            {{ _("Show prints:") }}
+                            <a href="#"
+                               data-bind="click: function() { printJobHistoryExtendedTableHelper.changeFilter('all'); }"><i class="icon-ok"
+                                                                                                                            data-bind="style: {visibility: printJobHistoryExtendedTableHelper.isFilterSelected('all') ? 'visible' : 'hidden'}"></i> {{ _("all") }}</a> |
+                            <a href="#"
+                               data-bind="click: function() { printJobHistoryExtendedTableHelper.changeFilter('onlySuccess'); }"><i class="icon-ok"
+                                                                                                                                    data-bind="style: {visibility: printJobHistoryExtendedTableHelper.isFilterSelected('onlySuccess') ? 'visible' : 'hidden'}"></i> {{ _("only successful") }}</a> |
+                            <a href="#"
+                               data-bind="click: function() { printJobHistoryExtendedTableHelper.changeFilter('onlyFailed'); }"><i class="icon-ok"
+                                                                                                                                   data-bind="style: {visibility: printJobHistoryExtendedTableHelper.isFilterSelected('onlyFailed') ? 'visible' : 'hidden'}"></i> {{ _("only failed") }}</a>
+                        </small>
+                    </div>
+                    <!-- instance filter: only shown when the database holds jobs of more than one OctoPrint instance -->
+                    <div class="pull-right"
+                         style="clear: both"
+                         data-bind="visible: knownInstanceNames().length > 1">
+                        <small>
+                            {{ _("Instance:") }}
+                            <a href="#"
+                               data-bind="click: function() { printJobHistoryExtendedTableHelper.changeInstanceFilter('all'); }"><i class="icon-ok"
+                                                                                                                                    data-bind="style: {visibility: printJobHistoryExtendedTableHelper.isInstanceFilterSelected('all') ? 'visible' : 'hidden'}"></i> {{ _("all") }}</a>
+                            <!-- ko foreach: knownInstanceNames -->
+                            | <a href="#"
+                                 data-bind="click: function() { $parent.printJobHistoryExtendedTableHelper.changeInstanceFilter($data); }"><i class="icon-ok"
+                                                                                                                                              data-bind="style: {visibility: $parent.printJobHistoryExtendedTableHelper.isInstanceFilterSelected($data) ? 'visible' : 'hidden'}"></i> <span data-bind="text: $data"></span></a>
+                            <!-- /ko -->
+                        </small>
+                    </div>
+                    <div>
+                        <div>
 
-                    <div style="margin-top:-10px"
-                         class="pull-right search-query-with-clear"
-                         data-bind="css: {'active-clear': printJobHistoryExtendedTableHelper.searchQuery}">
-                        <input type="search"
-                               class="input-block search-query"
-                               data-bind="value: printJobHistoryExtendedTableHelper.searchQuery, valueUpdate: 'input'"
-                               placeholder="{{ _('Search...')|edq }}">
-                        <span class="search-clear"
-                              data-bind="click: clearTableSearchQuery"><i class="fas fa-times"></i></span>
+                            <div class="pull-right">
+                                <span>{{ _("Timeframe:") }}&nbsp;&nbsp;</span>
+
+                                <select class="input-medium pull-right"
+                                        style="margin-bottom: 2px"
+                                        data-bind="options: allTimeFrames,
+                                                                                                              optionsValue: 'key',
+                                                                                                              optionsText: 'label',
+                                                                                                              value: selectedTimeFrame">
+                                </select>
+
+                                <!--<select class="input-medium pull-right" style="margin-bottom: 2px;">-->
+                                <!--    <option value="all">all</option>-->
+                                <!--    <option selected value="all">custom</option>-->
+                                <!--    <option value="10">last Week</option>-->
+                                <!--    <option value="25">last Month</option>-->
+                                <!--    <option value="50">last three Month</option>-->
+                                <!--    <option value="100">last Year</option>-->
+                                <!--</select>-->
+                            </div>
+
+                            <div class="pull-right" style="margin-bottom: 10px;">
+
+                                <span class="input-append datetime">
+                                    <input id="queryStartExtended-date-picker"
+                                           type="text"
+                                           class="input-small text-right"
+                                           value="14.02.2020"
+                                           data-bind="value: printJobHistoryExtendedTableHelper.queryStartDate, disable: (isCustomTimeFrame() == false)">
+                                    <span class="add-on"><i class="icon-th"></i></span>
+                                </span>
+                                <span class="input-append datetime">
+                                    <input id="queryEndExtended-date-picker"
+                                           type="text"
+                                           class="input-small text-right"
+                                           data-bind="value: printJobHistoryExtendedTableHelper.queryEndDate, disable: (isCustomTimeFrame() == false)">
+                                    <span class="add-on"><i class="icon-th"></i></span>
+                                </span>
+
+                                <a style="margin-left:10px"
+                                   href="#"
+                                   data-bind="click: printJobHistoryExtendedTableHelper.reloadItems"
+                                   title="{{ _('Force refresh') }}"><span class="icon-refresh icon-2x"></span></a>
+                            </div>
+
+                            <div style="margin-top:-10px"
+                                 class="pull-right search-query-with-clear"
+                                 data-bind="css: {'active-clear': printJobHistoryExtendedTableHelper.searchQuery}">
+                                <input type="search"
+                                       class="input-block search-query"
+                                       data-bind="value: printJobHistoryExtendedTableHelper.searchQuery, valueUpdate: 'input'"
+                                       placeholder="{{ _('Search...')|edq }}">
+                                <span class="search-clear"
+                                      data-bind="click: clearTableSearchQuery"><i class="fas fa-times"></i></span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            <!-- START: COLUMN VISIBILITY    -->
+            <div class="dropdown pull-right tabdrop">
+                <a class="dropdown-toggle" data-toggle="dropdown" href="#">
+                    <i class="icon-table"></i>
+                    <b class="caret"></b>
+                </a>
+                <ul class="dropdown-menu">
+                    <li>
+                        <div style="margin-left: 10px;">{{ _("Attribute visibility") }}</div>
+                        <div class="row">
+                            <div class="span3" style="margin-bottom:-10px">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.status">
+                                            {{ _("Status") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="span3" style="margin-bottom:-10px">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.user">
+                                            {{ _("User") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="span3" style="margin-bottom:-10px">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.date">
+                                            {{ _("Date") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row-fluid">
+                            <span class="span1"></span>
+                            <span class="span11">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.startDateTime">
+                                            {{ _("Starttime") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.endDateTime">
+                                            {{ _("Endtime") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.duration">
+                                            {{ _("Duration") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </span>
+                        </div>
+                        <div class="row">
+                            <div class="span3" style="margin-bottom:-10px">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.file">
+                                            {{ _("File") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row-fluid">
+                            <span class="span1"></span>
+                            <span class="span11">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.fileName">
+                                            {{ _("Filename") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.fileSize">
+                                            {{ _("Filesize") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.tempBed">
+                                            {{ _("Bed Temperature") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.tempTool">
+                                            {{ _("Tool Temperature") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.height">
+                                            {{ _("Height") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.layer">
+                                            {{ _("Layer") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </span>
+                        </div>
+                        <div class="row">
+                            <div class="span3" style="margin-bottom:-10px">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.usage">
+                                            {{ _("Usage") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row-fluid">
+                            <span class="span1"></span>
+                            <span class="span11">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.material">
+                                            {{ _("Material") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.vendor">
+                                            {{ _("Spool Vendor") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.spool">
+                                            {{ _("Spool Name") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.usedLength">
+                                            {{ _("Length") }}
+                                        </label>
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.usedWeight">
+                                            {{ _("Weight") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </span>
+                        </div>
+                        <div class="row">
+                            <div class="span3" style="margin-bottom:-10px">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.note">
+                                            {{ _("Note") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="span3" style="margin-bottom:-10px">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.costs">
+                                            {{ _("Costs") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="span3" style="margin-bottom:-10px">
+                                <div class="control-group">
+                                    <div class="controls">
+                                        <label class="checkbox" style="margin-left:10px">
+                                            <input type="checkbox"
+                                                   data-bind="checked: tableAttributeVisibility.image">
+                                            {{ _("Image") }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- START: PAGEINATION BLOCK    -->
+            <div class="pagination pagination-mini pagination-centered"
+                 style="margin:0px">
+                <ul>
+                    <li data-bind="css: {disabled: printJobHistoryExtendedTableHelper.currentPage() === 0}">
+                        <a href="#"
+                           data-bind="click: printJobHistoryExtendedTableHelper.prevPage">«</a>
+                    </li>
+                </ul>
+                <ul data-bind="foreach: printJobHistoryExtendedTableHelper.pages">
+                    <li data-bind="css: { active: $data.number === $root.printJobHistoryExtendedTableHelper.currentPage(), disabled: $data.number === -1 }">
+                        <a href="#"
+                           data-bind="text: $data.text, click: $root.printJobHistoryExtendedTableHelper.changePage.bind($data, $data.number)"></a>
+                    </li>
+                </ul>
+                <ul>
+                    <li data-bind="css: {disabled: printJobHistoryExtendedTableHelper.currentPage() === printJobHistoryExtendedTableHelper.lastPage()}">
+                        <a href="#"
+                           data-bind="click: printJobHistoryExtendedTableHelper.nextPage">»</a>
+                    </li>
+                </ul>
+
+            </div>
+            <!-- END: PAGEINATION BLOCK    -->
+
+            <table id="printjobhistoryextended_main_table"
+                   class="table table-striped table-hover table-condensed table-hover"
+                   style="clear: both"
+                   data-bind="attr: {lang: LOCALE}">
+                <thead>
+                    <tr>
+                        <!--                <th style="width: 4%; text-align: center;" ><input type="checkbox" data-bind="checked:$root.printJobHistoryExtendedTableHelper.allSelected"></th>-->
+                        <th style="width: 4%; text-align: center;">
+                            <input type="checkbox"
+                                   data-bind="checked:$root.printJobHistoryExtendedTableHelper.allSelectedCheckbox, click: $root.printJobHistoryExtendedTableHelper.selectAll($element.checked)">
+                        </th>
+                        <th style="width: 4%;
+                                   text-align: center"
+                            data-bind="visible: tableAttributeVisibility.status"></th>
+                        <th style="width: 15%"
+                            data-bind="visible: tableAttributeVisibility.user">{{ _("User") }}</th>
+                        <th style="width: 15%"
+                            data-bind="visible: tableAttributeVisibility.date">{{ _("Date") }}</th>
+                        <th style="width: 27%"
+                            data-bind="visible: tableAttributeVisibility.file">{{ _("File") }}</th>
+                        <th style="width: 13%"
+                            data-bind="visible: tableAttributeVisibility.usage">{{ _("Usage") }}</th>
+                        <th style="width: 16%"
+                            data-bind="visible: tableAttributeVisibility.note">{{ _("Note") }}</th>
+                        <th style="width: 16%"
+                            data-bind="visible: tableAttributeVisibility.costs">{{ _("Costs") }}</th>
+                        <th style="width: 16%"
+                            data-bind="visible: tableAttributeVisibility.image">{{ _("Image") }}</th>
+                        <!--                <th style="width: 9%"></th>-->
+                    </tr>
+                </thead>
+                <tbody data-bind="foreach: printJobHistoryExtendedTableHelper.paginatedItems">
+                    <!--            <tr  style="cursor: pointer;"  data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }" >-->
+                    <tr style="cursor: pointer;">
+                        <!--<td style="text-align: center;"><span data-bind="css: {'icon-ok-sign' : success() == 1, 'icon-exclamation-sign' : success() == 0}, style: { color: success() == 1 ? 'green' : 'red' }"></span></td>-->
+                        <td>
+                            <input type="checkbox"
+                                   data-bind="checked: $root.printJobHistoryExtendedTableHelper.selectedTableItems, checkedValue: $data, click: $root.printJobHistoryExtendedTableHelper.singleSelect($element.checked)" />
+                        </td>
+                        <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.status"
+                            style="text-align: center">
+                            <span data-bind="css: {'icon-ok-sign' : printStatusResult() == 'success', 'icon-exclamation-sign' : printStatusResult() != 'success'}, style: { color: printStatusResult() == 'success' ? 'green' : 'red' }"></span>
+                        </td>
+                        <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.user">
+                            <span data-bind="text: userName, attr: { title: userName }"></span>
+                        </td>
+                        <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.date">
+                            <span><span data-bind="visible: $root.tableAttributeVisibility.startDateTime, text: printStartDateTimeFormatted, attr: { title: printStartDateTimeFormatted }"></span></span>
+                            <div class="additionalInfo">
+                                <div>
+                                    <span data-bind="visible: $root.tableAttributeVisibility.endDateTime, text: printEndDateTimeFormatted, attr: { title: printEndDateTimeFormatted }"></span>
+                                </div>
+                                <div data-bind="visible: $root.tableAttributeVisibility.duration">{{ _("Duration:") }} <span data-bind="text: durationFormatted, attr: { title: durationFormatted }"></span></div>
+                            </div>
+                        </td>
+                        <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.file">
+                            <span><span data-bind="visible: $root.tableAttributeVisibility.fileName, text: fileName, attr: { title: fileName }"></span></span>
+                            <div class="additionalInfo">
+                                <div>
+                                    <span data-bind="visible: $root.tableAttributeVisibility.fileSize, text: fileSizeFormatted , attr: { title: fileSize }"></span>
+                                </div>
+                                <div data-bind="visible: $root.tableAttributeVisibility.tempBed">{{ _("Bed:") }} <span data-bind="text: temperatureBed, attr: { title: temperatureBed }"></span>°C</div>
+                                <div data-bind="visible: $root.tableAttributeVisibility.tempTool">{{ _("Tool:") }} <span data-bind="text: temperatureNozzle, attr: { title: temperatureNozzle }"></span>°C</div>
+                                <div data-bind="visible: $root.tableAttributeVisibility.height">{{ _("Height:") }} <span data-bind="text: printedHeight, attr: { title: printedHeight }"></span>mm</div>
+                                <div data-bind="visible: $root.tableAttributeVisibility.layer">{{ _("Layer:") }} <span data-bind="text: printedLayers, attr: { title: printedLayers }"></span></div>
+                            </div>
+                        </td>
+                        <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.usage">
+                            <span><span data-bind="visible: $root.tableAttributeVisibility.material, text: material, attr: { title: material }"></span></span>
+                            <span><span data-bind="visible: $root.tableAttributeVisibility.vendor, text: vendor, attr: { title: vendor }"></span></span>
+                            <span><span data-bind="visible: $root.tableAttributeVisibility.spool, text: spoolName, attr: { title: spoolName }"></span></span>
+                            <div class="additionalInfo">
+                                <div data-bind="visible: $root.tableAttributeVisibility.usedLength">{{ _("Length:") }} <span data-bind="text: usedLengthFormatted, attr: { title: usedLengthFormatted }"></span>m / <span data-bind="text: calculatedLengthFormatted, attr: { title: calculatedLengthFormatted }"></span>m</div>
+                                <div data-bind="visible: $root.tableAttributeVisibility.usedWeight"><span data-bind="text: usedWeight, attr: { title: usedWeight }"></span><span data-bind="visible: usedWeight().length > 0">g</span></div>
+                                <!-- TODO weight and cost infos
+                                <div data-bind="visible: note"><span data-bind="text: filamentWeight, attr: { title: filamentWeight }"></span></div>
+                                <div data-bind="visible: note"><span data-bind="text: filamentCost, attr: { title: filamentCost }"></span></div>
+                                -->
+                            </div>
+                        </td>
+                        <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.note">
+                            <!--                    <span ><span>Figure</span></span>-->
+                            <div class="additionalInfo">
+                                <div>
+                                    <span class="quill-viewer"
+                                          data-bind="text: noteText, attr: { title: noteText }"></span>
+                                </div>
+                            </div>
+                        </td>
+                        <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.costs">
+                            <div class="additionalInfo">
+                                <span data-bind="text: totalCosts, attr: { title: totalCosts }"></span><span data-bind="visible: totalCosts() != null && totalCosts().length > 0"><span data-bind="text: $root.currencySymbol"></span> </span>
+                            </div>
+                        </td>
+                        <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.image">
+                            <!--                    <img src="http://localhost:5000/plugin/PrintJobHistoryExtended/static/images/no-image-icon.png" >-->
+                            <!--                    <img src="http://localhost:5000/plugin/PrintJobHistory/printJobSnapshot/2019-10-11-15-33" >-->
+                            <img loading="lazy"
+                                 data-bind="attr: {src: $root.snapshotUrl( $data), id: $root.snapshotImageId( $data ) }">
+                        </td>
+                        <!--                <td>-->
+                        <!--                    <div class="btn-group action-buttons" >-->
+                        <!--&lt;!&ndash;                        <div class="btn btn-mini" data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }" title="Additional data"><i class="icon-pencil"></i></div>&ndash;&gt;-->
+                        <!--                        <div class="btn btn-mini" data-bind="click: $root.removePrintJobAction" title="Remove Printjob from History"><i class="icon-trash"></i></div>-->
+                        <!--                    </div>-->
+                        <!--                </td>-->
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- START: PAGEINATION BLOCK    -->
+            <div class="pagination pagination-mini pagination-centered"
+                 style="margin:0px">
+                <ul>
+                    <li data-bind="css: {disabled: printJobHistoryExtendedTableHelper.currentPage() === 0}">
+                        <a href="#"
+                           data-bind="click: printJobHistoryExtendedTableHelper.prevPage">«</a>
+                    </li>
+                </ul>
+                <ul data-bind="foreach: printJobHistoryExtendedTableHelper.pages">
+                    <li data-bind="css: { active: $data.number === $root.printJobHistoryExtendedTableHelper.currentPage(), disabled: $data.number === -1 }">
+                        <a href="#"
+                           data-bind="text: $data.text, click: $root.printJobHistoryExtendedTableHelper.changePage.bind($data, $data.number)"></a>
+                    </li>
+                </ul>
+                <ul>
+                    <li data-bind="css: {disabled: printJobHistoryExtendedTableHelper.currentPage() === printJobHistoryExtendedTableHelper.lastPage()}">
+                        <a href="#"
+                           data-bind="click: printJobHistoryExtendedTableHelper.nextPage">»</a>
+                    </li>
+                </ul>
+            </div>
+            <!-- END: PAGEINATION BLOCK    -->
+
+        </div>
+        <div class="tab-pane pjhe-calendar" id="pjhe_tab_calendar">
+            <div class="pjhe-calendar-toolbar">
+                <div class="btn-group">
+                    <button type="button"
+                            class="btn btn-small"
+                            title="{{ _('Previous')|edq }}"
+                            aria-label="{{ _('Previous')|edq }}"
+                            data-bind="click: calendar.previous">
+                        <i class="fa fa-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <button type="button"
+                            class="btn btn-small"
+                            data-bind="click: calendar.goToday">{{ _("Today") }}</button>
+                    <button type="button"
+                            class="btn btn-small"
+                            title="{{ _('Next')|edq }}"
+                            aria-label="{{ _('Next')|edq }}"
+                            data-bind="click: calendar.next">
+                        <i class="fa fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <h4 class="pjhe-calendar-title" data-bind="text: calendar.title"></h4>
+                <i class="fa fa-spinner fa-spin"
+                   data-bind="visible: calendar.isLoading"></i>
+                <div class="btn-group" role="group" aria-label="{{ _('View')|edq }}">
+                    <button type="button"
+                            class="btn btn-small"
+                            data-bind="click: calendar.showMonthView, css: {active: calendar.view() == 'month'}, attr: {'aria-pressed': calendar.view() == 'month' ? 'true' : 'false'}">
+                        {{ _("Month") }}
+                    </button>
+                    <button type="button"
+                            class="btn btn-small"
+                            data-bind="click: calendar.showYearView, css: {active: calendar.view() == 'year'}, attr: {'aria-pressed': calendar.view() == 'year' ? 'true' : 'false'}">
+                        {{ _("Year") }}
+                    </button>
+                </div>
+                <label class="pjhe-calendar-instance"
+                       data-bind="visible: calendar.showInstanceFilter">
+                    {{ _("Instance:") }}
+                    <select class="input-small"
+                            data-bind="options: calendar.instanceOptions, optionsText: 'label', optionsValue: 'value', value: calendar.selectedInstance">
+                    </select>
+                </label>
+            </div>
+            <div class="pjhe-calendar-summary"
+                 data-bind="foreach: calendar.view() == 'month' ? calendar.monthSummary() : calendar.yearSummary()">
+                <span><b data-bind="text: value"></b> <span data-bind="text: label"></span></span>
+            </div>
+            <!-- ko if: calendar.view() == 'month' -->
+            <div class="pjhe-calendar-weekdays" data-bind="foreach: calendar.weekdays">
+                <div data-bind="text: $data"></div>
+            </div>
+            <div class="pjhe-calendar-month" data-bind="foreach: calendar.days">
+                <div data-bind="css: css, attr: {'data-day': key}">
+                    <!-- ko if: hasJobs -->
+                    <a href="#"
+                       class="pjhe-calendar-num"
+                       data-bind="text: day, attr: {title: dayLabel, 'aria-label': dayLabel}, click: function() { $root.calendar.showDay(key); }"></a>
+                    <!-- /ko -->
+                    <!-- ko ifnot: hasJobs -->
+                    <span class="pjhe-calendar-num" data-bind="text: day"></span>
+                    <!-- /ko -->
+                    <!-- ko foreach: chips -->
+                    <button type="button"
+                            data-bind="css: css, attr: {title: tip}, click: $root.calendar.openJob">
+                        <i data-bind="css: icon" aria-hidden="true"></i>
+                        <span class="pjhe-calendar-chip-label"
+                              data-bind="text: label"></span>
+                    </button>
+                    <!-- /ko -->
+                    <!-- ko if: more > 0 -->
+                    <a href="#"
+                       class="pjhe-calendar-more"
+                       data-bind="text: moreText, click: function() { $root.calendar.showDay(key); }"></a>
+                    <!-- /ko -->
+                </div>
+            </div>
+            <div class="pjhe-calendar-legend">
+                <span class="pjhe-calendar-chip pjhe-calendar-success"><i class="fa fa-check" aria-hidden="true"></i> {{ _("Successful") }}</span>
+                <span class="pjhe-calendar-chip pjhe-calendar-failed"><i class="fa fa-times" aria-hidden="true"></i> {{ _("Failed") }}</span>
+                <span class="pjhe-calendar-chip pjhe-calendar-canceled"><i class="fa fa-ban" aria-hidden="true"></i> {{ _("Canceled") }}</span>
+            </div>
+            <p class="pjhe-calendar-help">
+                {{ _("Each print shows on the day it started; hover it for start time, duration and instance, click it to open the print job. Click a day's number for all its prints. The figures above count this month's prints of the chosen instance.") }}
+            </p>
+            <!-- /ko -->
+            <!-- ko if: calendar.view() == 'year' -->
+            <div class="pjhe-calendar-year" data-bind="foreach: calendar.months">
+                <div class="pjhe-calendar-mcard">
+                    <div class="pjhe-calendar-mhead">
+                        <a href="#"
+                           data-bind="text: name, click: function() { $root.calendar.openMonth(month); }"></a>
+                        <small data-bind="text: summary"></small>
+                    </div>
+                    <div class="pjhe-calendar-mgrid">
+                        <!-- ko foreach: $root.calendar.weekdaysMin -->
+                        <span class="pjhe-calendar-wd" data-bind="text: $data"></span>
+                        <!-- /ko -->
+                        <!-- ko foreach: cells -->
+                        <!-- ko if: blank -->
+                        <span></span>
+                        <!-- /ko -->
+                        <!-- ko ifnot: blank -->
+                        <button type="button"
+                                data-bind="css: css, attr: {title: tip, 'aria-label': tip}, click: function() { $root.calendar.openMonth(month); }">
+                            <!-- ko if: bad -->
+                            <span class="pjhe-calendar-bad"></span>
+                            <!-- /ko -->
+                        </button>
+                        <!-- /ko -->
+                        <!-- /ko -->
+                    </div>
+                </div>
+            </div>
+            <div class="pjhe-calendar-legend">
+                <span>{{ _("Fewer") }}</span>
+                <span class="pjhe-calendar-cell pjhe-calendar-l0"></span>
+                <span class="pjhe-calendar-cell pjhe-calendar-l1"></span>
+                <span class="pjhe-calendar-cell pjhe-calendar-l2"></span>
+                <span class="pjhe-calendar-cell pjhe-calendar-l3"></span>
+                <span class="pjhe-calendar-cell pjhe-calendar-l4"></span>
+                <span>{{ _("More prints") }}</span>
+                <span class="pjhe-calendar-cell pjhe-calendar-l2"><span class="pjhe-calendar-bad"></span></span>
+                <span>{{ _("at least one failed or canceled") }}</span>
+                <span class="pjhe-calendar-cell pjhe-calendar-l1 pjhe-calendar-today"></span>
+                <span>{{ _("today") }}</span>
+            </div>
+            <p class="pjhe-calendar-help">
+                {{ _("Shades count the prints started on a day: 1, 2–3, 4–5, 6 or more. Hover a day for its numbers; click a day or a month name to open that month.") }}
+            </p>
+            <!-- /ko -->
         </div>
     </div>
-
-    <!-- START: COLUMN VISIBILITY    -->
-    <div class="dropdown pull-right tabdrop">
-        <a class="dropdown-toggle" data-toggle="dropdown" href="#">
-            <i class="icon-table"></i>
-            <b class="caret"></b>
-        </a>
-        <ul class="dropdown-menu">
-            <li>
-                <div style="margin-left: 10px;">{{ _("Attribute visibility") }}</div>
-                <div class="row">
-                    <div class="span3" style="margin-bottom:-10px">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.status">
-                                    {{ _("Status") }}
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="span3" style="margin-bottom:-10px">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.user">
-                                    {{ _("User") }}
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="span3" style="margin-bottom:-10px">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.date">
-                                    {{ _("Date") }}
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row-fluid">
-                    <span class="span1"></span>
-                    <span class="span11">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.startDateTime">
-                                    {{ _("Starttime") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.endDateTime">
-                                    {{ _("Endtime") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.duration">
-                                    {{ _("Duration") }}
-                                </label>
-                            </div>
-                        </div>
-                    </span>
-                </div>
-                <div class="row">
-                    <div class="span3" style="margin-bottom:-10px">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.file">
-                                    {{ _("File") }}
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row-fluid">
-                    <span class="span1"></span>
-                    <span class="span11">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.fileName">
-                                    {{ _("Filename") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.fileSize">
-                                    {{ _("Filesize") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.tempBed">
-                                    {{ _("Bed Temperature") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.tempTool">
-                                    {{ _("Tool Temperature") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.height">
-                                    {{ _("Height") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.layer">
-                                    {{ _("Layer") }}
-                                </label>
-                            </div>
-                        </div>
-                    </span>
-                </div>
-                <div class="row">
-                    <div class="span3" style="margin-bottom:-10px">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.usage">
-                                    {{ _("Usage") }}
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row-fluid">
-                    <span class="span1"></span>
-                    <span class="span11">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.material">
-                                    {{ _("Material") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.vendor">
-                                    {{ _("Spool Vendor") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.spool">
-                                    {{ _("Spool Name") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.usedLength">
-                                    {{ _("Length") }}
-                                </label>
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.usedWeight">
-                                    {{ _("Weight") }}
-                                </label>
-                            </div>
-                        </div>
-                    </span>
-                </div>
-                <div class="row">
-                    <div class="span3" style="margin-bottom:-10px">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.note">
-                                    {{ _("Note") }}
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="span3" style="margin-bottom:-10px">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.costs">
-                                    {{ _("Costs") }}
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="span3" style="margin-bottom:-10px">
-                        <div class="control-group">
-                            <div class="controls">
-                                <label class="checkbox" style="margin-left:10px">
-                                    <input type="checkbox"
-                                           data-bind="checked: tableAttributeVisibility.image">
-                                    {{ _("Image") }}
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </li>
-        </ul>
-    </div>
-
-    <!-- START: PAGEINATION BLOCK    -->
-    <div class="pagination pagination-mini pagination-centered"
-         style="margin:0px">
-        <ul>
-            <li data-bind="css: {disabled: printJobHistoryExtendedTableHelper.currentPage() === 0}">
-                <a href="#"
-                   data-bind="click: printJobHistoryExtendedTableHelper.prevPage">«</a>
-            </li>
-        </ul>
-        <ul data-bind="foreach: printJobHistoryExtendedTableHelper.pages">
-            <li data-bind="css: { active: $data.number === $root.printJobHistoryExtendedTableHelper.currentPage(), disabled: $data.number === -1 }">
-                <a href="#"
-                   data-bind="text: $data.text, click: $root.printJobHistoryExtendedTableHelper.changePage.bind($data, $data.number)"></a>
-            </li>
-        </ul>
-        <ul>
-            <li data-bind="css: {disabled: printJobHistoryExtendedTableHelper.currentPage() === printJobHistoryExtendedTableHelper.lastPage()}">
-                <a href="#"
-                   data-bind="click: printJobHistoryExtendedTableHelper.nextPage">»</a>
-            </li>
-        </ul>
-
-    </div>
-    <!-- END: PAGEINATION BLOCK    -->
-
-    <table id="printjobhistoryextended_main_table"
-           class="table table-striped table-hover table-condensed table-hover"
-           style="clear: both"
-           data-bind="attr: {lang: LOCALE}">
-        <thead>
-            <tr>
-                <!--                <th style="width: 4%; text-align: center;" ><input type="checkbox" data-bind="checked:$root.printJobHistoryExtendedTableHelper.allSelected"></th>-->
-                <th style="width: 4%; text-align: center;">
-                    <input type="checkbox"
-                           data-bind="checked:$root.printJobHistoryExtendedTableHelper.allSelectedCheckbox, click: $root.printJobHistoryExtendedTableHelper.selectAll($element.checked)">
-                </th>
-                <th style="width: 4%;
-                           text-align: center"
-                    data-bind="visible: tableAttributeVisibility.status"></th>
-                <th style="width: 15%"
-                    data-bind="visible: tableAttributeVisibility.user">{{ _("User") }}</th>
-                <th style="width: 15%"
-                    data-bind="visible: tableAttributeVisibility.date">{{ _("Date") }}</th>
-                <th style="width: 27%"
-                    data-bind="visible: tableAttributeVisibility.file">{{ _("File") }}</th>
-                <th style="width: 13%"
-                    data-bind="visible: tableAttributeVisibility.usage">{{ _("Usage") }}</th>
-                <th style="width: 16%"
-                    data-bind="visible: tableAttributeVisibility.note">{{ _("Note") }}</th>
-                <th style="width: 16%"
-                    data-bind="visible: tableAttributeVisibility.costs">{{ _("Costs") }}</th>
-                <th style="width: 16%"
-                    data-bind="visible: tableAttributeVisibility.image">{{ _("Image") }}</th>
-                <!--                <th style="width: 9%"></th>-->
-            </tr>
-        </thead>
-        <tbody data-bind="foreach: printJobHistoryExtendedTableHelper.paginatedItems">
-            <!--            <tr  style="cursor: pointer;"  data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }" >-->
-            <tr style="cursor: pointer;">
-                <!--<td style="text-align: center;"><span data-bind="css: {'icon-ok-sign' : success() == 1, 'icon-exclamation-sign' : success() == 0}, style: { color: success() == 1 ? 'green' : 'red' }"></span></td>-->
-                <td>
-                    <input type="checkbox"
-                           data-bind="checked: $root.printJobHistoryExtendedTableHelper.selectedTableItems, checkedValue: $data, click: $root.printJobHistoryExtendedTableHelper.singleSelect($element.checked)" />
-                </td>
-                <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.status"
-                    style="text-align: center">
-                    <span data-bind="css: {'icon-ok-sign' : printStatusResult() == 'success', 'icon-exclamation-sign' : printStatusResult() != 'success'}, style: { color: printStatusResult() == 'success' ? 'green' : 'red' }"></span>
-                </td>
-                <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.user">
-                    <span data-bind="text: userName, attr: { title: userName }"></span>
-                </td>
-                <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.date">
-                    <span><span data-bind="visible: $root.tableAttributeVisibility.startDateTime, text: printStartDateTimeFormatted, attr: { title: printStartDateTimeFormatted }"></span></span>
-                    <div class="additionalInfo">
-                        <div>
-                            <span data-bind="visible: $root.tableAttributeVisibility.endDateTime, text: printEndDateTimeFormatted, attr: { title: printEndDateTimeFormatted }"></span>
-                        </div>
-                        <div data-bind="visible: $root.tableAttributeVisibility.duration">{{ _("Duration:") }} <span data-bind="text: durationFormatted, attr: { title: durationFormatted }"></span></div>
-                    </div>
-                </td>
-                <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.file">
-                    <span><span data-bind="visible: $root.tableAttributeVisibility.fileName, text: fileName, attr: { title: fileName }"></span></span>
-                    <div class="additionalInfo">
-                        <div>
-                            <span data-bind="visible: $root.tableAttributeVisibility.fileSize, text: fileSizeFormatted , attr: { title: fileSize }"></span>
-                        </div>
-                        <div data-bind="visible: $root.tableAttributeVisibility.tempBed">{{ _("Bed:") }} <span data-bind="text: temperatureBed, attr: { title: temperatureBed }"></span>°C</div>
-                        <div data-bind="visible: $root.tableAttributeVisibility.tempTool">{{ _("Tool:") }} <span data-bind="text: temperatureNozzle, attr: { title: temperatureNozzle }"></span>°C</div>
-                        <div data-bind="visible: $root.tableAttributeVisibility.height">{{ _("Height:") }} <span data-bind="text: printedHeight, attr: { title: printedHeight }"></span>mm</div>
-                        <div data-bind="visible: $root.tableAttributeVisibility.layer">{{ _("Layer:") }} <span data-bind="text: printedLayers, attr: { title: printedLayers }"></span></div>
-                    </div>
-                </td>
-                <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.usage">
-                    <span><span data-bind="visible: $root.tableAttributeVisibility.material, text: material, attr: { title: material }"></span></span>
-                    <span><span data-bind="visible: $root.tableAttributeVisibility.vendor, text: vendor, attr: { title: vendor }"></span></span>
-                    <span><span data-bind="visible: $root.tableAttributeVisibility.spool, text: spoolName, attr: { title: spoolName }"></span></span>
-                    <div class="additionalInfo">
-                        <div data-bind="visible: $root.tableAttributeVisibility.usedLength">{{ _("Length:") }} <span data-bind="text: usedLengthFormatted, attr: { title: usedLengthFormatted }"></span>m / <span data-bind="text: calculatedLengthFormatted, attr: { title: calculatedLengthFormatted }"></span>m</div>
-                        <div data-bind="visible: $root.tableAttributeVisibility.usedWeight"><span data-bind="text: usedWeight, attr: { title: usedWeight }"></span><span data-bind="visible: usedWeight().length > 0">g</span></div>
-                        <!-- TODO weight and cost infos
-                        <div data-bind="visible: note"><span data-bind="text: filamentWeight, attr: { title: filamentWeight }"></span></div>
-                        <div data-bind="visible: note"><span data-bind="text: filamentCost, attr: { title: filamentCost }"></span></div>
-                        -->
-                    </div>
-                </td>
-                <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.note">
-                    <!--                    <span ><span>Figure</span></span>-->
-                    <div class="additionalInfo">
-                        <div>
-                            <span class="quill-viewer"
-                                  data-bind="text: noteText, attr: { title: noteText }"></span>
-                        </div>
-                    </div>
-                </td>
-                <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.costs">
-                    <div class="additionalInfo">
-                        <span data-bind="text: totalCosts, attr: { title: totalCosts }"></span><span data-bind="visible: totalCosts() != null && totalCosts().length > 0"><span data-bind="text: $root.currencySymbol"></span> </span>
-                    </div>
-                </td>
-                <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.image">
-                    <!--                    <img src="http://localhost:5000/plugin/PrintJobHistoryExtended/static/images/no-image-icon.png" >-->
-                    <!--                    <img src="http://localhost:5000/plugin/PrintJobHistory/printJobSnapshot/2019-10-11-15-33" >-->
-                    <img loading="lazy"
-                         data-bind="attr: {src: $root.snapshotUrl( $data), id: $root.snapshotImageId( $data ) }">
-                </td>
-                <!--                <td>-->
-                <!--                    <div class="btn-group action-buttons" >-->
-                <!--&lt;!&ndash;                        <div class="btn btn-mini" data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }" title="Additional data"><i class="icon-pencil"></i></div>&ndash;&gt;-->
-                <!--                        <div class="btn btn-mini" data-bind="click: $root.removePrintJobAction" title="Remove Printjob from History"><i class="icon-trash"></i></div>-->
-                <!--                    </div>-->
-                <!--                </td>-->
-            </tr>
-        </tbody>
-    </table>
-
-    <!-- START: PAGEINATION BLOCK    -->
-    <div class="pagination pagination-mini pagination-centered"
-         style="margin:0px">
-        <ul>
-            <li data-bind="css: {disabled: printJobHistoryExtendedTableHelper.currentPage() === 0}">
-                <a href="#"
-                   data-bind="click: printJobHistoryExtendedTableHelper.prevPage">«</a>
-            </li>
-        </ul>
-        <ul data-bind="foreach: printJobHistoryExtendedTableHelper.pages">
-            <li data-bind="css: { active: $data.number === $root.printJobHistoryExtendedTableHelper.currentPage(), disabled: $data.number === -1 }">
-                <a href="#"
-                   data-bind="text: $data.text, click: $root.printJobHistoryExtendedTableHelper.changePage.bind($data, $data.number)"></a>
-            </li>
-        </ul>
-        <ul>
-            <li data-bind="css: {disabled: printJobHistoryExtendedTableHelper.currentPage() === printJobHistoryExtendedTableHelper.lastPage()}">
-                <a href="#"
-                   data-bind="click: printJobHistoryExtendedTableHelper.nextPage">»</a>
-            </li>
-        </ul>
-    </div>
-    <!-- END: PAGEINATION BLOCK    -->
-
 </div>

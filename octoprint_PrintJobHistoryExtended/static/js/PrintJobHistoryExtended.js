@@ -1342,6 +1342,15 @@ $(function () {
             // all inits were done
             loadWhatThisUserMaySee();
 
+            // the calendar only loads while its sub-tab is on screen
+            $('#pjhe_tabs a[data-toggle="tab"]').on("shown", function (event) {
+                if ($(event.target).attr("href") == "#pjhe_tab_calendar") {
+                    self.calendar.shown();
+                } else {
+                    self.calendar.hidden();
+                }
+            });
+
             // to bring up dialogs the binding must be already done
             if (self.printJobToShowAfterStartup != null) {
                 self.showPrintJobDetailsDialogAction(
@@ -1452,6 +1461,7 @@ $(function () {
 
             if ("printFinished" == data.action) {
                 self.printJobHistoryExtendedTableHelper.reloadItems();
+                self.calendar.load();
                 if (data.filamentUsagePending == true && data.printJobItem != null) {
                     self.startFilamentUsagePending(data.printJobItem.databaseId);
                 } else {
@@ -1510,6 +1520,7 @@ $(function () {
 
             if ("reloadTableItems" == data.action) {
                 self.printJobHistoryExtendedTableHelper.reloadItems();
+                self.calendar.load();
                 return;
             }
 
@@ -1577,6 +1588,7 @@ $(function () {
 
             if (shouldTableReload == true) {
                 self.printJobHistoryExtendedTableHelper.reloadItems();
+                self.calendar.load();
             }
 
             if (self.printJobToShowAfterStartup != null) {
@@ -1594,10 +1606,12 @@ $(function () {
          *
          * @param {Object} selectedPrintJobItem - Print job item.
          * @param {boolean} [forceCloseDialog=false] - Tell the server when the dialog shown after a print is closed.
+         * @param {Function} [afterClose] - Called once the dialog is closed and gone from the screen.
          */
         self.showPrintJobDetailsDialogAction = function (
             selectedPrintJobItem,
-            forceCloseDialog
+            forceCloseDialog,
+            afterClose
         ) {
             if (forceCloseDialog == null) {
                 forceCloseDialog = false;
@@ -1616,8 +1630,36 @@ $(function () {
                             // do nothing
                         });
                     }
+                    if (afterClose) {
+                        whenModalHidden(
+                            self.printJobEditDialog.editPrintJobItemDialog,
+                            afterClose
+                        );
+                    }
                 }
             );
+        };
+
+        /**
+         * Runs then() once a modal is gone from the screen. Bootstrap 2 cannot stack
+         * modals, so the next one may only open after the fade-out.
+         *
+         * @param {Object} dialog - jQuery element of the modal.
+         * @param {Function} then - Called once.
+         */
+        var whenModalHidden = function (dialog, then) {
+            if (!dialog.is(":visible")) {
+                then();
+                return;
+            }
+            dialog.on("hidden.pjheAfterClose", function (event) {
+                // tooltips and the like inside the dialog send "hidden" too
+                if (event.target !== dialog[0]) {
+                    return;
+                }
+                dialog.off("hidden.pjheAfterClose");
+                then();
+            });
         };
 
         ///////////////////////////////////////////////////// END: DIALOG Stuff
@@ -1720,6 +1762,88 @@ $(function () {
             "all",
             true
         );
+
+        ///////////////////////////////////////////////////// START: CALENDAR
+
+        /**
+         * Opens a job from the calendar, which only has the slim entries.
+         *
+         * @param {number} databaseId - Database id of the job.
+         * @param {Function} afterClose - Called once the job's dialog is closed.
+         */
+        var openCalendarJob = function (databaseId, afterClose) {
+            self.apiClient.callLoadPrintJob(
+                databaseId,
+                function (job) {
+                    self.showPrintJobDetailsDialogAction(job, false, afterClose);
+                },
+                function (jqXHR) {
+                    if (jqXHR && jqXHR.status == 404) {
+                        self.showPopUp(
+                            "notice",
+                            gettext("Print job not found"),
+                            gettext("The print job was deleted in the meantime.")
+                        );
+                        self.calendar.load();
+                    }
+                    afterClose();
+                }
+            );
+        };
+
+        /**
+         * Switches to the job table, filtered to one day: custom timeframe on that day,
+         * every result, no search. The instance filter is shared and stays.
+         *
+         * @param {string} key - The day, `YYYY-MM-DD`.
+         */
+        var showDayInJobList = function (key) {
+            var tableHelper = self.printJobHistoryExtendedTableHelper;
+            var date = PrintJobHistoryExtendedCalendar.tableDate(key);
+            // Each of the changes below would query on its own; hold them for one query.
+            // A hold from start-up is still waiting for the instance filter, keep that one.
+            var holdHere = tableHelper.isLoadHeld == false;
+            tableHelper.isLoadHeld = true;
+            self.selectedTimeFrame("custom");
+            tableHelper.queryStartDate(date);
+            tableHelper.queryEndDate(date);
+            tableHelper.selectedFilterName("all");
+            tableHelper.searchQuery("");
+            tableHelper.currentPage(0);
+            if (holdHere) {
+                tableHelper.releaseLoad();
+            }
+            $('#pjhe_tabs a[href="#pjhe_tab_jobs"]').tab("show");
+        };
+
+        self.calendar = new PrintJobHistoryExtendedCalendarView({
+            apiClient: self.apiClient,
+            instanceName: self.printJobHistoryExtendedTableHelper.selectedInstanceName,
+            changeInstance: function (instanceName) {
+                self.printJobHistoryExtendedTableHelper.changeInstanceFilter(
+                    instanceName
+                );
+            },
+            knownInstanceNames: self.knownInstanceNames,
+            openJob: openCalendarJob,
+            showDayInJobList: showDayInJobList,
+            dayDialogSelector: "#dialog_printJobHistoryExtended_calendarDay"
+        });
+
+        self.printJobHistoryExtendedTableHelper.selectedInstanceName.subscribe(
+            function () {
+                self.calendar.load();
+            }
+        );
+
+        /** Reloads the calendar when the plugin's tab comes back into view. */
+        self.onAfterTabChange = function (current) {
+            if (current == "#tab_plugin_PrintJobHistoryExtended") {
+                self.calendar.load();
+            }
+        };
+
+        ///////////////////////////////////////////////////// END: CALENDAR
 
         // - timeframe query
         self.allTimeFrames = ko.observableArray([

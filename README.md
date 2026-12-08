@@ -40,6 +40,7 @@
 - 💶 **Cost breakdown** – filament, measured electricity (Tasmota), printer wear and extras
 - 🖼️ **Image per job** – slicer preview or webcam snapshot, upload your own
 - ⚖️ **Compare slicer settings** – side by side for two or more jobs
+- 📅 **Print calendar** – month and year view of what was printed and how it went
 - 📊 **Statistics, reports and CSV** – totals per filter, printable reports, export and import
 - 🗄️ **SQLite or MySQL/MariaDB** – shared database for several OctoPrint instances
 
@@ -83,7 +84,7 @@ OctoPrint's Software Update. Pre-releases and older versions are on the
 Configuration, usage and development notes live in the **[wiki](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki)**:
 
 - [Configuration](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki/Configuration) – recording, costs, camera, reports, storage and permissions
-- [User Guide](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki/User-Guide) – table, edit dialog, statistics, compare, reports and migration
+- [User Guide](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki/User-Guide) – table, calendar, edit dialog, statistics, compare, reports and migration
 - [Development Guide](https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/wiki/Development-Guide) – architecture, hooks, REST API and code reference
 
 ## Code of Conduct

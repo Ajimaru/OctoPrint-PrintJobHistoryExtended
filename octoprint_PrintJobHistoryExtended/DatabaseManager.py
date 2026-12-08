@@ -28,7 +28,7 @@ from playhouse.pool import PooledMySQLDatabase
 from playhouse.shortcuts import model_to_dict
 
 from octoprint_PrintJobHistoryExtended.api import TransformPrintJob2JSON
-from octoprint_PrintJobHistoryExtended.common import StringUtils
+from octoprint_PrintJobHistoryExtended.common import PrintCalendar, StringUtils
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
@@ -1892,7 +1892,7 @@ class DatabaseManager:
                 # 						 &
                 # 						 ((PrintJobModel.printStartDateTime == endDate) | ( PrintJobModel.printStartDateTime <  startDate)) )
                 myQuery = myQuery.where(
-                    (PrintJobModel.printStartDateTime > startDateTime)
+                    (PrintJobModel.printStartDateTime >= startDateTime)
                     & (PrintJobModel.printStartDateTime < endDateTime)
                 )
         # - search query (only filename)
@@ -1912,6 +1912,57 @@ class DatabaseManager:
                 myQuery = myQuery.where(PrintJobModel.instanceName == instanceNameValue)
                 pass
         return myQuery
+
+    def loadCalendarJobs(self, startDay, endDay, instanceName):
+        """Jobs started from startDay to endDay (both included) and their filament in grams.
+
+        Only the columns the calendar shows, in two queries: the full models would pull
+        filaments, temperatures and costs with three more queries per job.
+        """
+        start, end = PrintCalendar.dayRange(startDay, endDay)
+
+        def inRange(query):
+            query = query.where(
+                (PrintJobModel.printStartDateTime >= start)
+                & (PrintJobModel.printStartDateTime < end)
+            )
+            if StringUtils.isEmpty(instanceName) == False and instanceName != "all":
+                query = query.where(PrintJobModel.instanceName == instanceName)
+            return query
+
+        def doLoad():
+            jobs = list(
+                inRange(
+                    PrintJobModel.select(
+                        PrintJobModel.databaseId,
+                        PrintJobModel.fileName,
+                        PrintJobModel.printStartDateTime,
+                        PrintJobModel.printEndDateTime,
+                        PrintJobModel.duration,
+                        PrintJobModel.printStatusResult,
+                        PrintJobModel.instanceName,
+                    )
+                ).order_by(PrintJobModel.printStartDateTime, PrintJobModel.databaseId)
+            )
+            filamentsByJob = {}
+            filaments = inRange(
+                FilamentModel.select(
+                    FilamentModel.printJob, FilamentModel.toolId, FilamentModel.usedWeight
+                ).join(PrintJobModel)
+            )
+            for filla in filaments:
+                filamentsByJob.setdefault(filla.printJob_id, []).append(filla)
+            weights = {}
+            for jobId, fillas in filamentsByJob.items():
+                weight = 0.0
+                for filla in filamentsForStatistic(fillas):
+                    # SQLite keeps whatever was imported, an empty string included
+                    if isinstance(filla.usedWeight, (int, float)):
+                        weight += filla.usedWeight
+                weights[jobId] = weight
+            return jobs, weights
+
+        return self._executeWithRetry(doLoad, "loadCalendarJobs")
 
     def loadKnownInstanceNames(self):
         """Distinct instance names present in the database, for the filter UI."""
