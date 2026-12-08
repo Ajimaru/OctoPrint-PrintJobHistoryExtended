@@ -564,6 +564,14 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
 
+    /** Marks the dialog shown after a print as seen, so it does not come back. */
+    this.callConfirmPrintJobDialog = function () {
+        $.ajax({
+            url: this.baseUrl + "plugin/" + this.pluginId + "/confirmPrintJobDialog",
+            type: "PUT"
+        });
+    };
+
     /** Turns the optional plugin check off. */
     this.callDeactivatePluginCheck = function () {
         $.ajax({

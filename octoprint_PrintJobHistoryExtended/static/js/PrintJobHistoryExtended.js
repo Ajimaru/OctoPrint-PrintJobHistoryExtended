@@ -1594,10 +1594,7 @@ $(function () {
             if (self.printJobToShowAfterStartup != null) {
                 // PrintJob was presented to user and user confirmed
                 self.printJobToShowAfterStartup = null;
-                var payload = {
-                    showPrintJobDialogAfterPrint_jobId: null
-                };
-                OctoPrint.settings.savePluginSettings(PLUGIN_ID, payload);
+                self.apiClient.callConfirmPrintJobDialog();
             }
         };
 

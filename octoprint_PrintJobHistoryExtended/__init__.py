@@ -15,7 +15,6 @@ from octoprint.access.permissions import Permissions
 from octoprint.events import Events
 from octoprint.filemanager import FileDestinations
 from octoprint.util.version import get_octoprint_version_string, is_octoprint_compatible
-from peewee import DoesNotExist
 
 from octoprint_PrintJobHistoryExtended.common import (
     CameraSettingsMigration,
@@ -31,6 +30,7 @@ from octoprint_PrintJobHistoryExtended.models.TemperatureModel import Temperatur
 from .api import TransformPrintJob2JSON
 from .api.PrintJobHistoryExtendedAPI import PrintJobHistoryExtendedAPI
 from .CameraManager import CameraManager
+from .common.PendingDialogStore import PendingDialogStore
 from .common.PrinterFileSlicerSettings import (
     readSlicerSettingsFromStream,
     resolvePrinterFilePath,
@@ -138,6 +138,9 @@ class PrintJobHistoryExtendedPlugin(
             self._settings.remove(["datbaseSettings"])
         except Exception as e:
             self._logger.warning("Could not remove obsolete 'datbaseSettings': " + str(e))
+
+        self._pendingDialogStore = PendingDialogStore(pluginDataBaseFolder, self._logger)
+        self._movePendingDialogOutOfSettings()
 
         # DATABASE
         sqlLoggingEnabled = self._settings.get_boolean(
@@ -2588,48 +2591,14 @@ class PrintJobHistoryExtendedPlugin(
             if self._settings.get_boolean(
                 [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT]
             ):
-                self._settings.set_int(
-                    [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID],
-                    databaseId,
-                )
-                self._settings.save()
-
                 # inform client to show job edit dialog
                 printJobModel = self._databaseManager.loadPrintJob(databaseId)
-
-                # check the correct status (redundant code, see event client_open)
-                printJobItem = None
-                showDisplayAfterPrintMode = self._settings.get(
-                    [SettingsKeys.SETTINGS_KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE]
-                )
-                printJobModelStatus = printJobModel.printStatusResult
-
-                if (
-                    showDisplayAfterPrintMode
-                    == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_SUCCESSFUL
-                ):
-                    # show only when successful
-                    if "success" == printJobModelStatus:
-                        printJobItem = TransformPrintJob2JSON.transformPrintJobModel(
-                            printJobModel, self._file_manager
-                        )
-                elif (
-                    showDisplayAfterPrintMode
-                    == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_FAILED
-                ):
-                    if (
-                        "failed" == printJobModelStatus
-                        or "canceled" == printJobModelStatus
-                    ):
-                        printJobItem = TransformPrintJob2JSON.transformPrintJobModel(
-                            printJobModel, self._file_manager
-                        )
-
+                printJobItem = self._printJobItemForDialogAfterPrint(printJobModel)
+                # Remember it for browsers that open later; a job the mode skips is not kept
+                if printJobItem != None:
+                    self._pendingDialogStore.set(databaseId)
                 else:
-                    # always
-                    printJobItem = TransformPrintJob2JSON.transformPrintJobModel(
-                        printJobModel, self._file_manager
-                    )
+                    self._pendingDialogStore.clear()
 
             # inform client for a reload (and show dialog)
             # SpoolManagerExtended books the filament a moment after us, so the job is stored
@@ -3051,61 +3020,19 @@ class PrintJobHistoryExtendedPlugin(
             if self._settings.get_boolean(
                 [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT]
             ):
-                printJobId = self._settings.get_int(
-                    [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID]
-                )
-                if not printJobId == None:
-                    try:
-                        printJobModel = self._databaseManager.loadPrintJob(printJobId)
-
-                        # check the correct status
-                        printJobItem = None
-                        showDisplayAfterPrintMode = self._settings.get(
-                            [SettingsKeys.SETTINGS_KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE]
-                        )
-                        printJobModelStatus = printJobModel.printStatusResult
-
-                        if (
-                            showDisplayAfterPrintMode
-                            == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_SUCCESSFUL
-                        ):
-                            # show only when successful
-                            if "success" == printJobModelStatus:
-                                printJobItem = (
-                                    TransformPrintJob2JSON.transformPrintJobModel(
-                                        printJobModel, self._file_manager
-                                    )
-                                )
-                        elif (
-                            showDisplayAfterPrintMode
-                            == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_FAILED
-                        ):
-                            if (
-                                "failed" == printJobModelStatus
-                                or "canceled" == printJobModelStatus
-                            ):
-                                printJobItem = (
-                                    TransformPrintJob2JSON.transformPrintJobModel(
-                                        printJobModel, self._file_manager
-                                    )
-                                )
-                        else:
-                            # always
-                            printJobItem = TransformPrintJob2JSON.transformPrintJobModel(
-                                printJobModel, self._file_manager
-                            )
-
+                printJobId = self._pendingDialogStore.get()
+                if printJobId != None:
+                    printJobModel = self._databaseManager.loadPrintJob(printJobId)
+                    printJobItem = self._printJobItemForDialogAfterPrint(printJobModel)
+                    if printJobItem != None:
                         payload = {
                             "action": "showPrintJobDialogAfterClientConnection",
                             "printJobItem": printJobItem,
                         }
                         self._sendDataToClient(payload)
-                    except DoesNotExist:
-                        self._settings.remove(
-                            [
-                                SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID
-                            ]
-                        )
+                    else:
+                        # deleted meanwhile, or the mode was changed
+                        self._pendingDialogStore.clear()
 
             # The setting holds the dict built by _sendMessageConfirmToClient, so it is indexed,
             # not attribute-accessed. Nothing writes this setting yet; the pending-message path
@@ -3248,13 +3175,43 @@ class PrintJobHistoryExtendedPlugin(
 
         flask.abort(400, description="Unknown action: " + str(action))
 
+    def _movePendingDialogOutOfSettings(self):
+        # Older versions kept the pending job id in config.yaml; move it to the data folder.
+        key = [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID]
+        try:
+            legacyId = StringUtils.transformToIntOrNone(self._settings.get(key))
+            if legacyId != None:
+                self._pendingDialogStore.set(legacyId)
+            self._settings.remove(key)
+        except Exception as e:
+            self._logger.warning("Could not move the pending print job dialog: " + str(e))
+
+    def _printJobItemForDialogAfterPrint(self, printJobModel):
+        """The job as sent to the edit dialog, or None if the dialog mode skips it."""
+        if printJobModel == None:
+            return None
+        mode = self._settings.get(
+            [SettingsKeys.SETTINGS_KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE]
+        )
+        status = printJobModel.printStatusResult
+        if mode == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_SUCCESSFUL:
+            show = status == "success"
+        elif mode == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_FAILED:
+            show = status in ("failed", "canceled")
+        else:
+            show = True
+        if not show:
+            return None
+        return TransformPrintJob2JSON.transformPrintJobModel(
+            printJobModel, self._file_manager
+        )
+
     ##~~ SettingsPlugin mixin
     def get_settings_defaults(self):
         settings = dict(installed_version=self._plugin_version)
         ## General
         settings[SettingsKeys.SETTINGS_KEY_PLUGIN_DEPENDENCY_CHECK] = True
         settings[SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT] = True
-        settings[SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID] = None
         settings[SettingsKeys.SETTINGS_KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE] = (
             SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_SUCCESSFUL
         )
