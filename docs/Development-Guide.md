@@ -32,8 +32,8 @@ dependencies are `peewee`, `pillow`, and `pymysql` with `cryptography` for MySQL
 | `DatabaseManager.py` | peewee database (SQLite or MySQL/MariaDB), scheme upgrades, backups, queries, statistics. |
 | `models/` | Print job, filament, temperature, cost and metadata models (tables `pjh_<model>`). |
 | `CameraManager.py` | Webcam snapshots, slicer previews and uploaded images as files. |
-| `services/` | Print job service and the slicer settings reader. |
-| `common/` | Settings keys, CSV export and import, camera settings migration, string and date helpers. |
+| `services/` | Print job service and slicer settings comparison. |
+| `common/` | Settings keys, slicer settings reader (local and printer-hosted files), CSV export and import, camera settings migration, string and date helpers. |
 | `templates/` | Tab, dialogs, settings, legacy migration dialog and the two default report templates. |
 | `static/js/PrintJobHistoryExtended.js` | Main view model: table, dialogs, settings, plugin messages. |
 | `static/js/PrintJobHistoryExtended-*.js` | API client and one file per dialog (edit, statistic, compare, import, plugin check, message, legacy migration). |
@@ -76,6 +76,8 @@ flowchart LR
 
 - **One job at a time:** `PrintStarted` creates the current print job; temperatures are read
   once after the configured delay, layer and height come from DisplayLayerProgress events.
+  For a file stored on the printer, calculated filament, preview and slicer settings are read
+  30 seconds after the start, since the printer storage may be gone when the print ends.
   `PrintDone`, `PrintFailed` and `PrintCancelled` finish it: the capture mode and the minimum
   duration decide whether it is stored, then the slicer settings, image, filament,
   temperatures and costs are added and the job is saved.

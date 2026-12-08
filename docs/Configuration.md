@@ -53,7 +53,7 @@ status shows whether it is available.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| Slicer Settings expressions | `;(.*)=(.*)` and `;   (.*),(.*)` | one regular expression per line to read the slicer settings from the G-code; the first group is the key, the second the value |
+| Slicer Settings expressions | `;(.*)=(.*)` and `;   (.*),(.*)` | one regular expression per line to read the slicer settings from the G-code; the first group is the key, the second the value. Files stored on the printer (Moonraker, Bambu Lab) are downloaded once at the start of the print for this; an empty field turns slicer settings off |
 | Activate Plugin dependency check | on | shows the [optional plugins](User-Guide.md#optional-plugins) hint when a plugin is missing |
 
 ## Camera

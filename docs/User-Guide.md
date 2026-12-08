@@ -28,7 +28,8 @@ Per print job:
 - spool name, material, used and calculated length, used weight and filament cost
 - a cost breakdown: filament, electricity (measured, when a Tasmota plug reports it), printer
   wear and free-form other costs
-- the slicer settings, read from the G-code
+- the slicer settings, read from the G-code; a file stored on the printer (Moonraker, Bambu
+  Lab) is downloaded for this once, 30 seconds after the print started
 
 What is recorded, and when the edit dialog opens afterwards, is set in
 [Configuration](Configuration.md#general).
@@ -191,5 +192,5 @@ folder.
 | No electricity cost | no Tasmota plug or price per kWh set, or Tasmota does not poll the plug often enough |
 | No printer cost | purchase price, lifespan and maintenance per hour must all be set |
 | No image | the file has no preview and no snapshot webcam is configured |
-| No slicer settings in Compare | the G-code comments do not match the slicer settings expressions |
+| No slicer settings in Compare | the G-code comments do not match the slicer settings expressions; for a file on the printer, the print ended within 30 seconds, the printer was already printing when OctoPrint connected, or the connection cannot download files |
 | Jobs of another instance are hidden | in a shared external database each instance shows the jobs stored under its instance name |

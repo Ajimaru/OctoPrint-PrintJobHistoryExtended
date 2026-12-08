@@ -46,10 +46,12 @@ class PrintJobModel(BaseModel):
     printTemperatures = None
 
     # What a printer-hosted file offered at the start of the print: the calculated filament
-    # per tool and the preview image bytes. The printer storage goes away with the connection,
-    # so a job that failed because of it is captured from these. Not database fields either.
+    # per tool, the preview image bytes and the slicer settings text. The printer storage goes
+    # away with the connection, so a job that failed because of it is captured from these.
+    # Not database fields either.
     calculatedFilamentAtStart = None
     previewImageAtStart = None
+    slicerSettingsAtStart = None
 
     filamentModelsByToolId = {}
 

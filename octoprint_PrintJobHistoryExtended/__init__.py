@@ -31,6 +31,10 @@ from octoprint_PrintJobHistoryExtended.models.TemperatureModel import Temperatur
 from .api import TransformPrintJob2JSON
 from .api.PrintJobHistoryExtendedAPI import PrintJobHistoryExtendedAPI
 from .CameraManager import CameraManager
+from .common.PrinterFileSlicerSettings import (
+    readSlicerSettingsFromStream,
+    resolvePrinterFilePath,
+)
 from .common.ResetAbleLogFileHandler import ResetAbleLogFileHandler
 from .common.SettingsKeys import SettingsKeys
 from .common.SlicerSettingsParser import SlicerSettingsParser
@@ -516,7 +520,7 @@ class PrintJobHistoryExtendedPlugin(
                 + str(fileOrigin)
                 + "' (only '"
                 + FileDestinations.LOCAL
-                + "' is stored on disk). Skipping slicer settings."
+                + "' is stored on disk)"
             )
             return None
         try:
@@ -1063,6 +1067,7 @@ class PrintJobHistoryExtendedPlugin(
         self._currentPrintJobModel.printTemperatures = None
         self._currentPrintJobModel.calculatedFilamentAtStart = None
         self._currentPrintJobModel.previewImageAtStart = None
+        self._currentPrintJobModel.slicerSettingsAtStart = None
 
         self._currentPrintJobModel.fileOrigin = payload["origin"]
         self._currentPrintJobModel.fileName = payload["name"]
@@ -2263,6 +2268,84 @@ class PrintJobHistoryExtendedPlugin(
             self._logger.warning(
                 "Could not read the file data at the start of the print: " + str(e)
             )
+        # Last and on its own: it downloads the whole file, and failing must not cost the
+        # data read above.
+        try:
+            printJobModel.slicerSettingsAtStart = self._readPrinterFileSlicerSettings(
+                fileOrigin, filePath
+            )
+        except Exception as e:
+            self._logger.warning(
+                "Could not read the slicer settings at the start of the print: " + str(e)
+            )
+
+    # Slicer settings of the job: parsed from a local file, otherwise the ones read from a
+    # printer-hosted file at the start of the print. Without expressions there is nothing
+    # to read, so the file manager is not touched at all then.
+    def _assignSlicerSettings(self, printJobModel, payload):
+        slicerSettingsExpressions = self._settings.get(
+            [SettingsKeys.SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION]
+        )
+        if slicerSettingsExpressions == None or len(slicerSettingsExpressions) == 0:
+            return
+        selectedFile = self._resolveFileOnDisk(payload.get("origin"), payload.get("path"))
+        if selectedFile != None:
+            slicerSettings = SlicerSettingsParser(self._logger).extractSlicerSettings(
+                selectedFile, slicerSettingsExpressions
+            )
+            if (
+                slicerSettings.settingsAsText != None
+                and len(slicerSettings.settingsAsText) != 0
+            ):
+                printJobModel.slicerSettingsAsText = slicerSettings.settingsAsText
+                return
+        if printJobModel.slicerSettingsAtStart != None:
+            self._logger.info("Taking the slicer settings read at the start of the print")
+            printJobModel.slicerSettingsAsText = printJobModel.slicerSettingsAtStart
+
+    # The slicer settings of a printer-hosted file (plain G-code or sliced 3MF), or None.
+    # The file is downloaded from the printer, so nothing happens without expressions or
+    # when the storage cannot hand out file contents (a serial printer's SD card).
+    def _readPrinterFileSlicerSettings(self, fileOrigin, filePath):
+        slicerSettingsExpressions = self._settings.get(
+            [SettingsKeys.SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION]
+        )
+        if slicerSettingsExpressions == None or len(slicerSettingsExpressions) == 0:
+            return None
+        if not self._file_manager.capabilities(fileOrigin).read_file:
+            self._logger.info(
+                "Storage '" + str(fileOrigin) + "' cannot read files, no slicer settings"
+            )
+            return None
+
+        filePath = resolvePrinterFilePath(
+            lambda path: self._file_manager.file_exists(fileOrigin, path), filePath
+        )
+        plate = 1
+        try:
+            currentJob = self._printer.current_job
+            plate = getattr(currentJob, "plate", 1) if currentJob != None else 1
+        except Exception:
+            pass
+
+        startTime = time.monotonic()
+        stream = self._file_manager.read_file(fileOrigin, filePath)
+        settingsAsText = readSlicerSettingsFromStream(
+            stream, plate, slicerSettingsExpressions, self._logger
+        )
+        self._logger.info(
+            "Slicer settings of '"
+            + str(filePath)
+            + "' read from the printer file in "
+            + str(round(time.monotonic() - startTime, 1))
+            + "s: "
+            + (
+                "none found"
+                if settingsAsText == None
+                else str(settingsAsText.count("\n")) + " lines"
+            )
+        )
+        return settingsAsText
 
     # The Bambu connector adopts a print it finds already running as path and name "???"
     def _isPlaceholderFilePath(self, filePath):
@@ -2430,31 +2513,8 @@ class PrintJobHistoryExtendedPlugin(
             # its own, the print job record itself must always be stored.
 
             # - Slicer Settings
-            # Check the expressions first: the parser needs a real file on disk, and a
-            # printer-hosted print has none. Without expressions there is nothing to read
-            # anyway, so the file manager is not touched at all in the default config.
             try:
-                slicerSettingsExpressions = self._settings.get(
-                    [SettingsKeys.SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION]
-                )
-                if (
-                    slicerSettingsExpressions != None
-                    and len(slicerSettingsExpressions) != 0
-                ):
-                    selectedFile = self._resolveFileOnDisk(
-                        payload.get("origin"), payload.get("path")
-                    )
-                    if selectedFile != None:
-                        slicerSettings = SlicerSettingsParser(
-                            self._logger
-                        ).extractSlicerSettings(selectedFile, slicerSettingsExpressions)
-                        if (
-                            slicerSettings.settingsAsText != None
-                            and len(slicerSettings.settingsAsText) != 0
-                        ):
-                            self._currentPrintJobModel.slicerSettingsAsText = (
-                                slicerSettings.settingsAsText
-                            )
+                self._assignSlicerSettings(self._currentPrintJobModel, payload)
             except Exception as e:
                 self._logger.exception(
                     "Could not read slicer settings, storing the print job without them: "

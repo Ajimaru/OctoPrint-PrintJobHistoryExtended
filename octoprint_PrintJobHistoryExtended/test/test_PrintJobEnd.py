@@ -870,6 +870,150 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
         )
 
 
+EXPRESSIONS = ";(.*)=(.*)\n;   (.*),(.*)"
+BAMBU_GCODE = (
+    "; CONFIG_BLOCK_START\n; layer_height = 0.2\n; CONFIG_BLOCK_END\n"
+    + "".join("G1 X%d\n" % i for i in range(20))
+)
+
+
+def createPluginForSlicerSettings(expressions=EXPRESSIONS, canReadFiles=True):
+    plugin = createPlugin()
+    plugin._settings = mock.Mock()
+    plugin._settings.get.side_effect = lambda path: (
+        expressions
+        if path == [SettingsKeys.SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION]
+        else None
+    )
+    plugin._file_manager = mock.Mock()
+    plugin._file_manager.capabilities.return_value.read_file = canReadFiles
+    plugin._printer = mock.Mock()
+    plugin._printer.current_job = None
+    return plugin
+
+
+class SlicerSettingsTestCase(unittest.TestCase):
+    """Slicer settings of printer-hosted files (Bambu, Moonraker), read at the start."""
+
+    def test_printerFileIsDownloadedAndParsed(self):
+        import io
+        import zipfile
+
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as zipFile:
+            zipFile.writestr("Metadata/plate_1.gcode", "; layer_height = 0.28\n")
+            zipFile.writestr("Metadata/plate_2.gcode", BAMBU_GCODE)
+        buffer.seek(0)
+        plugin = createPluginForSlicerSettings()
+        plugin._file_manager.file_exists.side_effect = lambda origin, path: (
+            path == "rocket.gcode.3mf"
+        )
+        plugin._file_manager.read_file.return_value = buffer
+        plugin._printer.current_job = mock.Mock(plate=2)
+
+        text = plugin._readPrinterFileSlicerSettings("printer", "rocket.gcode.3mf")
+
+        self.assertIn("; layer_height = 0.2\n", text)
+        plugin._file_manager.read_file.assert_called_once_with(
+            "printer", "rocket.gcode.3mf"
+        )
+
+    def test_reportedPathIsMappedToTheFileOnStorage(self):
+        import io
+
+        plugin = createPluginForSlicerSettings()
+        plugin._file_manager.file_exists.side_effect = lambda origin, path: (
+            path == "rocket.gcode"
+        )
+        plugin._file_manager.read_file.return_value = io.BytesIO(BAMBU_GCODE.encode())
+
+        text = plugin._readPrinterFileSlicerSettings("printer", "rocket.gcode.3mf")
+
+        self.assertIn("layer_height", text)
+        plugin._file_manager.read_file.assert_called_once_with("printer", "rocket.gcode")
+
+    def test_nothingIsDownloadedWithoutExpressions(self):
+        plugin = createPluginForSlicerSettings(expressions="")
+
+        self.assertEqual(
+            plugin._readPrinterFileSlicerSettings("printer", "a.gcode"), None
+        )
+        plugin._file_manager.read_file.assert_not_called()
+
+    def test_nothingIsDownloadedFromAStorageThatCannotReadFiles(self):
+        plugin = createPluginForSlicerSettings(canReadFiles=False)
+
+        self.assertEqual(plugin._readPrinterFileSlicerSettings("sdcard", "a.gco"), None)
+        plugin._file_manager.read_file.assert_not_called()
+
+    def test_startRemembersTheSlicerSettings(self):
+        plugin = createPluginWithSpoolManager(
+            createSpoolManager(jobFilamentUsage={"tool0": {"length": 310.0}})
+        )
+        plugin._readFilePreviewImage = mock.Mock(return_value=b"png-bytes")
+        plugin._readPrinterFileSlicerSettings = mock.Mock(return_value="; a = 1\n")
+        printJob = createStartedPrintJob()
+        plugin._currentPrintJobModel = printJob
+
+        plugin._rememberFileDataAtStart(printJob, "printer", "rocket.gcode.3mf")
+
+        self.assertEqual(printJob.slicerSettingsAtStart, "; a = 1\n")
+        plugin._readPrinterFileSlicerSettings.assert_called_once_with(
+            "printer", "rocket.gcode.3mf"
+        )
+
+    def test_failingSlicerReadKeepsTheOtherFileData(self):
+        plugin = createPluginWithSpoolManager(
+            createSpoolManager(jobFilamentUsage={"tool0": {"length": 310.0}})
+        )
+        plugin._readFilePreviewImage = mock.Mock(return_value=b"png-bytes")
+        plugin._readPrinterFileSlicerSettings = mock.Mock(
+            side_effect=RuntimeError("ftps")
+        )
+        printJob = createStartedPrintJob()
+        plugin._currentPrintJobModel = printJob
+
+        plugin._rememberFileDataAtStart(printJob, "printer", "rocket.gcode.3mf")
+
+        self.assertEqual(printJob.calculatedFilamentAtStart, {"tool0": {"length": 310.0}})
+        self.assertEqual(printJob.previewImageAtStart, b"png-bytes")
+        self.assertEqual(printJob.slicerSettingsAtStart, None)
+
+    def test_captureTakesTheSettingsFromTheStart(self):
+        plugin = createPluginForSlicerSettings()
+        printJob = createStartedPrintJob()
+        printJob.slicerSettingsAtStart = "; layer_height = 0.2\n"
+
+        plugin._assignSlicerSettings(
+            printJob, {"origin": "printer", "path": "rocket.gcode.3mf"}
+        )
+
+        self.assertEqual(printJob.slicerSettingsAsText, "; layer_height = 0.2\n")
+
+    def test_captureOfALocalFileParsesTheFile(self):
+        plugin = createPluginForSlicerSettings()
+        printJob = createStartedPrintJob()
+        printJob.slicerSettingsAtStart = "; stale = 1\n"
+        with tempfile.NamedTemporaryFile("w", suffix=".gcode", delete=False) as gcode:
+            gcode.write(BAMBU_GCODE)
+        self.addCleanup(os.remove, gcode.name)
+        plugin._file_manager.path_on_disk.return_value = gcode.name
+
+        plugin._assignSlicerSettings(printJob, {"origin": "local", "path": "a.gcode"})
+
+        self.assertIn("layer_height", printJob.slicerSettingsAsText)
+        self.assertNotIn("stale", printJob.slicerSettingsAsText)
+
+    def test_captureWithoutExpressionsStoresNone(self):
+        plugin = createPluginForSlicerSettings(expressions="")
+        printJob = createStartedPrintJob()
+        printJob.slicerSettingsAtStart = "; a = 1\n"
+
+        plugin._assignSlicerSettings(printJob, {"origin": "printer", "path": "a.gcode"})
+
+        self.assertEqual(printJob.slicerSettingsAsText, None)
+
+
 class TasmotaSetupTestCase(unittest.TestCase):
     def createPlugin(self, plugIp):
         plugin = createPlugin()
