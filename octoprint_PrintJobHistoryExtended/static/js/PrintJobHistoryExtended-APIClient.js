@@ -189,6 +189,56 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         });
     };
     /**
+     * Loads the print calendar of some days.
+     *
+     * @param {Object} params - mode (`jobs` or `days`), startDay and endDay (`YYYY-MM-DD`), instanceName.
+     * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {Function} [errorHandler] - Called when the request fails.
+     */
+    this.callLoadPrintCalendar = function (params, responseHandler, errorHandler) {
+        $.ajax({
+            url:
+                this.baseUrl +
+                "plugin/" +
+                this.pluginId +
+                "/loadPrintCalendar?" +
+                _buildRequestQuery(params),
+            type: "GET"
+        })
+            .done(responseHandler)
+            .fail(function (jqXHR) {
+                if (errorHandler) {
+                    errorHandler(jqXHR);
+                }
+            });
+    };
+
+    /**
+     * Loads one whole print job, as the edit dialog needs it.
+     *
+     * @param {number} databaseId - Database id of the job.
+     * @param {function(Object)} responseHandler - Gets the job.
+     * @param {Function} [errorHandler] - Called when the request fails (404: the job is gone).
+     */
+    this.callLoadPrintJob = function (databaseId, responseHandler, errorHandler) {
+        $.ajax({
+            url:
+                this.baseUrl +
+                "plugin/" +
+                this.pluginId +
+                "/loadPrintJob/" +
+                encodeURIComponent(databaseId),
+            type: "GET"
+        })
+            .done(responseHandler)
+            .fail(function (jqXHR) {
+                if (errorHandler) {
+                    errorHandler(jqXHR);
+                }
+            });
+    };
+
+    /**
      * Loads the statistics of the jobs matching the table query.
      *
      * @param {Object} tableQuery - Filter of the table.

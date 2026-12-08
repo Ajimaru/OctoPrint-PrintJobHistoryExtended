@@ -3420,6 +3420,8 @@ class PrintJobHistoryExtendedPlugin(
         # core UI here.
         return dict(
             js=[
+                "js/PrintJobHistoryExtended-Calendar.js",
+                "js/PrintJobHistoryExtended-CalendarView.js",
                 "js/PrintJobHistoryExtended.js",
                 "js/PrintJobHistoryExtended-APIClient.js",
                 "js/PrintJobHistoryExtended-PluginCheckDialog.js",

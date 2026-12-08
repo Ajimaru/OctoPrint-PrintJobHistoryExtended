@@ -75,3 +75,296 @@
     hyphens: auto;
     overflow-wrap: anywhere;
 }
+
+/* ~~ print calendar
+   Grid colours are see-through or inherited, so light and dark themes both work; the
+   chips keep their own colour pairs. */
+#tab_printJobHistoryExtended .pjhe-calendar-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 10px;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-toolbar .btn-group {
+    margin: 0;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-title {
+    flex-grow: 1;
+    margin: 0;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-instance {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-instance select {
+    margin: 0;
+}
+.pjhe-calendar-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-bottom: 10px;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-weekdays,
+#tab_printJobHistoryExtended .pjhe-calendar-month {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+#tab_printJobHistoryExtended .pjhe-calendar-weekdays > div {
+    font-size: 12px;
+    font-weight: bold;
+    opacity: 0.75;
+    padding: 4px 6px;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-month {
+    border-top: 1px solid rgba(128, 128, 128, 0.3);
+    border-left: 1px solid rgba(128, 128, 128, 0.3);
+}
+#tab_printJobHistoryExtended .pjhe-calendar-day {
+    min-width: 0;
+    min-height: 78px;
+    padding: 4px;
+    border-right: 1px solid rgba(128, 128, 128, 0.3);
+    border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+    box-sizing: border-box;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-out {
+    background: rgba(128, 128, 128, 0.08);
+}
+#tab_printJobHistoryExtended .pjhe-calendar-out .pjhe-calendar-num {
+    opacity: 0.6;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-day.pjhe-calendar-today {
+    background: rgba(0, 136, 204, 0.12);
+}
+#tab_printJobHistoryExtended .pjhe-calendar-num {
+    display: inline-block;
+    min-width: 22px;
+    height: 22px;
+    line-height: 22px;
+    border-radius: 11px;
+    text-align: center;
+    font-size: 12px;
+}
+#tab_printJobHistoryExtended a.pjhe-calendar-num {
+    font-weight: bold;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-today .pjhe-calendar-num {
+    background: #0088cc;
+    color: #ffffff;
+    font-weight: bold;
+}
+.pjhe-calendar-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 22px;
+    margin-top: 3px;
+    padding: 2px 5px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    box-sizing: border-box;
+    font-size: 11.5px;
+    line-height: 16px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    cursor: pointer;
+}
+.pjhe-calendar-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* themes recolour icons in tables and buttons; keep the chip's own colour */
+#tab_printJobHistoryExtended .pjhe-calendar-chip i,
+.pjhe-calendar-dialog .pjhe-calendar-daytable td .pjhe-calendar-status > i {
+    color: inherit;
+    flex: none;
+}
+/* the tab is narrow in OctoPrint's layout: let a name use two lines */
+#tab_printJobHistoryExtended .pjhe-calendar-month .pjhe-calendar-chip {
+    align-items: flex-start;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-month .pjhe-calendar-chip i {
+    line-height: 16px;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-chip-label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+.pjhe-calendar-success {
+    background: #dff0d8;
+    color: #2b5f2b;
+    border-color: #bfdcb2;
+}
+.pjhe-calendar-failed {
+    background: #c9302c;
+    color: #ffffff;
+    border-color: #b52b27;
+}
+.pjhe-calendar-canceled {
+    background: #ececec;
+    color: #4a4a4a;
+    border-color: #9a9a9a;
+    border-style: dashed;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-more {
+    display: inline-block;
+    margin-top: 3px;
+    padding: 0 5px;
+    font-size: 11.5px;
+    text-decoration: underline;
+}
+.pjhe-calendar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-top: 10px;
+    font-size: 12.5px;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-legend .pjhe-calendar-chip {
+    width: auto;
+    margin: 0;
+    cursor: default;
+}
+.pjhe-calendar-help {
+    margin: 8px 0 0;
+    font-size: 13px;
+    opacity: 0.8;
+}
+
+/* year view */
+#tab_printJobHistoryExtended .pjhe-calendar-year {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-mcard {
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    border-radius: 4px;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-mhead {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-weight: bold;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-mhead small {
+    font-weight: normal;
+    opacity: 0.8;
+    white-space: nowrap;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-mgrid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-wd {
+    font-size: 9.5px;
+    text-align: center;
+    opacity: 0.7;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-cell {
+    position: relative;
+    display: inline-block;
+    height: 18px;
+    min-width: 16px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-legend .pjhe-calendar-cell {
+    cursor: default;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-cell.pjhe-calendar-today {
+    outline: 2px solid #0088cc;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-l0 {
+    background: rgba(128, 128, 128, 0.14);
+}
+#tab_printJobHistoryExtended .pjhe-calendar-l1 {
+    background: #cfe8c0;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-l2 {
+    background: #97cc7c;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-l3 {
+    background: #5aa441;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-l4 {
+    background: #2f7a1f;
+}
+#tab_printJobHistoryExtended .pjhe-calendar-future {
+    background: rgba(128, 128, 128, 0.05);
+}
+#tab_printJobHistoryExtended .pjhe-calendar-bad {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: #c9302c;
+    box-shadow: 0 0 0 1px #ffffff;
+}
+
+/* day dialog */
+.pjhe-calendar-dialog .pjhe-calendar-daytable {
+    table-layout: auto;
+}
+.pjhe-calendar-dialog .pjhe-calendar-dayrow {
+    cursor: pointer;
+}
+.pjhe-calendar-dialog .pjhe-calendar-col-status {
+    width: 26px;
+}
+.pjhe-calendar-dialog .pjhe-calendar-col-num {
+    text-align: right;
+    white-space: nowrap;
+}
+.pjhe-calendar-dialog .pjhe-calendar-file {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pjhe-calendar-dialog .pjhe-calendar-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    box-sizing: border-box;
+    font-size: 11px;
+}
+
+/* narrow screens: chips shrink to their icon, the year to two columns */
+@media (max-width: 767px) {
+    #tab_printJobHistoryExtended .pjhe-calendar-chip-label {
+        display: none;
+    }
+    #tab_printJobHistoryExtended .pjhe-calendar-chip {
+        justify-content: center;
+    }
+    #tab_printJobHistoryExtended .pjhe-calendar-year {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

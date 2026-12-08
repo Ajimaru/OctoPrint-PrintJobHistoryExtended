@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-PrintJobHistoryExtended 2.0.0a3.dev1\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-08 17:29+0100\n"
+"POT-Creation-Date: 2026-12-08 18:51+0100\n"
 "PO-Revision-Date: 2026-12-04 16:26+0100\n"
 "Last-Translator: Ajimaru\n"
 "Language: de\n"
@@ -18,6 +18,84 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:52
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:75
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:445
+msgid "successful"
+msgstr "erfolgreich"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:54
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:85
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:451
+msgid "canceled"
+msgstr "abgebrochen"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:54
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:84
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:448
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:62
+#, python-format
+msgid "%(count)d print"
+msgid_plural "%(count)d prints"
+msgstr[0] "%(count)d Druck"
+msgstr[1] "%(count)d Drucke"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:70
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:444
+msgid "print"
+msgid_plural "prints"
+msgstr[0] "Druck"
+msgstr[1] "Drucke"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:80
+msgid "failed or canceled"
+msgstr "fehlgeschlagen oder abgebrochen"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:82
+msgid "days with prints"
+msgstr "Tage mit Drucken"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:86
+msgid "print time"
+msgstr "Druckzeit"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:87
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:456
+msgid "filament"
+msgstr "Filament"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:99
+#, python-format
+msgid "%(file)s: %(status)s, %(start)s to %(end)s, %(duration)s, %(instance)s"
+msgstr "%(file)s: %(status)s, %(start)s bis %(end)s, %(duration)s, %(instance)s"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:148
+#, python-format
+msgid "Show the prints of %(day)s"
+msgstr "Alle Drucke am %(day)s anzeigen"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:153
+#, python-format
+msgid "+%(count)d more"
+msgstr "+%(count)d weitere"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:196
+#, python-format
+msgid "%(count)d failed or canceled"
+msgstr "%(count)d fehlgeschlagen oder abgebrochen"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:237
+msgid "All"
+msgstr "Alle"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-CalendarView.js:425
+#, python-format
+msgid "Prints on %(day)s"
+msgstr "Drucke am %(day)s"
 
 #: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:264
 msgid "Snapshot uploaded!"
@@ -338,43 +416,51 @@ msgstr "Das Datenbank-Backup konnte nicht erstellt werden."
 msgid "Do you really want to reset the report template to the default?"
 msgstr "Willst du die Berichtsvorlage wirklich auf den Standard zurücksetzen?"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1403
 #: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1412
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1421
 msgid "available"
 msgstr "verfügbar"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1407
 #: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1416
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1425
 msgid "not available"
 msgstr "nicht verfügbar"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1726
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:79
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:96
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1784
+msgid "Print job not found"
+msgstr "Druckauftrag nicht gefunden"
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1785
+msgid "The print job was deleted in the meantime."
+msgstr "Der Druckauftrag wurde inzwischen gelöscht."
+
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1850
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:89
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:106
 msgid "all"
 msgstr "alle"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1727
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1851
 msgid "custom"
 msgstr "benutzerdefiniert"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1728
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1852
 msgid "last 7 days"
 msgstr "letzte 7 Tage"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1729
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1853
 msgid "last 30 days"
 msgstr "letzte 30 Tage"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1730
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1854
 msgid "last 90 days"
 msgstr "letzte 90 Tage"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1731
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1855
 msgid "last 365 days"
 msgstr "letzte 365 Tage"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1825
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1949
 #, python-format
 msgid "Do you really want to delete all %(count)s selected print jobs?"
 msgstr "Willst du wirklich alle %(count)s ausgewählten Druckaufträge löschen?"
@@ -520,7 +606,7 @@ msgid "What to copy"
 msgstr "Was kopiert wird"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_dialog_legacyMigration.jinja2:80
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:69
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:79
 msgid "Name"
 msgstr "Name"
 
@@ -570,6 +656,8 @@ msgstr "Einstellungsmigration rückgängig machen"
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:802
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:936
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1003
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1047
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1094
 msgid "Close"
 msgstr "Schließen"
 
@@ -637,7 +725,7 @@ msgid "Temperature"
 msgstr "Temperatur"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:33
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:38
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:48
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:709
 msgid "Report"
 msgstr "Bericht"
@@ -1214,8 +1302,8 @@ msgid "name of the existing, empty database"
 msgstr "Name der vorhandenen, leeren Datenbank"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:803
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:196
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:421
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:206
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:431
 msgid "User"
 msgstr "Nutzer"
 
@@ -1272,6 +1360,7 @@ msgid "Scheme version"
 msgstr "Schemaversion"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:852
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:10
 msgid "Print jobs"
 msgstr "Druckaufträge"
 
@@ -1299,26 +1388,30 @@ msgstr ""
 "Hinweis: Nach einer Änderung dieser Option musst du den Server neu "
 "starten."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:19
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:25
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:149
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:13
+msgid "Calendar"
+msgstr "Kalender"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:29
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:35
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:159
 msgid "Force refresh"
 msgstr "Neu laden erzwingen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:19
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:29
 msgid "Add Printjob"
 msgstr "Druckauftrag hinzufügen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:25
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:35
 msgid "Statistic"
 msgstr "Statistik"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:30
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:40
 msgid "CSV Export"
 msgstr "CSV-Export"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:32
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:41
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:42
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:51
 msgid ""
 "only selected (<span data-bind=\"text: "
 "printJobHistoryExtendedTableHelper.selectedTableItems().length\"></span>)"
@@ -1326,7 +1419,7 @@ msgstr ""
 "nur ausgewählte (<span data-bind=\"text: "
 "printJobHistoryExtendedTableHelper.selectedTableItems().length\"></span>)"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:45
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:55
 msgid ""
 "Compare selected (<span data-bind=\"text: "
 "printJobHistoryExtendedTableHelper.selectedTableItems().length\"></span>)"
@@ -1334,7 +1427,7 @@ msgstr ""
 "Ausgewählte vergleichen (<span data-bind=\"text: "
 "printJobHistoryExtendedTableHelper.selectedTableItems().length\"></span>)"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:48
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:58
 msgid ""
 "Delete selected (<span data-bind=\"text: "
 "printJobHistoryExtendedTableHelper.selectedTableItems().length\"></span>)"
@@ -1342,169 +1435,248 @@ msgstr ""
 "Ausgewählte löschen (<span data-bind=\"text: "
 "printJobHistoryExtendedTableHelper.selectedTableItems().length\"></span>)"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:51
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:61
 msgid "Pagesize:"
 msgstr "Einträge pro Seite:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:59
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:69
 msgid "Total:"
 msgstr "Gesamt:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:67
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:77
 msgid "Sort by:"
 msgstr "Sortieren nach:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:71
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:209
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:423
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:81
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:219
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:433
 msgid "Date"
 msgstr "Datum"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:76
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:86
 msgid "Show prints:"
 msgstr "Drucke anzeigen:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:82
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:92
 msgid "only successful"
 msgstr "nur erfolgreiche"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:85
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:95
 msgid "only failed"
 msgstr "nur fehlgeschlagene"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:93
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:103
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:589
 msgid "Instance:"
 msgstr "Instanz:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:108
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:118
 msgid "Timeframe:"
 msgstr "Zeitraum:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:158
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:168
 msgid "Search..."
 msgstr "Suchen..."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:175
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:185
 msgid "Attribute visibility"
 msgstr "Sichtbare Spalten"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:183
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:193
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1056
 msgid "Status"
 msgstr "Status"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:223
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:233
 msgid "Starttime"
 msgstr "Startzeit"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:228
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:238
 msgid "Endtime"
 msgstr "Endzeit"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:233
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:243
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:205
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:295
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:853
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1060
 msgid "Duration"
 msgstr "Dauer"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:246
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:425
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:256
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:435
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1059
 msgid "File"
 msgstr "Datei"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:260
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:270
 msgid "Filename"
 msgstr "Dateiname"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:265
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:275
 msgid "Filesize"
 msgstr "Dateigröße"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:270
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:280
 msgid "Bed Temperature"
 msgstr "Betttemperatur"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:275
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:285
 msgid "Tool Temperature"
 msgstr "Düsentemperatur"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:280
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:290
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:194
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:244
 msgid "Height"
 msgstr "Höhe"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:285
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:295
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:200
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:276
 msgid "Layer"
 msgstr "Schicht"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:298
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:427
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:308
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:437
 msgid "Usage"
 msgstr "Verbrauch"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:312
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:322
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:428
 msgid "Material"
 msgstr "Material"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:317
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:327
 msgid "Spool Vendor"
 msgstr "Spulenhersteller"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:322
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:332
 msgid "Spool Name"
 msgstr "Spulenname"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:327
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:337
 msgid "Length"
 msgstr "Länge"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:332
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:342
 msgid "Weight"
 msgstr "Gewicht"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:345
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:429
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:355
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:439
 msgid "Note"
 msgstr "Bemerkung"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:358
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:431
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:368
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:441
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:346
 msgid "Costs"
 msgstr "Kosten"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:371
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:433
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:381
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:443
 msgid "Image"
 msgstr "Bild"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:458
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:468
 msgid "Duration:"
 msgstr "Dauer:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:467
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:477
 msgid "Bed:"
 msgstr "Bett:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:468
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:478
 msgid "Tool:"
 msgstr "Düse:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:469
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:479
 msgid "Height:"
 msgstr "Höhe:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:470
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:480
 msgid "Layer:"
 msgstr "Schicht:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:478
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:488
 msgid "Length:"
 msgstr "Länge:"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:556
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:557
+msgid "Previous"
+msgstr "Zurück"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:563
+msgid "Today"
+msgstr "Heute"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:566
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:567
+msgid "Next"
+msgstr "Weiter"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:575
+msgid "View"
+msgstr "Ansicht"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:579
+msgid "Month"
+msgstr "Monat"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:584
+msgid "Year"
+msgstr "Jahr"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:629
+msgid "Successful"
+msgstr "Erfolgreich"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:630
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:631
+msgid "Canceled"
+msgstr "Abgebrochen"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:634
+msgid ""
+"Each print shows on the day it started; hover it for start time, duration"
+" and instance, click it to open the print job. Click a day's number for "
+"all its prints. The figures above count this month's prints of the chosen"
+" instance."
+msgstr ""
+"Jeder Druck steht am Tag seines Starts; fahr mit der Maus darüber für "
+"Startzeit, Dauer und Instanz, klick ihn an, um den Druckauftrag zu "
+"öffnen. Ein Klick auf die Tageszahl zeigt alle Drucke des Tages. Die "
+"Zahlen oben zählen die Drucke dieses Monats der gewählten Instanz."
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:666
+msgid "Fewer"
+msgstr "Weniger"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:672
+msgid "More prints"
+msgstr "Mehr Drucke"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:674
+msgid "at least one failed or canceled"
+msgstr "mindestens einer fehlgeschlagen oder abgebrochen"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:676
+msgid "today"
+msgstr "heute"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:679
+msgid ""
+"Shades count the prints started on a day: 1, 2–3, 4–5, 6 or more. Hover a"
+" day for its numbers; click a day or a month name to open that month."
+msgstr ""
+"Die Farbstufe zählt die an einem Tag gestarteten Drucke: 1, 2–3, 4–5, 6 "
+"oder mehr. Fahr mit der Maus über einen Tag für seine Zahlen; klick auf "
+"einen Tag oder einen Monatsnamen, um diesen Monat zu öffnen."
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:10
 msgid "Optional plugins"
@@ -1805,4 +1977,24 @@ msgstr "Meldung vom Backend"
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1029
 msgid "Confirm"
 msgstr "Bestätigen"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1058
+msgid "Time"
+msgstr "Zeit"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1061
+msgid "Instance"
+msgstr "Instanz"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1062
+msgid "Used"
+msgstr "Verbraucht"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1087
+msgid "Click a print to open it in the print job dialog."
+msgstr "Klick auf einen Druck, um ihn im Druckauftrags-Dialog zu öffnen."
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:1092
+msgid "Show in job list"
+msgstr "In der Auftragsliste zeigen"
 

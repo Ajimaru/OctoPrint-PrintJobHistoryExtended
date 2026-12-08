@@ -37,6 +37,8 @@ EXPECTED_ROUTE_PERMISSIONS = {
     "/loadStatisticByQuery": VIEW,
     "/compareSlicerSettings/": VIEW,
     "/loadPrintJobHistoryByQuery": VIEW,
+    "/loadPrintCalendar": VIEW,
+    "/loadPrintJob/<int:databaseId>": VIEW,
     "/printJobReprintable/<int:databaseId>": EDIT,
     "/selectPrintJobForPrint/<int:databaseId>": EDIT,
     "/removePrintJob/<int:databaseId>": DELETE,

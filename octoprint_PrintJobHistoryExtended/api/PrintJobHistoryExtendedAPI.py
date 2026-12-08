@@ -27,6 +27,7 @@ from octoprint_PrintJobHistoryExtended.api import (
 from octoprint_PrintJobHistoryExtended.CameraManager import CameraManager
 from octoprint_PrintJobHistoryExtended.common import (
     CSVExportImporter,
+    PrintCalendar,
     PrintJobUtils,
     StringUtils,
 )
@@ -531,6 +532,65 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         return flask.jsonify(
             {"totalItemCount": totalItemCount, "allPrintJobs": allJobsAsDict}
         )
+
+    #######################################################################################   PRINT CALENDAR
+    # mode "jobs" (month view): every job of the days plus the day summaries;
+    # mode "days" (year view): the day summaries only, for up to a year.
+    @octoprint.plugin.BlueprintPlugin.route("/loadPrintCalendar", methods=["GET"])
+    @no_firstrun_access
+    def get_printCalendar(self):
+        if not self._canViewHistory():
+            return "Insufficient rights", 403
+
+        values = flask.request.values
+        mode = values.get("mode", "jobs")
+        try:
+            if mode not in ("jobs", "days"):
+                raise ValueError("unknown mode")
+            startDay = PrintCalendar.parseDay(values.get("startDay"))
+            endDay = PrintCalendar.parseDay(values.get("endDay"))
+            PrintCalendar.checkSpan(
+                startDay,
+                endDay,
+                PrintCalendar.MAX_JOBS_SPAN_DAYS
+                if mode == "jobs"
+                else PrintCalendar.MAX_DAYS_SPAN_DAYS,
+            )
+        except ValueError:
+            return (
+                "startDay and endDay must be days (YYYY-MM-DD), endDay not before startDay,"
+                " mode jobs (at most 62 days) or days (at most 366 days)",
+                400,
+            )
+
+        jobs, weights = self._databaseManager.loadCalendarJobs(
+            startDay, endDay, values.get("instanceName", "all")
+        )
+        summaries = PrintCalendar.daySummaries(jobs, weights)
+        result = {"days": summaries, "totals": PrintCalendar.totals(summaries)}
+        if mode == "jobs":
+            result["jobs"] = [
+                PrintCalendar.jobEntry(job, weights.get(job.databaseId)) for job in jobs
+            ]
+        return flask.jsonify(result)
+
+    #######################################################################################   LOAD ONE JOB
+    # The calendar only has the slim entries; the edit dialog needs the whole job.
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/loadPrintJob/<int:databaseId>", methods=["GET"]
+    )
+    @no_firstrun_access
+    def get_printJob(self, databaseId):
+        if not self._canViewHistory():
+            return "Insufficient rights", 403
+
+        allJobsModels = self._databaseManager.loadSelectedPrintJobs(str(databaseId))
+        if len(allJobsModels) == 0:
+            return "Print job not found", 404
+        jobAsDict = TransformPrintJob2JSON.transformPrintJobModel(
+            allJobsModels[0], self._file_manager
+        )
+        return flask.jsonify(jobAsDict)
 
     #######################################################################################   IS JOB REPRINTABLE
     # Whether this job's file can still be selected for printing. Asked when the edit dialog
