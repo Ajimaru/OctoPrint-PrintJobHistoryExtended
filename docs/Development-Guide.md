@@ -10,8 +10,8 @@ page.
 git clone https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended.git
 cd OctoPrint-PrintJobHistoryExtended
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt   # OctoPrint 2.0.2, the plugin (editable), pytest, pre-commit
-pre-commit install                    # lint and format hooks, the same ones CI runs
+pip install --no-build-isolation -r requirements-dev.txt   # OctoPrint 2.x (>=2,<3), the plugin (editable), pytest, pre-commit
+pre-commit install                                         # lint and format hooks, the same ones CI runs
 
 pytest -q octoprint_PrintJobHistoryExtended/test
 pre-commit run --all-files
