@@ -35,6 +35,8 @@ class PrintJobModel(BaseModel):
     instanceName = CharField(
         null=True
     )  # since v9, identifies the OctoPrint instance in a shared database
+    # since v11, JSON report of MaintenanceManagerProPlus for this print
+    maintenanceReport = TextField(null=True)
 
     allTemperatures = None
 

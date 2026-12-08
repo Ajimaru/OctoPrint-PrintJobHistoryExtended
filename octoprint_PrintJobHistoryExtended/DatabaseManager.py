@@ -44,7 +44,7 @@ from octoprint_PrintJobHistoryExtended.WrappedLoggingHandler import WrappedLoggi
 FORCE_CREATE_TABLES = False
 SQL_LOGGING = False
 
-CURRENT_DATABASE_SCHEME_VERSION = 10
+CURRENT_DATABASE_SCHEME_VERSION = 11
 
 # Scheme versions below this one can only be migrated on a local SQLite database, because the
 # migration scripts for 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted identifiers, the
@@ -372,6 +372,7 @@ class DatabaseManager:
             self._upgradeFrom7To8,
             self._upgradeFrom8To9,
             self._upgradeFrom9To10,
+            self._upgradeFrom10To11,
         ]
 
         # Migrations 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted identifiers, the
@@ -399,6 +400,33 @@ class DatabaseManager:
             )
             migrationFunctions[migrationMethodIndex]()
             pass
+        pass
+
+    def _upgradeFrom10To11(self):
+        self._logger.info(" Starting 10 -> 11")
+        # What is changed:
+        # - PrintJobModel:
+        # 	- Add Column: maintenanceReport
+        #
+        # MaintenanceManagerProPlus reports what a print wore; the job keeps it as JSON.
+        tableName = self._assertSafeSQLIdentifier("pjh_printjobmodel")
+        columnNames = [column.name for column in self._database.get_columns(tableName)]
+
+        # Checked first so a half-applied migration still completes.
+        if "maintenanceReport" in columnNames:
+            self._logger.info(
+                "  column 'maintenanceReport' already present, skipping ALTER TABLE"
+            )
+        else:
+            self._database.execute_sql(
+                "ALTER TABLE " + tableName + " ADD COLUMN maintenanceReport TEXT"
+            )
+
+        PluginMetaDataModel.update(value="11").where(
+            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+        ).execute()
+
+        self._logger.info(" Successfully 10 -> 11")
         pass
 
     def _upgradeFrom9To10(self):

@@ -540,18 +540,19 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="" style="margin-left:40px">
-                            <span class="pull-left"
-                                  data-bind="visible:printJobEditDialog.isSlicerSettingsPresent() && printJobForEditing().databaseId()">
+                        <!-- Three equal cells, so the middle link stays centred when another is hidden -->
+                        <div class="" style="margin-left:40px; display:flex">
+                            <span style="flex:1; text-align:left">
                                 <a href=''
-                                   data-bind="click: printJobEditDialog.showSlicerSettingsDialog"
-                                   style="text-align:right">{{ _("Slicer Settings") }}</a>
+                                   data-bind="visible:printJobEditDialog.isSlicerSettingsPresent() && printJobForEditing().databaseId(), click: printJobEditDialog.showSlicerSettingsDialog">{{ _("Slicer Settings") }}</a>
                             </span>
-                            <span class="pull-right"
-                                  data-bind="visible:printJobEditDialog.isTechnicalLogPresent() && printJobForEditing().databaseId()">
+                            <span style="flex:1; text-align:center">
                                 <a href=''
-                                   data-bind="click: printJobEditDialog.showTechnicalLogDialog"
-                                   style="text-align:right">{{ _("Technical Log") }}</a>
+                                   data-bind="visible:printJobEditDialog.isMaintenanceReportPresent() && printJobForEditing().databaseId(), click: printJobEditDialog.showMaintenanceReportDialog">{{ _("Maintenance Report") }}</a>
+                            </span>
+                            <span style="flex:1; text-align:right">
+                                <a href=''
+                                   data-bind="visible:printJobEditDialog.isTechnicalLogPresent() && printJobForEditing().databaseId(), click: printJobEditDialog.showTechnicalLogDialog">{{ _("Technical Log") }}</a>
                             </span>
                         </div>
 

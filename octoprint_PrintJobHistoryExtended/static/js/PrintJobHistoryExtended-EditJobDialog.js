@@ -184,6 +184,7 @@ function PrintJobHistoryExtendedEditDialog() {
 
     self.isSlicerSettingsPresent = ko.observable(false);
     self.isTechnicalLogPresent = ko.observable(false);
+    self.isMaintenanceReportPresent = ko.observable(false);
 
     self.textAreaTitleDialog = ko.observable();
     self.textAreaContentDialog = ko.observable();
@@ -343,6 +344,46 @@ function PrintJobHistoryExtendedEditDialog() {
         );
     };
 
+    /** Shows the job's maintenance report, as text when MaintenanceManagerProPlus is loaded. */
+    self.showMaintenanceReportDialog = function () {
+        self._showTextAreaDialog(
+            gettext("Maintenance report of the print job"),
+            self._maintenanceReportText(self.printJobItemForEdit.maintenanceReport())
+        );
+    };
+
+    // MaintenanceManagerProPlus formats its own report; without it the JSON is shown.
+    self._maintenanceReportText = function (stored) {
+        var report;
+        try {
+            report = JSON.parse(stored);
+        } catch (e) {
+            return stored;
+        }
+        var formatter = window.MaintenanceManagerProPlusReport;
+        if (
+            formatter != null &&
+            typeof formatter.text === "function" &&
+            report != null &&
+            report.apiVersion <= formatter.apiVersion
+        ) {
+            try {
+                return formatter.text(report);
+            } catch (e) {
+                console.warn("Could not format the maintenance report", e);
+            }
+        }
+        return JSON.stringify(report, null, 2);
+    };
+
+    self.updateMaintenanceReportPresent = function () {
+        var report =
+            self.printJobItemForEdit != null
+                ? self.printJobItemForEdit.maintenanceReport()
+                : null;
+        self.isMaintenanceReportPresent(report != null && report.length != 0);
+    };
+
     self._showTextAreaDialog = function (title, content) {
         self.textAreaTitleDialog(title);
         self.textAreaContentDialog(content);
@@ -449,6 +490,7 @@ function PrintJobHistoryExtendedEditDialog() {
         } else {
             self.isTechnicalLogPresent(false);
         }
+        self.updateMaintenanceReportPresent();
         // some magic, if in edit mode
 
         var calcDuration = function () {
@@ -529,7 +571,11 @@ function PrintJobHistoryExtendedEditDialog() {
     // them must not make the dialog claim there is something to save. Whether the file can
     // still be selected is answered after the dialog is already open, so it would otherwise
     // always arrive after the snapshot was taken.
-    this.NOT_USER_EDITABLE_FIELDS = ["isRePrintable", "fullFileLocation"];
+    this.NOT_USER_EDITABLE_FIELDS = [
+        "isRePrintable",
+        "fullFileLocation",
+        "maintenanceReport"
+    ];
 
     this._serializeEditableFields = function () {
         if (self.printJobItemForEdit == null) {
