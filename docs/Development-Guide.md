@@ -95,6 +95,10 @@ flowchart LR
   the Storage tab.
 - **Images** are files in `data/PrintJobHistoryExtended/snapshots/`, named after the start
   time, never stored in the database.
+- **Pending edit dialog:** the job whose dialog has not been closed yet is kept in
+  `data/PrintJobHistoryExtended/pending_print_job_dialog.json`, not in `config.yaml`: a
+  settings write after every print made open browsers ask for a page reload.
+  `/confirmPrintJobDialog` clears it.
 
 ## Hooks and events
 
@@ -136,7 +140,7 @@ template routes need OctoPrint's settings permission.
 | `/downloadDatabase`, `/deleteDatabase`, `/createDatabaseBackup`, `/downloadDatabaseBackup/<name>`, `/exportDatabaseDump` | GET, DELETE, PUT | database file and backups |
 | `/testDatabaseConnection`, `/loadDatabaseMetaData`, `/copyDatabase`, `/upgradeDatabaseScheme`, `/loadKnownInstances` | PUT, GET, POST | external database |
 | `/legacyMigrationStatus`, `/legacyDatabasePreview`, `/legacySettingsComparison`, `/migrateFromLegacy`, `/applyLegacySettings`, `/undoLegacyMigration/<kind>` | GET, PUT | migration from PrintJobHistory |
-| `/confirmMessageDialog`, `/deactivatePluginCheck`, `/forceCloseEditDialog` | PUT | dialog state |
+| `/confirmMessageDialog`, `/confirmPrintJobDialog`, `/deactivatePluginCheck`, `/forceCloseEditDialog` | PUT | dialog state |
 
 ### Plugin messages
 

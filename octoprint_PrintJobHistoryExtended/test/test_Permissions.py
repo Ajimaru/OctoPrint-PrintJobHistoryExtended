@@ -33,6 +33,7 @@ SETTINGS = "SETTINGS"
 # which is the point: a newly added route cannot stay unguarded unnoticed.
 EXPECTED_ROUTE_PERMISSIONS = {
     "/confirmMessageDialog": VIEW,
+    "/confirmPrintJobDialog": VIEW,
     "/deactivatePluginCheck": SETTINGS,
     "/loadStatisticByQuery": VIEW,
     "/compareSlicerSettings/": VIEW,

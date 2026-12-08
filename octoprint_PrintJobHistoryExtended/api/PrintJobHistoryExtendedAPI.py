@@ -441,6 +441,18 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify([])
 
+    #######################################################################################   CONFIRM PRINT JOB DIALOG
+    # The dialog shown after a print was closed: do not show it again on the next page load.
+    @octoprint.plugin.BlueprintPlugin.route("/confirmPrintJobDialog", methods=["PUT"])
+    @no_firstrun_access
+    def put_confirmPrintJobDialog(self):
+        if not self._canViewHistory():
+            return "Insufficient rights", 403
+
+        self._pendingDialogStore.clear()
+
+        return flask.jsonify([])
+
     #######################################################################################   DEACTIVATE PLUGIN CHECK
     @octoprint.plugin.BlueprintPlugin.route("/deactivatePluginCheck", methods=["PUT"])
     @no_firstrun_access
