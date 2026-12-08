@@ -170,8 +170,12 @@ $(function () {
         if (updateData.noteHtml != null) {
             this.noteHtml(updateData.noteHtml);
         } else {
-            // Fallback text
-            this.noteHtml(updateData.noteText);
+            // Plain text as HTML: escaped, line breaks kept.
+            this.noteHtml(
+                updateData.noteText == null
+                    ? updateData.noteText
+                    : _.escape(updateData.noteText).replace(/\r?\n/g, "<br>")
+            );
         }
 
         this.printedLayers(updateData.printedLayers);

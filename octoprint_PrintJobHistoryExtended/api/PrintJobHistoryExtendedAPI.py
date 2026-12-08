@@ -30,6 +30,7 @@ from octoprint_PrintJobHistoryExtended.common import (
     PrintJobUtils,
     StringUtils,
 )
+from octoprint_PrintJobHistoryExtended.common.NoteSanitizer import sanitizeNoteHtml
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 from octoprint_PrintJobHistoryExtended.services.SlicerSettingsService import (
     SlicerSettingsService,
@@ -142,7 +143,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         printJobModel.noteDeltaFormat = json.dumps(
             self._getValueFromJSONOrNone("noteDeltaFormat", jsonData)
         )
-        printJobModel.noteHtml = self._getValueFromJSONOrNone("noteHtml", jsonData)
+        # Only the editor's formatting is stored: no scripts, handlers or other tags.
+        printJobModel.noteHtml = sanitizeNoteHtml(
+            self._getValueFromJSONOrNone("noteHtml", jsonData)
+        )
         printJobModel.printedLayers = self._getValueFromJSONOrNone(
             "printedLayers", jsonData
         )
