@@ -91,7 +91,10 @@ the temperatures. Clicking the result icon changes the result (success or failed
 
 ![Edit dialog of a print job: costs tab](../assets/img/edit-print-job-costs.png)
 
-Below the tabs is the note editor. On the right, **Capture** shows the webcam stream and
+Below the tabs is the note editor. Under it, **Slicer Settings**, **Maintenance Report** and
+**Technical Log** open the job's slicer settings, what the print wore (with
+MaintenanceManagerProPlus) and the plugin's log of the print as text; each link shows only
+when the job has that data. On the right, **Capture** shows the webcam stream and
 **Take snapshot** keeps the picture, **Delete Image** removes the image and
 **Choose Image / Upload** replaces it.
 
@@ -153,6 +156,8 @@ These are used when present and never asked for:
   are imported once
 - [PrintHistory](https://plugins.octoprint.org/plugins/printhistory/): import source for its
   recorded jobs
+- [MaintenanceManagerProPlus](https://github.com/Ajimaru/OctoPrint-MaintenanceManagerProPlus):
+  the maintenance report of each print (wear and the maintenance tasks it moved)
 
 Filament tracking is on whenever SpoolManagerExtended is installed. Configurations still
 naming FilamentManager or Spoolman are migrated forward automatically.

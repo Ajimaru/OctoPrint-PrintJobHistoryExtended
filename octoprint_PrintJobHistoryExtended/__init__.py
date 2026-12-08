@@ -1355,6 +1355,52 @@ class PrintJobHistoryExtendedPlugin(
                 + str(e)
             )
 
+    # MaintenanceManagerProPlus's report of what the print wore. It is fired from its own
+    # PRINT_DONE handler and so reaches us after ours has stored the job: the event bus
+    # calls the handlers one after another. Kept as sent; the dialog formats it.
+    def _onMaintenanceReportByPeer(self, payload):
+        if payload == None:
+            return
+        if payload.get("apiVersion", 0) < 1:
+            self._logger.warning(
+                "MaintenanceManagerProPlus reports an unsupported apiVersion, ignoring its maintenance report"
+            )
+            return
+
+        databaseId = self._readBackfillTarget("a maintenance report")
+        if databaseId == None:
+            return
+
+        try:
+            printJobModel = self._databaseManager.loadPrintJob(databaseId)
+            if printJobModel == None:
+                self._logger.warning(
+                    "Could not store the maintenance report, print job '"
+                    + str(databaseId)
+                    + "' is gone"
+                )
+                return
+            if not self._isUsageReportForPrintJob(payload.get("job"), printJobModel):
+                return
+            printJobModel.maintenanceReport = json.dumps(payload)
+            self._databaseManager.updatePrintJob(printJobModel)
+        except Exception as e:
+            self._logger.exception(
+                "Could not store the maintenance report of print job '"
+                + str(databaseId)
+                + "': "
+                + str(e)
+            )
+            return
+
+        self._sendDataToClient(
+            dict(
+                action="maintenanceReportArrived",
+                databaseId=databaseId,
+                maintenanceReport=printJobModel.maintenanceReport,
+            )
+        )
+
     # The job still waiting for its usage, or None when there is none or the report came too
     # late to belong to it.
     def _readBackfillTarget(self, whatArrived):
@@ -3037,6 +3083,8 @@ class PrintJobHistoryExtendedPlugin(
             self._onSpoolUsageBookedByPeer(payload)
         elif "plugin_spoolmanagerextended_print_job_usage_booked" == event:
             self._onPrintJobUsageBookedByPeer(payload)
+        elif "plugin_MaintenanceManagerProPlus_job_maintenance_report" == event:
+            self._onMaintenanceReportByPeer(payload)
         pass
 
     def _buildDatabaseSettingsFromPluginSettings(self):

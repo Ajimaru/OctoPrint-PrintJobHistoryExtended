@@ -125,6 +125,8 @@ $(function () {
         this.snapshotFilename = ko.observable();
         this.slicerSettingsAsText = ko.observable();
         this.technicalLog = ko.observable();
+        // JSON report of MaintenanceManagerProPlus, filled by the server
+        this.maintenanceReport = ko.observable();
 
         this.isMultiToolPrint = ko.observable(false);
         this.isCostsAvailable = ko.observable(false);
@@ -260,6 +262,7 @@ $(function () {
         this.snapshotFilename(updateData.snapshotFilename);
         this.slicerSettingsAsText(updateData.slicerSettingsAsText);
         this.technicalLog(updateData.technicalLog);
+        this.maintenanceReport(updateData.maintenanceReport);
         // Both are answered by the edit dialog on its own (the table does not carry them any
         // more), so only overwrite what was fetched if this update actually brings a value.
         if (updateData.isRePrintable !== undefined) {
@@ -1464,6 +1467,18 @@ $(function () {
             // The filament usage booked by SpoolManagerExtended has landed. Drop the hint and
             // refresh the values in place. The dialog is NOT re-shown, that would pull the
             // focus away from whoever is typing in it.
+            // MaintenanceManagerProPlus's report has landed: only that field changes, so
+            // the open dialog keeps whatever is being typed.
+            if ("maintenanceReportArrived" == data.action) {
+                var reportJob = self.printJobForEditing();
+                if (reportJob != null && reportJob.databaseId() == data.databaseId) {
+                    reportJob.maintenanceReport(data.maintenanceReport);
+                    self.printJobEditDialog.updateMaintenanceReportPresent();
+                }
+                self.printJobHistoryExtendedTableHelper.reloadItems();
+                return;
+            }
+
             if ("filamentUsageArrived" == data.action) {
                 self.stopFilamentUsagePending();
                 if (data.printJobItem != null) {

@@ -82,8 +82,13 @@ flowchart LR
 - **Filament after the fact:** SpoolManagerExtended books the usage after the print and sends
   `plugin_spoolmanagerextended_print_job_usage_booked`; the plugin then updates filament and
   cost of the stored job and tells the browser (`filamentUsageArrived`).
+- **Maintenance report:** MaintenanceManagerProPlus fires
+  `plugin_MaintenanceManagerProPlus_job_maintenance_report` when a print ends; the plugin
+  keeps the JSON in `maintenanceReport` of the waiting job and tells the browser
+  (`maintenanceReportArrived`). The dialog shows it as text through
+  `window.MaintenanceManagerProPlusReport.text()`, or as raw JSON without that plugin.
 - **Database:** `DatabaseManager` owns the connection; the scheme version is
-  `CURRENT_DATABASE_SCHEME_VERSION` (10). An older local database is backed up and upgraded
+  `CURRENT_DATABASE_SCHEME_VERSION` (11). An older local database is backed up and upgraded
   at start-up; an external one, which several instances may share, only with the button in
   the Storage tab.
 - **Images** are files in `data/PrintJobHistoryExtended/snapshots/`, named after the start
@@ -101,6 +106,7 @@ flowchart LR
 | `ClientOpened` | initial data, pending edit dialog, optional plugin hint |
 | `DisplayLayerProgress_layerChanged`, `_heightChanged` | layers and height |
 | `plugin_spoolmanagerextended_*` | filament usage booked after the print |
+| `plugin_MaintenanceManagerProPlus_job_maintenance_report` | maintenance report of the print |
 
 ## REST API
 
