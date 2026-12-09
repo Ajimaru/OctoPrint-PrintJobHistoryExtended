@@ -22,7 +22,10 @@ from octoprint_PrintJobHistoryExtended.common import (
     PrintJobUtils,
     StringUtils,
 )
-from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
+from octoprint_PrintJobHistoryExtended.models.CostModel import (
+    CostModel,
+    sumOfCostParts,
+)
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
 from octoprint_PrintJobHistoryExtended.models.TemperatureModel import TemperatureModel
@@ -1391,6 +1394,7 @@ class PrintJobHistoryExtendedPlugin(
             if not self._isUsageReportForPrintJob(payload.get("job"), printJobModel):
                 return
             printJobModel.maintenanceReport = json.dumps(payload)
+            costsChanged = self._applySparePartsCost(printJobModel, payload)
             self._databaseManager.updatePrintJob(printJobModel)
         except Exception as e:
             self._logger.exception(
@@ -1401,13 +1405,36 @@ class PrintJobHistoryExtendedPlugin(
             )
             return
 
-        self._sendDataToClient(
-            dict(
-                action="maintenanceReportArrived",
-                databaseId=databaseId,
-                maintenanceReport=printJobModel.maintenanceReport,
-            )
+        message = dict(
+            action="maintenanceReportArrived",
+            databaseId=databaseId,
+            maintenanceReport=printJobModel.maintenanceReport,
         )
+        if costsChanged:
+            message["sparePartsCost"] = printJobModel.getCosts().sparePartsCost
+        self._sendDataToClient(message)
+
+    # The spare parts cost of a maintenance report goes to the job's costs. A report
+    # without one (no priced parts, older MaintenanceManagerProPlus) leaves them as they are.
+    def _applySparePartsCost(self, printJobModel, payload):
+        partsCost = payload.get("partsCost")
+        if (
+            isinstance(partsCost, bool)
+            or not isinstance(partsCost, (int, float))
+            or partsCost < 0
+            or partsCost != partsCost
+        ):
+            return False
+        costModel = printJobModel.getCosts()
+        if costModel == None:
+            costModel = CostModel()
+            printJobModel.setCosts(costModel)
+        costModel.sparePartsCost = float(partsCost)
+        costModel.totalCosts = sumOfCostParts(costModel)
+        self._logger.info(
+            "Spare parts cost from MaintenanceManagerProPlus: " + str(partsCost)
+        )
+        return True
 
     # The job still waiting for its usage, or None when there is none or the report came too
     # late to belong to it.
@@ -1731,13 +1758,14 @@ class PrintJobHistoryExtendedPlugin(
             costModel = CostModel()
             printJobModel.setCosts(costModel)
 
-        costModel.totalCosts = costData["totalCosts"]
         costModel.filamentCost = costData["filamentCost"]
         costModel.electricityCost = costData["electricityCost"]
         costModel.electricityKwh = costData["electricityKwh"]
         costModel.printerCost = costData["printerCost"]
         costModel.costSource = costData["costSource"]
         costModel.withDefaultSpoolValues = costData["withDefaultSpoolValues"]
+        # Spare parts and other cost are not recalculated here, but stay in the total.
+        costModel.totalCosts = sumOfCostParts(costModel)
         self._logger.info("Recalculated costs after backfill: " + str(costData))
 
     def _addCostsToPrintModel(self, printJobModel):

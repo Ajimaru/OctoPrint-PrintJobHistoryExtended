@@ -116,7 +116,9 @@ the temperatures. Clicking the result icon changes the result (success or failed
   These values are kept in this plugin only; they are not written back to the spool
   manager.
 - **Tool measurement**: one row per tool for prints with several extruders.
-- **Costs**: total, filament, electricity, printer and any number of named other costs.
+- **Costs**: total, filament, electricity, printer, spare parts and one named other cost.
+  The total adds them up. Spare parts come from MaintenanceManagerProPlus when tracked parts
+  with a price and an expected life wore during the print; they can also be typed in.
 
 ![Edit dialog of a print job: costs tab](../assets/img/edit-print-job-costs.png)
 
@@ -186,7 +188,8 @@ These are used when present and never asked for:
 - [PrintHistory](https://plugins.octoprint.org/plugins/printhistory/): import source for its
   recorded jobs
 - [MaintenanceManagerProPlus](https://github.com/Ajimaru/OctoPrint-MaintenanceManagerProPlus):
-  the maintenance report of each print (wear and the maintenance tasks it moved)
+  the maintenance report of each print (wear and the maintenance tasks it moved) and the
+  spare parts cost of the print
 
 Filament tracking is on whenever SpoolManagerExtended is installed. Configurations still
 naming FilamentManager or Spoolman are migrated forward automatically.

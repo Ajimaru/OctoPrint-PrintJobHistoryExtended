@@ -38,6 +38,7 @@ COLUMN_USED_FILAMENT_COSTS = "Used Filament Cost"
 COLUMN_ESTIMATED_FILAMENT_COSTS = "Estimated Filament Cost"
 COLUMN_ESTIMATED_ELECTRICITY_COSTS = "Estimated Electricity Cost"
 COLUMN_ESTIMATED_PRINTER_COSTS = "Estimated Printer Cost"
+COLUMN_SPARE_PARTS_COSTS = "Spare Parts Cost"
 COLUMN_OTHER_COSTS = "Other Cost [label:value]"
 
 
@@ -420,6 +421,7 @@ class CostsCSVFormattorParser:
             "filamentCost" == fieldName
             or "electricityCost" == fieldName
             or "printerCost" == fieldName
+            or "sparePartsCost" == fieldName
             or "otherCost" == fieldName
         ):
             if valueToFormat != None and valueToFormat != "" and valueToFormat != "-":
@@ -459,6 +461,7 @@ class CostsCSVFormattorParser:
         # COLUMN_ESTIMATED_FILAMENT_COSTS = "Estimated Filament Cost"
         # COLUMN_ESTIMATED_ELECTRICITY_COSTS = "Estimated Electricity Cost"
         # COLUMN_ESTIMATED_PRINTER_COSTS = "Estimated Printer Cost"
+        # COLUMN_SPARE_PARTS_COSTS = "Spare Parts Cost"
         # COLUMN_OTHER_COSTS = "Other Cost [label:value]"
 
         if COLUMN_ESTIMATED_FILAMENT_COSTS == fieldLabel:
@@ -469,6 +472,9 @@ class CostsCSVFormattorParser:
             pass
         elif COLUMN_ESTIMATED_PRINTER_COSTS == fieldLabel:
             costModel.printerCost = float(fieldValue)
+            pass
+        elif COLUMN_SPARE_PARTS_COSTS == fieldLabel:
+            costModel.sparePartsCost = float(fieldValue)
             pass
         elif COLUMN_OTHER_COSTS == fieldLabel:
             otherTokens = fieldValue.split(":")
@@ -513,6 +519,7 @@ ALL_COLUMNS_SORTED = [
     COLUMN_ESTIMATED_FILAMENT_COSTS,
     COLUMN_ESTIMATED_ELECTRICITY_COSTS,
     COLUMN_ESTIMATED_PRINTER_COSTS,
+    COLUMN_SPARE_PARTS_COSTS,
     COLUMN_OTHER_COSTS,
 ]
 
@@ -591,6 +598,9 @@ ALL_COLUMNS = {
     ),
     COLUMN_ESTIMATED_PRINTER_COSTS: CSVColumn(
         "printerCost", COLUMN_ESTIMATED_PRINTER_COSTS, "", CostsCSVFormattorParser()
+    ),
+    COLUMN_SPARE_PARTS_COSTS: CSVColumn(
+        "sparePartsCost", COLUMN_SPARE_PARTS_COSTS, "", CostsCSVFormattorParser()
     ),
     COLUMN_OTHER_COSTS: CSVColumn(
         "otherCost", COLUMN_OTHER_COSTS, "", CostsCSVFormattorParser()

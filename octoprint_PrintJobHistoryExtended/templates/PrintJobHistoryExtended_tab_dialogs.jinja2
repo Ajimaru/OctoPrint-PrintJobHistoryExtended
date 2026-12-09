@@ -509,6 +509,21 @@
                                         </div>
                                     </div>
                                     <div class="control-group">
+                                        <label class="control-label">{{ _("Spare parts") }}</label>
+                                        <div class="controls">
+                                            <div class="input-append">
+                                                <input type="number"
+                                                       step="0.01"
+                                                       min="0"
+                                                       class="input-small text-right"
+                                                       data-bind="value: printJobForEditing().sparePartsCost" />
+                                                <span class="add-on"
+                                                      data-bind="text: $root.currencySymbol">E</span>
+                                            </div>
+                                            <span class="help-block">{{ _("Wear of tracked parts, as MaintenanceManagerProPlus reports it.") }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="control-group">
                                         <label class="control-label"
                                                style="padding-top: 0px">
                                             <input class="input-small"

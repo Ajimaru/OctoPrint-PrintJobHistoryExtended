@@ -89,8 +89,10 @@ flowchart LR
   keeps the JSON in `maintenanceReport` of the waiting job and tells the browser
   (`maintenanceReportArrived`). The dialog shows it as text through
   `window.MaintenanceManagerProPlusReport.text()`, or as raw JSON without that plugin.
+  A report with `partsCost` (parts with a price and an expected life) sets the job's
+  `sparePartsCost` and adds it to the total; without one the costs stay as they are.
 - **Database:** `DatabaseManager` owns the connection; the scheme version is
-  `CURRENT_DATABASE_SCHEME_VERSION` (11). An older local database is backed up and upgraded
+  `CURRENT_DATABASE_SCHEME_VERSION` (12). An older local database is backed up and upgraded
   at start-up; an external one, which several instances may share, only with the button in
   the Storage tab.
 - **Images** are files in `data/PrintJobHistoryExtended/snapshots/`, named after the start
