@@ -98,6 +98,8 @@ $(function () {
         self.filamentCost = ko.observable();
         self.electricityCost = ko.observable();
         self.printerCost = ko.observable();
+        // Spare parts worn by the job, from MaintenanceManagerProPlus or typed in.
+        self.sparePartsCost = ko.observable();
         self.otherCostLabel = ko.observable();
         self.otherCost = ko.observable();
         this.currencySymbol = ko.observable();
@@ -107,11 +109,13 @@ $(function () {
             var filamentCost = toFloatOrZero(self.filamentCost());
             var electricityCost = toFloatOrZero(self.electricityCost());
             var printerCost = toFloatOrZero(self.printerCost());
+            var sparePartsCost = toFloatOrZero(self.sparePartsCost());
             var otherCost = toFloatOrZero(self.otherCost());
             var newTotal = (
                 filamentCost +
                 electricityCost +
                 printerCost +
+                sparePartsCost +
                 otherCost
             ).toFixed(2);
             self.totalCosts(newTotal);
@@ -120,6 +124,7 @@ $(function () {
         this.filamentCost.subscribe(recalculateTotalCosts);
         this.electricityCost.subscribe(recalculateTotalCosts);
         this.printerCost.subscribe(recalculateTotalCosts);
+        this.sparePartsCost.subscribe(recalculateTotalCosts);
         this.otherCost.subscribe(recalculateTotalCosts);
 
         this.snapshotFilename = ko.observable();
@@ -244,6 +249,7 @@ $(function () {
             this.filamentCost(updateData.costs.filamentCost?.toFixed(2));
             this.electricityCost(updateData.costs.electricityCost?.toFixed(2));
             this.printerCost(updateData.costs.printerCost?.toFixed(2));
+            this.sparePartsCost(updateData.costs.sparePartsCost?.toFixed(2));
             this.otherCostLabel(updateData.costs.otherCostLabel);
             this.otherCost(updateData.costs.otherCost?.toFixed(2));
             this.currencySymbol(updateData.costs.currencySymbol);
@@ -253,6 +259,7 @@ $(function () {
             this.filamentCost(updateData.filamentCost);
             this.electricityCost(updateData.electricityCost);
             this.printerCost(updateData.printerCost);
+            this.sparePartsCost(updateData.sparePartsCost);
             this.otherCostLabel(updateData.otherCostLabel);
             this.otherCost(updateData.otherCost);
             this.currencySymbol(updateData.currencySymbol);
@@ -1482,8 +1489,17 @@ $(function () {
             if ("maintenanceReportArrived" == data.action) {
                 var reportJob = self.printJobForEditing();
                 if (reportJob != null && reportJob.databaseId() == data.databaseId) {
+                    var unsaved = self.printJobEditDialog.hasUnsavedChanges() == true;
                     reportJob.maintenanceReport(data.maintenanceReport);
+                    // The spare parts cost comes with the report; the total follows.
+                    if (typeof data.sparePartsCost === "number") {
+                        reportJob.isCostsAvailable(true);
+                        reportJob.sparePartsCost(data.sparePartsCost.toFixed(2));
+                    }
                     self.printJobEditDialog.updateMaintenanceReportPresent();
+                    if (!unsaved) {
+                        self.printJobEditDialog._takeChangeSnapshot();
+                    }
                 }
                 self.printJobHistoryExtendedTableHelper.reloadItems();
                 return;

@@ -323,6 +323,18 @@ class SaveEditedPrintJobTestCase(unittest.TestCase):
         # added up from the parts as stored, not from the rounded ones the dialog shows
         self.assertAlmostEqual(costs.totalCosts, 0.0133837 + 0.10 + 0.03788 + 1.50)
 
+    def test_sparePartsCountInTheTotal(self):
+        databaseId = self.storeCapturedJob()
+
+        stored = self.save(
+            databaseId,
+            self.roundedDialogJson(sparePartsCost="0.42"),
+        )
+
+        costs = stored.getCosts()
+        self.assertEqual(costs.sparePartsCost, 0.42)
+        self.assertAlmostEqual(costs.totalCosts, 0.0133837 + 0.00175 + 0.03788 + 0.42)
+
     def test_untouchedStartTimeIsNoChange(self):
         self.assertEqual(
             self.plugin._readDateTimeFromJson(

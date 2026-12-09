@@ -44,7 +44,7 @@ from octoprint_PrintJobHistoryExtended.WrappedLoggingHandler import WrappedLoggi
 FORCE_CREATE_TABLES = False
 SQL_LOGGING = False
 
-CURRENT_DATABASE_SCHEME_VERSION = 11
+CURRENT_DATABASE_SCHEME_VERSION = 12
 
 # Scheme versions below this one can only be migrated on a local SQLite database, because the
 # migration scripts for 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted identifiers, the
@@ -373,6 +373,7 @@ class DatabaseManager:
             self._upgradeFrom8To9,
             self._upgradeFrom9To10,
             self._upgradeFrom10To11,
+            self._upgradeFrom11To12,
         ]
 
         # Migrations 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted identifiers, the
@@ -400,6 +401,39 @@ class DatabaseManager:
             )
             migrationFunctions[migrationMethodIndex]()
             pass
+        pass
+
+    def _upgradeFrom11To12(self):
+        self._logger.info(" Starting 11 -> 12")
+        # What is changed:
+        # - CostModel:
+        # 	- Add Column: sparePartsCost
+        #
+        # MaintenanceManagerProPlus reports what the spare parts a print wore cost.
+        tableName = self._assertSafeSQLIdentifier("pjh_costmodel")
+        columnNames = [column.name for column in self._database.get_columns(tableName)]
+        floatColumnType = (
+            "DOUBLE" if self._databaseSettings.useExternal == True else "REAL"
+        )
+
+        # Checked first so a half-applied migration still completes.
+        if "sparePartsCost" in columnNames:
+            self._logger.info(
+                "  column 'sparePartsCost' already present, skipping ALTER TABLE"
+            )
+        else:
+            self._database.execute_sql(
+                "ALTER TABLE "
+                + tableName
+                + " ADD COLUMN sparePartsCost "
+                + floatColumnType
+            )
+
+        PluginMetaDataModel.update(value="12").where(
+            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+        ).execute()
+
+        self._logger.info(" Successfully 11 -> 12")
         pass
 
     def _upgradeFrom10To11(self):

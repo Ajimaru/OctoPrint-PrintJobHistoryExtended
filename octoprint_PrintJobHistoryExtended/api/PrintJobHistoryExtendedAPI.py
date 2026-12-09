@@ -33,6 +33,10 @@ from octoprint_PrintJobHistoryExtended.common import (
 )
 from octoprint_PrintJobHistoryExtended.common.NoteSanitizer import sanitizeNoteHtml
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
+from octoprint_PrintJobHistoryExtended.models.CostModel import (
+    costParts,
+    sumOfCostParts,
+)
 from octoprint_PrintJobHistoryExtended.services.SlicerSettingsService import (
     SlicerSettingsService,
 )
@@ -216,6 +220,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         filamentCost = self._toFloatFromJSONOrNone("filamentCost", jsonData)
         electricityCost = self._toFloatFromJSONOrNone("electricityCost", jsonData)
         printerCost = self._toFloatFromJSONOrNone("printerCost", jsonData)
+        sparePartsCost = self._toFloatFromJSONOrNone("sparePartsCost", jsonData)
         otherCostLabel = self._getValueFromJSONOrNone("otherCostLabel", jsonData)
         otherCost = self._toFloatFromJSONOrNone("otherCost", jsonData)
         withDefaultSpoolValues = self._getValueFromJSONOrNone(
@@ -227,6 +232,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             or filamentCost != None
             or electricityCost != None
             or printerCost != None
+            or sparePartsCost != None
             or otherCost != None
         ):
             # okay, we need to save the data, update or insert
@@ -245,6 +251,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             costs.printerCost = self._keepStoredUnlessChanged(
                 costs.printerCost, printerCost, 0.01
             )
+            costs.sparePartsCost = self._keepStoredUnlessChanged(
+                costs.sparePartsCost, sparePartsCost, 0.01
+            )
             costs.otherCostLabel = otherCostLabel
             costs.otherCost = self._keepStoredUnlessChanged(
                 costs.otherCost, otherCost, 0.01
@@ -252,16 +261,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             costs.withDefaultSpoolValues = withDefaultSpoolValues
             # The dialog cannot edit the total, it adds up the rounded parts itself. Added up
             # here from the parts as stored, it stays exact.
-            allParts = [
-                costs.filamentCost,
-                costs.electricityCost,
-                costs.printerCost,
-                costs.otherCost,
-            ]
-            if any(part != None for part in allParts):
-                costs.totalCosts = sum(
-                    StringUtils.transformToFloatOrZero(part) for part in allParts
-                )
+            if any(part != None for part in costParts(costs)):
+                costs.totalCosts = sumOfCostParts(costs)
             else:
                 costs.totalCosts = self._keepStoredUnlessChanged(
                     costs.totalCosts, totalCosts, 0.01
@@ -404,6 +405,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         c1.filamentCost = 3.123
         c1.electricityCost = 0.89
         c1.printerCost = 1.234
+        c1.sparePartsCost = 0.42
         c1.otherCostLabel = "Delivery"
         c1.otherCost = 22.67
         c1.withDefaultSpoolValues = True

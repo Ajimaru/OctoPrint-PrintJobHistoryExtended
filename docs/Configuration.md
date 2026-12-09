@@ -30,7 +30,7 @@ is missing.
 | String format | `%v %s` | `%v` is the value, `%s` the symbol |
 | Purchase price | empty | what the printer cost, in your currency |
 | Expected lifespan | empty | printing hours before the machine is written off |
-| Maintenance per hour | empty | spare parts and servicing, spread over one printing hour |
+| Maintenance per hour | empty | spare parts and servicing, spread over one printing hour; with MaintenanceManagerProPlus part prices, lower it by the parts it tracks, which come as the job's spare parts cost |
 | Wear multiplier | 1.0 | scales depreciation and maintenance; raise it for heavy wear, such as abrasive filaments |
 
 The printer cost of a job is only calculated once purchase price, lifespan and maintenance
