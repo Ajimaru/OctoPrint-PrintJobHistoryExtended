@@ -119,6 +119,130 @@ class EndPayloadTestCase(unittest.TestCase):
         plugin._capturePrintJobData.assert_not_called()
 
 
+class PauseTestCase(unittest.TestCase):
+    """A paused print: the duration and the printer cost leave the pause out."""
+
+    def setUp(self):
+        self.now = 1000.0
+        clock = mock.patch(
+            "octoprint_PrintJobHistoryExtended.time.monotonic", lambda: self.now
+        )
+        clock.start()
+        self.addCleanup(clock.stop)
+
+        self.plugin = createPlugin()
+        self.plugin._settings = mock.Mock()
+        self.plugin._settings.get.side_effect = lambda path: (
+            SettingsKeys.KEY_CAPTURE_PRINTJOBHISTORY_MODE_ALWAYS
+            if path == [SettingsKeys.SETTINGS_KEY_CAPTURE_PRINTJOBHISTORY_MODE]
+            else None
+        )
+        self.plugin._resetableFileLogHandler = mock.Mock()
+        for step in ("_grabImage", "_createAndAssignFilamentModel"):
+            setattr(self.plugin, step, mock.Mock())
+        self.plugin._calculateCostData = mock.Mock(
+            return_value=dict.fromkeys(
+                (
+                    "totalCosts",
+                    "filamentCost",
+                    "electricityCost",
+                    "electricityKwh",
+                    "printerCost",
+                    "costSource",
+                    "withDefaultSpoolValues",
+                )
+            )
+        )
+        # stops right after the job was handed to the database
+        self.plugin._databaseManager.insertPrintJob.return_value = None
+
+        self.printJob = createStartedPrintJob()
+        self.plugin._currentPrintJobModel = self.printJob
+
+    def changeState(self, stateId, secondsLater=0):
+        self.now += secondsLater
+        self.plugin.on_event("PrinterStateChanged", {"state_id": stateId})
+
+    def captureAfter(self, seconds):
+        """Ends the print this many seconds after its start."""
+        end = PRINT_START + datetime.timedelta(seconds=seconds)
+        with mock.patch(
+            "octoprint_PrintJobHistoryExtended.datetime.datetime"
+        ) as dateTimeClass:
+            dateTimeClass.now.return_value = end
+            self.plugin._capturePrintJobData("success", {})
+        self.assertEqual(self.printJob.printStartDateTime, PRINT_START)
+        self.assertEqual(self.printJob.printEndDateTime, end)
+        return self.printJob.duration
+
+    def test_withoutAPauseTheDurationIsStartToEnd(self):
+        self.changeState("PRINTING")
+        self.assertEqual(self.captureAfter(900), 900)
+
+    def test_everyPauseIsLeftOut(self):
+        self.changeState("PAUSING", 100)
+        self.changeState("PAUSED", 5)
+        self.changeState("RESUMING", 60)
+        self.changeState("PRINTING", 2)
+        self.changeState("PAUSED", 100)
+        self.changeState("PRINTING", 40)
+
+        self.assertEqual(self.captureAfter(900), 800)
+
+    def test_aJobEndingWhilePausedLeavesTheOpenPauseOut(self):
+        self.changeState("PAUSED", 100)
+        self.now += 300
+        self.assertEqual(self.captureAfter(400), 100)
+
+    def test_costsUseThePrintTimeAndTheWholeWindow(self):
+        self.changeState("PAUSED", 100)
+        self.changeState("PRINTING", 300)
+        self.captureAfter(900)
+
+        _, printTime, start, end = self.plugin._calculateCostData.call_args.args
+        self.assertEqual(printTime, 600)
+        self.assertEqual((end - start).total_seconds(), 900)
+
+    def test_jobWithoutDurationFallsBackToStartAndEnd(self):
+        self.printJob.printEndDateTime = PRINT_START + datetime.timedelta(seconds=42)
+        self.assertEqual(self.plugin._printTimeInSeconds(self.printJob), 42)
+
+    def test_aStartWhilePausedIsTheResumeOfTheJob(self):
+        self.changeState("PAUSED", 100)
+        self.now += 50
+        self.plugin._printJobStarted(
+            {"origin": "local", "path": "folder/Rocket.gcode", "name": "Rocket.gcode"}
+        )
+
+        self.assertIs(self.plugin._currentPrintJobModel, self.printJob)
+        self.plugin._resetableFileLogHandler.resetLog.assert_not_called()
+        self.assertEqual(self.captureAfter(900), 850)
+
+    def test_everyOtherStartIsANewJob(self):
+        self.plugin._rememberFileDataAtStartAsync = mock.Mock()
+        self.plugin._readAndAssignCurrentTemperatureDelayed = mock.Mock()
+        sameFile = {
+            "origin": "local",
+            "path": "folder/Rocket.gcode",
+            "name": "Rocket.gcode",
+            "size": 1,
+        }
+        self.plugin._printJobStarted(sameFile)
+        second = self.plugin._currentPrintJobModel
+        self.assertIsNot(second, self.printJob)
+
+        self.changeState("PAUSED")
+        self.plugin._printJobStarted(dict(sameFile, path="other.gcode"))
+        self.assertIsNot(self.plugin._currentPrintJobModel, second)
+        self.assertEqual(self.plugin._currentPrintJobModel.pausedSeconds, 0)
+        self.assertIsNone(self.plugin._currentPrintJobModel.pausedSince)
+
+    def test_aPauseWithoutRunningJobIsIgnored(self):
+        self.plugin._currentPrintJobModel = None
+        self.changeState("PAUSED")
+        self.changeState("PRINTING")
+
+
 class LayerInfoTestCase(unittest.TestCase):
     def test_layerReportWithoutRunningJobIsIgnored(self):
         # DisplayLayerProgress reports the height of a hand-jogged Z axis as well

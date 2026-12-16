@@ -78,6 +78,8 @@ flowchart LR
   once after the configured delay, layer and height come from DisplayLayerProgress events.
   For a file stored on the printer, calculated filament, preview and slicer settings are read
   30 seconds after the start, since the printer storage may be gone when the print ends.
+  Pauses are taken from `PrinterStateChanged`, since not every connector sends
+  `PrintPaused`; a `PrintStarted` for the same file while paused counts as resume.
   `PrintDone`, `PrintFailed` and `PrintCancelled` finish it: the capture mode and the minimum
   duration decide whether it is stored, then the slicer settings, image, filament,
   temperatures and costs are added and the job is saved.

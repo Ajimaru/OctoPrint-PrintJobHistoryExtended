@@ -34,7 +34,7 @@ is missing.
 | Wear multiplier | 1.0 | scales depreciation and maintenance; raise it for heavy wear, such as abrasive filaments |
 
 The printer cost of a job is only calculated once purchase price, lifespan and maintenance
-are filled in. If the [CostEstimation](https://plugins.octoprint.org/plugins/costestimation/)
+are filled in; time spent paused is not charged. If the [CostEstimation](https://plugins.octoprint.org/plugins/costestimation/)
 plugin is installed, its cost settings are imported once.
 
 ### Electricity
