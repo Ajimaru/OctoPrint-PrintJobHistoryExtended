@@ -53,6 +53,11 @@ class PrintJobModel(BaseModel):
     previewImageAtStart = None
     slicerSettingsAtStart = None
 
+    # Time the running job spent paused, and since when it is paused now (monotonic clock).
+    # Not database fields: the capture takes them off the duration.
+    pausedSeconds = 0.0
+    pausedSince = None
+
     filamentModelsByToolId = {}
 
     costModel = None

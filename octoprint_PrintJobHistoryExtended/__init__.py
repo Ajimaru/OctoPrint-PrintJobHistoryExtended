@@ -1740,11 +1740,9 @@ class PrintJobHistoryExtendedPlugin(
     # _addCostsToPrintModel() cannot be reused for a backfill: it always builds a NEW
     # CostModel, and CostModel.printJob is unique, so the second row would fail and roll the
     # whole transaction back - losing the usage as well. Printer and electricity cost are
-    # pure functions of the unchanged print window and come out identical.
+    # pure functions of the unchanged print window and duration and come out identical.
     def _recalculateCostsInPlace(self, printJobModel):
-        printTimeInSeconds = DateTimeUtils.calcDurationInSeconds(
-            printJobModel.printEndDateTime, printJobModel.printStartDateTime
-        )
+        printTimeInSeconds = self._printTimeInSeconds(printJobModel)
         allFilamentModels = printJobModel.getFilamentModels(withoutTotal=True)
         costData = self._calculateCostData(
             allFilamentModels,
@@ -1772,9 +1770,7 @@ class PrintJobHistoryExtendedPlugin(
 
         self._logger.info("----- Start reading costs -----")
 
-        printTimeInSeconds = DateTimeUtils.calcDurationInSeconds(
-            printJobModel.printEndDateTime, printJobModel.printStartDateTime
-        )
+        printTimeInSeconds = self._printTimeInSeconds(printJobModel)
         allFilamentModels = printJobModel.getFilamentModels(withoutTotal=True)
         costData = self._calculateCostData(
             allFilamentModels,
@@ -2227,7 +2223,49 @@ class PrintJobHistoryExtendedPlugin(
         )
         return costData
 
+    # OctoPrint's state tells about a pause on every connector, PrintPaused and PrintResumed
+    # do not: some connectors never send them.
+    def _trackPause(self, stateId):
+        printJobModel = self._currentPrintJobModel
+        if printJobModel == None:
+            return
+        if stateId == "PAUSED":
+            if printJobModel.pausedSince == None:
+                printJobModel.pausedSince = time.monotonic()
+        else:
+            self._endPause(printJobModel)
+
+    def _endPause(self, printJobModel):
+        if printJobModel.pausedSince == None:
+            return
+        printJobModel.pausedSeconds += time.monotonic() - printJobModel.pausedSince
+        printJobModel.pausedSince = None
+
+    # Some connectors report a resumed print as started again.
+    def _isResumeOfCurrentPrintJob(self, payload):
+        printJobModel = self._currentPrintJobModel
+        return (
+            printJobModel != None
+            and printJobModel.pausedSince != None
+            and printJobModel.fileOrigin == payload.get("origin")
+            and printJobModel.filePathName == payload.get("path")
+        )
+
+    # The time spent printing: the stored duration leaves pauses out, the time between start
+    # and end does not.
+    def _printTimeInSeconds(self, printJobModel):
+        if printJobModel.duration != None:
+            return printJobModel.duration
+        return DateTimeUtils.calcDurationInSeconds(
+            printJobModel.printEndDateTime, printJobModel.printStartDateTime
+        )
+
     def _printJobStarted(self, payload):
+        if self._isResumeOfCurrentPrintJob(payload):
+            self._logger.info("PrintJob '" + payload["name"] + "' resumed")
+            self._endPause(self._currentPrintJobModel)
+            return
+
         self._resetableFileLogHandler.resetLog()
         self._resetableFileLogHandler.startLogging()
 
@@ -2534,10 +2572,24 @@ class PrintJobHistoryExtendedPlugin(
 
             # - Core Data
             self._currentPrintJobModel.printEndDateTime = datetime.datetime.now()
-            self._currentPrintJobModel.duration = (
-                self._currentPrintJobModel.printEndDateTime
-                - self._currentPrintJobModel.printStartDateTime
-            ).total_seconds()
+            self._endPause(self._currentPrintJobModel)
+            pausedSeconds = self._currentPrintJobModel.pausedSeconds
+            self._currentPrintJobModel.duration = max(
+                0.0,
+                DateTimeUtils.calcDurationInSeconds(
+                    self._currentPrintJobModel.printEndDateTime,
+                    self._currentPrintJobModel.printStartDateTime,
+                )
+                - pausedSeconds,
+            )
+            if pausedSeconds > 0:
+                self._logger.info(
+                    "Print time '"
+                    + str(round(self._currentPrintJobModel.duration))
+                    + "' seconds, without '"
+                    + str(round(pausedSeconds))
+                    + "' seconds of pause"
+                )
             self._currentPrintJobModel.printStatusResult = printStatus
 
             # Everything between here and insertPrintJob is enrichment: each step may fail on
@@ -3078,6 +3130,9 @@ class PrintJobHistoryExtendedPlugin(
 
         elif Events.PRINT_STARTED == event:
             self._printJobStarted(payload)
+
+        elif Events.PRINTER_STATE_CHANGED == event:
+            self._trackPause(payload.get("state_id"))
 
         elif (
             "DisplayLayerProgress_layerChanged" == event
