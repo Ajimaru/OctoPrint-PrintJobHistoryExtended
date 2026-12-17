@@ -77,6 +77,17 @@ TECHNICAL_LOG_MAX_BYTES = 60000
 # needs when the printer is gone by then (see _rememberFileDataAtStartAsync).
 REMEMBER_FILE_DATA_DELAY_IN_SECONDS = 30
 
+# OctoPrint's printer states of a print, from its start to its end.
+PRINTING_STATES = (
+    "STARTING",
+    "PRINTING",
+    "PAUSING",
+    "PAUSED",
+    "RESUMING",
+    "FINISHING",
+    "CANCELLING",
+)
+
 # Settings that must not be carried over: the two path keys point into the *old* plugin's
 # data folder and would send this install back to the legacy database, and the versions
 # describe the installed plugin and its settings format rather than a user choice.
@@ -1474,6 +1485,8 @@ class PrintJobHistoryExtendedPlugin(
         if (
             StringUtils.isNotEmpty(reportedPath)
             and StringUtils.isNotEmpty(printJobModel.filePathName)
+            and self._isPlaceholderFilePath(reportedPath) == False
+            and self._isPlaceholderFilePath(printJobModel.filePathName) == False
             and reportedPath != printJobModel.filePathName
         ):
             self._logger.warning(
@@ -1503,8 +1516,17 @@ class PrintJobHistoryExtendedPlugin(
             differenceInSeconds = abs(
                 (reportedStartDateTime - printJobModel.printStartDateTime).total_seconds()
             )
+            # A peer that takes the resume of a paused print for its start reports a time
+            # within the print. No other print can have started there.
+            startedWithinThePrint = (
+                printJobModel.printEndDateTime != None
+                and printJobModel.printStartDateTime
+                <= reportedStartDateTime
+                <= printJobModel.printEndDateTime
+            )
             if (
-                differenceInSeconds
+                startedWithinThePrint == False
+                and differenceInSeconds
                 > PrintJobHistoryExtendedPlugin.USAGE_REPORT_START_TOLERANCE_IN_SECONDS
             ):
                 self._logger.warning(
@@ -2224,16 +2246,42 @@ class PrintJobHistoryExtendedPlugin(
         return costData
 
     # OctoPrint's state tells about a pause on every connector, PrintPaused and PrintResumed
-    # do not: some connectors never send them.
-    def _trackPause(self, stateId):
+    # do not: some connectors never send them. The same ones report no end for a print that is
+    # canceled during a pause, its printer just turns operational. Every other connector goes
+    # through CANCELLING and reports the end before that.
+    def _trackPrinterState(self, stateId):
         printJobModel = self._currentPrintJobModel
         if printJobModel == None:
             return
+        if stateId not in PRINTING_STATES:
+            printJobModel.printerWasIdle = True
         if stateId == "PAUSED":
             if printJobModel.pausedSince == None:
                 printJobModel.pausedSince = time.monotonic()
-        else:
-            self._endPause(printJobModel)
+            return
+        if stateId == "RESUMING":
+            # Still moving back and heating, the pause ends when the printer prints.
+            return
+
+        wasPaused = printJobModel.pausedSince != None
+        self._endPause(printJobModel)
+        if stateId == "PRINTING":
+            printJobModel.cancelingSince = None
+        elif stateId == "CANCELLING" and printJobModel.cancelingSince == None:
+            # Some connectors report the end only once the printer rests.
+            printJobModel.cancelingSince = time.monotonic()
+        if wasPaused and stateId == "OPERATIONAL":
+            self._logger.info("The print was canceled during a pause")
+            self.alreadyCanceled = True
+            self._printJobFinished(
+                "canceled",
+                {
+                    "origin": printJobModel.fileOrigin,
+                    "path": printJobModel.filePathName,
+                    "name": printJobModel.fileName,
+                    "size": printJobModel.fileSize,
+                },
+            )
 
     def _endPause(self, printJobModel):
         if printJobModel.pausedSince == None:
@@ -2241,15 +2289,20 @@ class PrintJobHistoryExtendedPlugin(
         printJobModel.pausedSeconds += time.monotonic() - printJobModel.pausedSince
         printJobModel.pausedSince = None
 
-    # Some connectors report a resumed print as started again.
-    def _isResumeOfCurrentPrintJob(self, payload):
+    # Some connectors report a resumed print as started again, and everything twice while a
+    # lost connection lingers. Without the printer being idle in between it is the same job.
+    # One started at the printer may have begun without its file.
+    def _isCurrentPrintJobStartedAgain(self, payload):
         printJobModel = self._currentPrintJobModel
-        return (
-            printJobModel != None
-            and printJobModel.pausedSince != None
-            and printJobModel.fileOrigin == payload.get("origin")
-            and printJobModel.filePathName == payload.get("path")
-        )
+        if printJobModel == None or printJobModel.printerWasIdle:
+            return False
+        if self._isPlaceholderFilePath(
+            printJobModel.filePathName
+        ) or self._isPlaceholderFilePath(payload.get("path")):
+            return True
+        return printJobModel.fileOrigin == payload.get(
+            "origin"
+        ) and printJobModel.filePathName == payload.get("path")
 
     # The time spent printing: the stored duration leaves pauses out, the time between start
     # and end does not.
@@ -2261,9 +2314,11 @@ class PrintJobHistoryExtendedPlugin(
         )
 
     def _printJobStarted(self, payload):
-        if self._isResumeOfCurrentPrintJob(payload):
-            self._logger.info("PrintJob '" + payload["name"] + "' resumed")
+        if self._isCurrentPrintJobStartedAgain(payload):
+            self._logger.info("PrintJob '" + payload["name"] + "' goes on")
             self._endPause(self._currentPrintJobModel)
+            if self._adoptFileFromPayload(payload):
+                self._rememberFileDataAtStartAsync(self._currentPrintJobModel)
             return
 
         self._resetableFileLogHandler.resetLog()
@@ -2435,7 +2490,7 @@ class PrintJobHistoryExtendedPlugin(
             )
             return
 
-        self._adoptFileFromEndPayload(payload)
+        self._adoptFileFromPayload(payload)
         payload = self._completePayloadFromJobStart(payload)
 
         # Start the capture without a connection left over on this thread (a stale one
@@ -2455,23 +2510,24 @@ class PrintJobHistoryExtendedPlugin(
     # connector found the printer still printing and fired PrintStarted for "???"; by the
     # end it had learned the real file from the printer (A1 mini, 2026-10-06). The job then
     # takes the file over from the end event instead of being stored as "???".
-    def _adoptFileFromEndPayload(self, payload):
+    # A start reported again, after a pause, may name it earlier. Returns whether it was taken.
+    def _adoptFileFromPayload(self, payload):
         printJobModel = self._currentPrintJobModel
         if (
             payload == None
             or self._isPlaceholderFilePath(printJobModel.filePathName) == False
         ):
-            return
+            return False
         endPath = payload.get("path")
         if self._isPlaceholderFilePath(endPath):
-            return
+            return False
 
         self._logger.info(
             "The print job started without its file ('"
             + str(printJobModel.filePathName)
             + "'), taking '"
             + str(endPath)
-            + "' from the end event"
+            + "' from a later event"
         )
         printJobModel.filePathName = endPath
         endName = payload.get("name")
@@ -2484,6 +2540,7 @@ class PrintJobHistoryExtendedPlugin(
             printJobModel.fileOrigin = payload.get("origin")
         if payload.get("size") != None:
             printJobModel.fileSize = payload.get("size")
+        return True
 
     # The end event is supposed to name the file, but after a printer error OctoPrint
     # 2.0.0rc5 fires PrintFailed with the payload of the Disconnected event instead:
@@ -2573,22 +2630,26 @@ class PrintJobHistoryExtendedPlugin(
             # - Core Data
             self._currentPrintJobModel.printEndDateTime = datetime.datetime.now()
             self._endPause(self._currentPrintJobModel)
-            pausedSeconds = self._currentPrintJobModel.pausedSeconds
+            notPrintingSeconds = self._currentPrintJobModel.pausedSeconds
+            if self._currentPrintJobModel.cancelingSince != None:
+                notPrintingSeconds += (
+                    time.monotonic() - self._currentPrintJobModel.cancelingSince
+                )
             self._currentPrintJobModel.duration = max(
                 0.0,
                 DateTimeUtils.calcDurationInSeconds(
                     self._currentPrintJobModel.printEndDateTime,
                     self._currentPrintJobModel.printStartDateTime,
                 )
-                - pausedSeconds,
+                - notPrintingSeconds,
             )
-            if pausedSeconds > 0:
+            if notPrintingSeconds > 0:
                 self._logger.info(
                     "Print time '"
                     + str(round(self._currentPrintJobModel.duration))
                     + "' seconds, without '"
-                    + str(round(pausedSeconds))
-                    + "' seconds of pause"
+                    + str(round(notPrintingSeconds))
+                    + "' seconds of pausing and canceling"
                 )
             self._currentPrintJobModel.printStatusResult = printStatus
 
@@ -3132,7 +3193,7 @@ class PrintJobHistoryExtendedPlugin(
             self._printJobStarted(payload)
 
         elif Events.PRINTER_STATE_CHANGED == event:
-            self._trackPause(payload.get("state_id"))
+            self._trackPrinterState(payload.get("state_id"))
 
         elif (
             "DisplayLayerProgress_layerChanged" == event

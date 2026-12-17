@@ -187,7 +187,28 @@ class PauseTestCase(unittest.TestCase):
         self.changeState("PAUSED", 100)
         self.changeState("PRINTING", 40)
 
-        self.assertEqual(self.captureAfter(900), 800)
+        # a pause ends when the printer prints again
+        self.assertEqual(self.captureAfter(900), 798)
+
+    def test_theTimeToCancelIsLeftOut(self):
+        # the Moonraker connector reports the end only once the printer rests
+        self.changeState("PRINTING")
+        self.changeState("CANCELLING", 200)
+        self.changeState("CANCELLING", 20)
+        self.now += 69
+        self.assertEqual(self.captureAfter(289), 200)
+
+    def test_aCancelDuringAPauseLeavesBothOut(self):
+        self.changeState("PAUSED", 100)
+        self.changeState("CANCELLING", 50)
+        self.now += 10
+        self.assertEqual(self.captureAfter(160), 100)
+
+    def test_aCancelThatFailsCountsOn(self):
+        self.changeState("CANCELLING", 100)
+        self.changeState("PRINTING", 5)
+        self.now += 50
+        self.assertEqual(self.captureAfter(155), 155)
 
     def test_aJobEndingWhilePausedLeavesTheOpenPauseOut(self):
         self.changeState("PAUSED", 100)
@@ -218,6 +239,39 @@ class PauseTestCase(unittest.TestCase):
         self.plugin._resetableFileLogHandler.resetLog.assert_not_called()
         self.assertEqual(self.captureAfter(900), 850)
 
+    def test_everyEventTwiceKeepsTheJob(self):
+        # seen on an A1 mini while a lost connection lingered beside the new one
+        start = {"origin": "local", "path": "folder/Rocket.gcode", "name": "Rocket.gcode"}
+        self.changeState("PAUSED", 100)
+        self.changeState("PAUSED")
+        self.now += 50
+        for _ in range(2):
+            self.plugin._printJobStarted(start)
+            self.changeState("STARTING")
+
+        self.assertIs(self.plugin._currentPrintJobModel, self.printJob)
+        self.assertEqual(self.captureAfter(900), 850)
+
+    def test_aPrintStartedAtThePrinterTakesItsFileWhenItGoesOn(self):
+        self.plugin._rememberFileDataAtStartAsync = mock.Mock()
+        self.printJob.fileOrigin = "printer"
+        self.printJob.filePathName = self.printJob.fileName = "???"
+        self.changeState("PAUSED", 80)
+        for _ in range(2):
+            self.plugin._printJobStarted(
+                {
+                    "origin": "printer",
+                    "path": "rocket.gcode.3mf",
+                    "name": "rocket.gcode.3mf",
+                    "size": 7,
+                }
+            )
+
+        self.assertIs(self.plugin._currentPrintJobModel, self.printJob)
+        self.assertEqual(self.printJob.filePathName, "rocket.gcode.3mf")
+        self.assertEqual(self.printJob.fileSize, 7)
+        self.plugin._rememberFileDataAtStartAsync.assert_called_once()
+
     def test_everyOtherStartIsANewJob(self):
         self.plugin._rememberFileDataAtStartAsync = mock.Mock()
         self.plugin._readAndAssignCurrentTemperatureDelayed = mock.Mock()
@@ -227,6 +281,8 @@ class PauseTestCase(unittest.TestCase):
             "name": "Rocket.gcode",
             "size": 1,
         }
+        # idle in between, as while the Bambu connector asks for the print options
+        self.changeState("OPERATIONAL")
         self.plugin._printJobStarted(sameFile)
         second = self.plugin._currentPrintJobModel
         self.assertIsNot(second, self.printJob)
@@ -236,6 +292,44 @@ class PauseTestCase(unittest.TestCase):
         self.assertIsNot(self.plugin._currentPrintJobModel, second)
         self.assertEqual(self.plugin._currentPrintJobModel.pausedSeconds, 0)
         self.assertIsNone(self.plugin._currentPrintJobModel.pausedSince)
+
+    def test_aCancelDuringAPauseThatNoEventReportsEndsTheJob(self):
+        self.plugin._capturePrintJobData = mock.Mock()
+        self.changeState("PAUSED", 100)
+        self.changeState("OPERATIONAL", 30)
+
+        printStatus, payload = self.plugin._capturePrintJobData.call_args[0]
+        self.assertEqual(
+            (printStatus, payload["origin"], payload["path"]),
+            ("canceled", "local", "folder/Rocket.gcode"),
+        )
+        self.assertIsNone(self.plugin._currentPrintJobModel)
+        self.assertEqual(self.printJob.pausedSeconds, 30)
+
+        self.plugin.on_event("PrintFailed", {})
+        self.changeState("PAUSED")
+        self.changeState("OPERATIONAL")
+        self.plugin._capturePrintJobData.assert_called_once()
+
+    def test_aReportedCancelDuringAPauseIsCapturedOnce(self):
+        self.plugin._capturePrintJobData = mock.Mock()
+        self.changeState("PAUSED", 100)
+        self.changeState("CANCELLING", 30)
+        self.plugin._capturePrintJobData.assert_not_called()
+        self.plugin.on_event("PrintCancelled", {"path": "folder/Rocket.gcode"})
+        self.plugin.on_event("PrintFailed", {"path": "folder/Rocket.gcode"})
+        self.changeState("OPERATIONAL")
+
+        self.plugin._capturePrintJobData.assert_called_once()
+
+    def test_anIdlePrinterWithoutAPauseEndsNothing(self):
+        # the dialog of the Bambu connector between its two starts of a print
+        self.plugin._capturePrintJobData = mock.Mock()
+        self.changeState("STARTING")
+        self.changeState("OPERATIONAL", 5)
+
+        self.plugin._capturePrintJobData.assert_not_called()
+        self.assertIs(self.plugin._currentPrintJobModel, self.printJob)
 
     def test_aPauseWithoutRunningJobIsIgnored(self):
         self.plugin._currentPrintJobModel = None
@@ -971,7 +1065,7 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
         printJob = self.createAdoptedJob()
         plugin._currentPrintJobModel = printJob
 
-        plugin._adoptFileFromEndPayload(
+        plugin._adoptFileFromPayload(
             {"origin": "printer", "path": "cache/rocket.gcode.3mf"}
         )
 
@@ -985,10 +1079,8 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
         printJob = self.createAdoptedJob()
         plugin._currentPrintJobModel = printJob
 
-        plugin._adoptFileFromEndPayload(
-            {"origin": "printer", "path": "???", "name": "???"}
-        )
-        plugin._adoptFileFromEndPayload({"connector": "bambu"})
+        plugin._adoptFileFromPayload({"origin": "printer", "path": "???", "name": "???"})
+        plugin._adoptFileFromPayload({"connector": "bambu"})
 
         self.assertEqual((printJob.filePathName, printJob.fileName), ("???", "???"))
 
@@ -997,7 +1089,7 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
         printJob = createStartedPrintJob()
         plugin._currentPrintJobModel = printJob
 
-        plugin._adoptFileFromEndPayload(
+        plugin._adoptFileFromPayload(
             {"origin": "printer", "path": "other.gcode", "name": "other.gcode"}
         )
 
