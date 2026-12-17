@@ -57,6 +57,8 @@ class PrintJobModel(BaseModel):
     # Not database fields: the capture takes them off the duration.
     pausedSeconds = 0.0
     pausedSince = None
+    # Whether the printer did anything else than print since the job started.
+    printerWasIdle = False
 
     filamentModelsByToolId = {}
 

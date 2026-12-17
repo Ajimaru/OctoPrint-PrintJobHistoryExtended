@@ -183,6 +183,39 @@ class PrintJobUsageReportTestCase(DatabaseTestCase):
 
         self.assertEqual(plugin._databaseManager.updatedPrintJobs, [])
 
+    def test_reportWithoutAKnownFileIsTaken(self):
+        # a print started at the Bambu printer, reported by a peer that only saw its start
+        plugin = createPlugin()
+        printJob = self.createStoredPrintJob()
+        self.waitFor(plugin, printJob)
+        job = {"origin": "printer", "path": "???", "printStartDateTime": None}
+        plugin._onPrintJobUsageBookedByPeer(
+            usageReport([None, None, None, TOOL3_USAGE], job=job)
+        )
+
+        self.assertEqual(len(plugin._databaseManager.updatedPrintJobs), 1)
+
+    def test_reportWithAStartWithinThePrintIsTaken(self):
+        # A peer that took the resume of a paused print for its start, seen on an A1 mini.
+        for startedAfter, isTaken in ((117, True), (4 * 3600 + 120, False)):
+            with self.subTest(startedAfter=startedAfter):
+                plugin = createPlugin()
+                printJob = self.createStoredPrintJob()
+                self.waitFor(plugin, printJob)
+                start = PRINT_START + datetime.timedelta(seconds=startedAfter)
+                job = {
+                    "origin": "printer",
+                    "path": "cover.gcode",
+                    "name": "cover.gcode",
+                    "printStartDateTime": start.isoformat(),
+                }
+                plugin._onPrintJobUsageBookedByPeer(
+                    usageReport([None, None, None, TOOL3_USAGE], job=job)
+                )
+
+                updated = len(plugin._databaseManager.updatedPrintJobs)
+                self.assertEqual(updated, 1 if isTaken else 0)
+
     def test_emptyReportChangesNothing(self):
         plugin = createPlugin()
         printJob = self.createStoredPrintJob()
