@@ -187,7 +187,28 @@ class PauseTestCase(unittest.TestCase):
         self.changeState("PAUSED", 100)
         self.changeState("PRINTING", 40)
 
-        self.assertEqual(self.captureAfter(900), 800)
+        # a pause ends when the printer prints again
+        self.assertEqual(self.captureAfter(900), 798)
+
+    def test_theTimeToCancelIsLeftOut(self):
+        # the Moonraker connector reports the end only once the printer rests
+        self.changeState("PRINTING")
+        self.changeState("CANCELLING", 200)
+        self.changeState("CANCELLING", 20)
+        self.now += 69
+        self.assertEqual(self.captureAfter(289), 200)
+
+    def test_aCancelDuringAPauseLeavesBothOut(self):
+        self.changeState("PAUSED", 100)
+        self.changeState("CANCELLING", 50)
+        self.now += 10
+        self.assertEqual(self.captureAfter(160), 100)
+
+    def test_aCancelThatFailsCountsOn(self):
+        self.changeState("CANCELLING", 100)
+        self.changeState("PRINTING", 5)
+        self.now += 50
+        self.assertEqual(self.captureAfter(155), 155)
 
     def test_aJobEndingWhilePausedLeavesTheOpenPauseOut(self):
         self.changeState("PAUSED", 100)

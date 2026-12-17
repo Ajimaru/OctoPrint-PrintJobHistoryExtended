@@ -2259,9 +2259,17 @@ class PrintJobHistoryExtendedPlugin(
             if printJobModel.pausedSince == None:
                 printJobModel.pausedSince = time.monotonic()
             return
+        if stateId == "RESUMING":
+            # Still moving back and heating, the pause ends when the printer prints.
+            return
 
         wasPaused = printJobModel.pausedSince != None
         self._endPause(printJobModel)
+        if stateId == "PRINTING":
+            printJobModel.cancelingSince = None
+        elif stateId == "CANCELLING" and printJobModel.cancelingSince == None:
+            # Some connectors report the end only once the printer rests.
+            printJobModel.cancelingSince = time.monotonic()
         if wasPaused and stateId == "OPERATIONAL":
             self._logger.info("The print was canceled during a pause")
             self.alreadyCanceled = True
@@ -2622,22 +2630,26 @@ class PrintJobHistoryExtendedPlugin(
             # - Core Data
             self._currentPrintJobModel.printEndDateTime = datetime.datetime.now()
             self._endPause(self._currentPrintJobModel)
-            pausedSeconds = self._currentPrintJobModel.pausedSeconds
+            notPrintingSeconds = self._currentPrintJobModel.pausedSeconds
+            if self._currentPrintJobModel.cancelingSince != None:
+                notPrintingSeconds += (
+                    time.monotonic() - self._currentPrintJobModel.cancelingSince
+                )
             self._currentPrintJobModel.duration = max(
                 0.0,
                 DateTimeUtils.calcDurationInSeconds(
                     self._currentPrintJobModel.printEndDateTime,
                     self._currentPrintJobModel.printStartDateTime,
                 )
-                - pausedSeconds,
+                - notPrintingSeconds,
             )
-            if pausedSeconds > 0:
+            if notPrintingSeconds > 0:
                 self._logger.info(
                     "Print time '"
                     + str(round(self._currentPrintJobModel.duration))
                     + "' seconds, without '"
-                    + str(round(pausedSeconds))
-                    + "' seconds of pause"
+                    + str(round(notPrintingSeconds))
+                    + "' seconds of pausing and canceling"
                 )
             self._currentPrintJobModel.printStatusResult = printStatus
 

@@ -20,7 +20,7 @@ The interface follows OctoPrint's language setting; English and German are inclu
 Per print job:
 
 - result (success, failed, canceled), start and end time, and the duration; time spent
-  paused does not count towards the duration
+  paused, or after cancel was pressed, does not count towards the duration
 - bed and tool temperature of one selectable tool
 - user, file name and file size
 - a note, written in a rich-text editor
