@@ -35,6 +35,8 @@ class PrintJobModel(BaseModel):
     instanceName = CharField(
         null=True
     )  # since v9, identifies the OctoPrint instance in a shared database
+    # since v11, JSON report of MaintenanceManagerProPlus for this print
+    maintenanceReport = TextField(null=True)
 
     allTemperatures = None
 
@@ -44,10 +46,21 @@ class PrintJobModel(BaseModel):
     printTemperatures = None
 
     # What a printer-hosted file offered at the start of the print: the calculated filament
-    # per tool and the preview image bytes. The printer storage goes away with the connection,
-    # so a job that failed because of it is captured from these. Not database fields either.
+    # per tool, the preview image bytes and the slicer settings text. The printer storage goes
+    # away with the connection, so a job that failed because of it is captured from these.
+    # Not database fields either.
     calculatedFilamentAtStart = None
     previewImageAtStart = None
+    slicerSettingsAtStart = None
+
+    # Time the running job spent paused, and since when it is paused now (monotonic clock).
+    # Not database fields: the capture takes them off the duration.
+    pausedSeconds = 0.0
+    pausedSince = None
+    # Since when the running job is being canceled (monotonic clock).
+    cancelingSince = None
+    # Whether the printer did anything else than print since the job started.
+    printerWasIdle = False
 
     filamentModelsByToolId = {}
 

@@ -27,13 +27,28 @@ from octoprint_PrintJobHistoryExtended.api import (
 from octoprint_PrintJobHistoryExtended.CameraManager import CameraManager
 from octoprint_PrintJobHistoryExtended.common import (
     CSVExportImporter,
+    PrintCalendar,
     PrintJobUtils,
     StringUtils,
 )
+from octoprint_PrintJobHistoryExtended.common.NoteSanitizer import sanitizeNoteHtml
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
+from octoprint_PrintJobHistoryExtended.models.CostModel import (
+    costParts,
+    sumOfCostParts,
+)
 from octoprint_PrintJobHistoryExtended.services.SlicerSettingsService import (
     SlicerSettingsService,
 )
+
+
+def resolvedInside(path, folder):
+    """Return path resolved to an absolute path if it lies inside folder, else None."""
+    resolved = os.path.realpath(path)
+    if resolved.startswith(os.path.realpath(folder) + os.sep):
+        return resolved
+    return None
+
 
 #############################################################
 # Internal API for all Frontend communications
@@ -133,7 +148,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         printJobModel.noteDeltaFormat = json.dumps(
             self._getValueFromJSONOrNone("noteDeltaFormat", jsonData)
         )
-        printJobModel.noteHtml = self._getValueFromJSONOrNone("noteHtml", jsonData)
+        # Only the editor's formatting is stored: no scripts, handlers or other tags.
+        printJobModel.noteHtml = sanitizeNoteHtml(
+            self._getValueFromJSONOrNone("noteHtml", jsonData)
+        )
         printJobModel.printedLayers = self._getValueFromJSONOrNone(
             "printedLayers", jsonData
         )
@@ -202,6 +220,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         filamentCost = self._toFloatFromJSONOrNone("filamentCost", jsonData)
         electricityCost = self._toFloatFromJSONOrNone("electricityCost", jsonData)
         printerCost = self._toFloatFromJSONOrNone("printerCost", jsonData)
+        sparePartsCost = self._toFloatFromJSONOrNone("sparePartsCost", jsonData)
         otherCostLabel = self._getValueFromJSONOrNone("otherCostLabel", jsonData)
         otherCost = self._toFloatFromJSONOrNone("otherCost", jsonData)
         withDefaultSpoolValues = self._getValueFromJSONOrNone(
@@ -213,6 +232,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             or filamentCost != None
             or electricityCost != None
             or printerCost != None
+            or sparePartsCost != None
             or otherCost != None
         ):
             # okay, we need to save the data, update or insert
@@ -231,6 +251,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             costs.printerCost = self._keepStoredUnlessChanged(
                 costs.printerCost, printerCost, 0.01
             )
+            costs.sparePartsCost = self._keepStoredUnlessChanged(
+                costs.sparePartsCost, sparePartsCost, 0.01
+            )
             costs.otherCostLabel = otherCostLabel
             costs.otherCost = self._keepStoredUnlessChanged(
                 costs.otherCost, otherCost, 0.01
@@ -238,16 +261,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             costs.withDefaultSpoolValues = withDefaultSpoolValues
             # The dialog cannot edit the total, it adds up the rounded parts itself. Added up
             # here from the parts as stored, it stays exact.
-            allParts = [
-                costs.filamentCost,
-                costs.electricityCost,
-                costs.printerCost,
-                costs.otherCost,
-            ]
-            if any(part != None for part in allParts):
-                costs.totalCosts = sum(
-                    StringUtils.transformToFloatOrZero(part) for part in allParts
-                )
+            if any(part != None for part in costParts(costs)):
+                costs.totalCosts = sumOfCostParts(costs)
             else:
                 costs.totalCosts = self._keepStoredUnlessChanged(
                     costs.totalCosts, totalCosts, 0.01
@@ -390,6 +405,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         c1.filamentCost = 3.123
         c1.electricityCost = 0.89
         c1.printerCost = 1.234
+        c1.sparePartsCost = 0.42
         c1.otherCostLabel = "Delivery"
         c1.otherCost = 22.67
         c1.withDefaultSpoolValues = True
@@ -424,6 +440,18 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         self._settings.set([SettingsKeys.SETTINGS_KEY_MESSAGE_CONFIRM_DATA], None)
         self._settings.save()
+
+        return flask.jsonify([])
+
+    #######################################################################################   CONFIRM PRINT JOB DIALOG
+    # The dialog shown after a print was closed: do not show it again on the next page load.
+    @octoprint.plugin.BlueprintPlugin.route("/confirmPrintJobDialog", methods=["PUT"])
+    @no_firstrun_access
+    def put_confirmPrintJobDialog(self):
+        if not self._canViewHistory():
+            return "Insufficient rights", 403
+
+        self._pendingDialogStore.clear()
 
         return flask.jsonify([])
 
@@ -518,6 +546,65 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         return flask.jsonify(
             {"totalItemCount": totalItemCount, "allPrintJobs": allJobsAsDict}
         )
+
+    #######################################################################################   PRINT CALENDAR
+    # mode "jobs" (month view): every job of the days plus the day summaries;
+    # mode "days" (year view): the day summaries only, for up to a year.
+    @octoprint.plugin.BlueprintPlugin.route("/loadPrintCalendar", methods=["GET"])
+    @no_firstrun_access
+    def get_printCalendar(self):
+        if not self._canViewHistory():
+            return "Insufficient rights", 403
+
+        values = flask.request.values
+        mode = values.get("mode", "jobs")
+        try:
+            if mode not in ("jobs", "days"):
+                raise ValueError("unknown mode")
+            startDay = PrintCalendar.parseDay(values.get("startDay"))
+            endDay = PrintCalendar.parseDay(values.get("endDay"))
+            PrintCalendar.checkSpan(
+                startDay,
+                endDay,
+                PrintCalendar.MAX_JOBS_SPAN_DAYS
+                if mode == "jobs"
+                else PrintCalendar.MAX_DAYS_SPAN_DAYS,
+            )
+        except ValueError:
+            return (
+                "startDay and endDay must be days (YYYY-MM-DD), endDay not before startDay,"
+                " mode jobs (at most 62 days) or days (at most 366 days)",
+                400,
+            )
+
+        jobs, weights = self._databaseManager.loadCalendarJobs(
+            startDay, endDay, values.get("instanceName", "all")
+        )
+        summaries = PrintCalendar.daySummaries(jobs, weights)
+        result = {"days": summaries, "totals": PrintCalendar.totals(summaries)}
+        if mode == "jobs":
+            result["jobs"] = [
+                PrintCalendar.jobEntry(job, weights.get(job.databaseId)) for job in jobs
+            ]
+        return flask.jsonify(result)
+
+    #######################################################################################   LOAD ONE JOB
+    # The calendar only has the slim entries; the edit dialog needs the whole job.
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/loadPrintJob/<int:databaseId>", methods=["GET"]
+    )
+    @no_firstrun_access
+    def get_printJob(self, databaseId):
+        if not self._canViewHistory():
+            return "Insufficient rights", 403
+
+        allJobsModels = self._databaseManager.loadSelectedPrintJobs(str(databaseId))
+        if len(allJobsModels) == 0:
+            return "Print job not found", 404
+        jobAsDict = TransformPrintJob2JSON.transformPrintJobModel(
+            allJobsModels[0], self._file_manager
+        )
+        return flask.jsonify(jobAsDict)
 
     #######################################################################################   IS JOB REPRINTABLE
     # Whether this job's file can still be selected for printing. Asked when the edit dialog
@@ -841,22 +928,18 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
 
-        input_name = "file"
-        input_upload_path = (
-            input_name
-            + "."
-            + self._settings.global_get(["server", "uploads", "pathSuffix"])
-        )
-
-        if input_upload_path in flask.request.values:
-            # file was uploaded
-            sourceLocation = flask.request.values[input_upload_path]
-            targetLocation = self._cameraManager.buildSnapshotFilenameLocation(
-                snapshotFilename, False
+        sourceLocation = self._uploadedFileLocation()
+        if sourceLocation:
+            # The name comes from the URL; the image must stay in the snapshot folder.
+            targetLocation = resolvedInside(
+                self._cameraManager.buildSnapshotFilenameLocation(
+                    snapshotFilename, False
+                ),
+                self._cameraManager.getSnapshotFileLocation(),
             )
-            # os.rename(sourceLocation, targetLocation)
+            if targetLocation is None:
+                return flask.make_response("Invalid snapshot name", 400)
             shutil.move(sourceLocation, targetLocation)
-            pass
 
         return flask.jsonify({"snapshotFilename": snapshotFilename})
 
@@ -1241,17 +1324,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
-        input_name = "file"
-        input_upload_path = (
-            input_name
-            + "."
-            + self._settings.global_get(["server", "uploads", "pathSuffix"])
-        )
-
-        if input_upload_path in flask.request.values:
+        sourceLocation = self._uploadedFileLocation()
+        if sourceLocation:
             importMode = flask.request.form["importCSVMode"]
-            # file was uploaded
-            sourceLocation = flask.request.values[input_upload_path]
 
             # because we process in separate thread we need to create our own temp file, the uploaded temp file will be deleted after this request-call
             archive = tempfile.NamedTemporaryFile(delete=False)
@@ -1502,18 +1577,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         result = True
         targetFilename = "unknown"
-        input_name = "file"
-        input_upload_path = (
-            input_name
-            + "."
-            + self._settings.global_get(["server", "uploads", "pathSuffix"])
-        )
-
-        if input_upload_path in flask.request.values:
-            # file was uploaded
+        sourceLocation = self._uploadedFileLocation()
+        if sourceLocation:
             try:
-                # source
-                sourceLocation = flask.request.values[input_upload_path]
                 # setup target
                 now = datetime.now()
                 currentDate = now.strftime("%Y%m%d-%H%M")
@@ -1640,6 +1706,18 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         file = open(reportTemplateLocation)
         file.write(templateContent)
         file.close()
+
+    def _uploadedFileLocation(self):
+        """Temp file of the request's "file" upload, or None.
+
+        OctoPrint stores uploads in the system temp folder and passes their path as a form
+        field; a path anywhere else did not come from OctoPrint.
+        """
+        key = "file." + self._settings.global_get(["server", "uploads", "pathSuffix"])
+        location = flask.request.values.get(key)
+        if not location:
+            return None
+        return resolvedInside(location, tempfile.gettempdir())
 
     def _getPrintJobReportTemplateLocation(self, reportTemplateFilename):
         pluginDataBaseFolder = self.get_plugin_data_folder()

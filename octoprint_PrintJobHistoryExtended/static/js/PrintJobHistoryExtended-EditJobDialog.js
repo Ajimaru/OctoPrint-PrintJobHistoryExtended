@@ -1,3 +1,15 @@
+/**
+ * Edit dialog of a print job: fields, costs, note, image and the actions on the job.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Dialog to view and edit one print job.
+ *
+ * @constructor
+ */
 function PrintJobHistoryExtendedEditDialog() {
     "use strict";
 
@@ -53,8 +65,12 @@ function PrintJobHistoryExtendedEditDialog() {
     // Without asking for it first the call comes back 403 "Please reauthenticate with your
     // credentials", which the capture only reported as "Something went wrong".
     self.loginState = null;
-    // Supplied by the owning view model, which is the side that knows the permission
-    // names. Defaults to denying, so a caller that forgets it cannot leak a request.
+    /**
+     * Supplied by the owning view model, which is the side that knows the permission
+     * names. Defaults to denying, so a caller that forgets it cannot leak a request.
+     *
+     * @returns {boolean} Whether the user may edit print jobs.
+     */
     self.canEdit = function () {
         return false;
     };
@@ -75,23 +91,42 @@ function PrintJobHistoryExtendedEditDialog() {
     }
     self._webCamSettings = _webCamSettings;
 
-    // The templates must not reach into webCamSettings directly: OctoPrint withholds the
-    // webcam settings from a user without SETTINGS, so the object stays null for them and
-    // every such binding throws. Knockout then abandons the rest of that subtree without
-    // an error on the console - which took out the whole modal footer, leaving a read-only
-    // user with a visible Save button and a Close button that did nothing.
+    /**
+     * The templates must not reach into webCamSettings directly: OctoPrint withholds the
+     * webcam settings from a user without SETTINGS, so the object stays null for them and
+     * every such binding throws. Knockout then abandons the rest of that subtree without
+     * an error on the console - which took out the whole modal footer, leaving a read-only
+     * user with a visible Save button and a Close button that did nothing.
+     *
+     * @returns {string} Stream URL, empty without access.
+     */
     self.webCamStreamUrl = function () {
         var settings = _webCamSettings();
         return settings == null ? "" : settings.streamUrl();
     };
+    /**
+     * Whether the webcam picture is rotated by 90°.
+     *
+     * @returns {boolean} Setting value.
+     */
     self.webCamRotate90 = function () {
         var settings = _webCamSettings();
         return settings == null ? false : settings.rotate90() === true;
     };
+    /**
+     * Whether the webcam picture is flipped horizontally.
+     *
+     * @returns {boolean} Setting value.
+     */
     self.webCamFlipH = function () {
         var settings = _webCamSettings();
         return settings == null ? false : settings.flipH() === true;
     };
+    /**
+     * Whether the webcam picture is flipped vertically.
+     *
+     * @returns {boolean} Setting value.
+     */
     self.webCamFlipV = function () {
         var settings = _webCamSettings();
         return settings == null ? false : settings.flipV() === true;
@@ -149,12 +184,21 @@ function PrintJobHistoryExtendedEditDialog() {
 
     self.isSlicerSettingsPresent = ko.observable(false);
     self.isTechnicalLogPresent = ko.observable(false);
+    self.isMaintenanceReportPresent = ko.observable(false);
 
     self.textAreaTitleDialog = ko.observable();
     self.textAreaContentDialog = ko.observable();
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// INIT
 
+    /**
+     * Binds the dialog to its elements and dependencies.
+     *
+     * @param {Object} apiClient - PrintJobHistoryExtendedAPIClient.
+     * @param {Object} settingsViewModel - OctoPrint's settings view model.
+     * @param {Object} loginState - OctoPrint's login state view model.
+     * @param {function(): boolean} canEdit - Whether the user may edit print jobs.
+     */
     this.init = function (apiClient, settingsViewModel, loginState, canEdit) {
         self.apiClient = apiClient;
 
@@ -217,7 +261,7 @@ function PrintJobHistoryExtendedEditDialog() {
             },
             done: function (e, data) {
                 self.snapshotSuccessMessageSpan.show();
-                self.snapshotSuccessMessageSpan.text("Snapshot uploaded!");
+                self.snapshotSuccessMessageSpan.text(gettext("Snapshot uploaded!"));
                 self.snapshotUploadName(undefined);
                 self.snapshotUploadData = undefined;
                 _setSnapshotImageSource(
@@ -230,7 +274,7 @@ function PrintJobHistoryExtendedEditDialog() {
                 new PNotify({
                     title: gettext("Something went wrong"),
                     text: gettext(
-                        "Maybe the filesize was to big (limit 5MB). Please consult octoprint.log for details"
+                        "Maybe the file size was too big (limit 5 MB). Please consult octoprint.log for details."
                     ),
                     type: "error",
                     hide: false
@@ -248,6 +292,7 @@ function PrintJobHistoryExtendedEditDialog() {
         );
     };
 
+    /** Opens the dialog to change the print result. */
     this.showPrintStatusDialog = function () {
         self.changePrintStatusDialog
             .modal({
@@ -265,9 +310,15 @@ function PrintJobHistoryExtendedEditDialog() {
             });
     };
 
+    /** Closes the print result dialog. */
     this.closePrintStatusDialog = function () {
         self.changePrintStatusDialog.modal("hide");
     };
+    /**
+     * Sets the print result and closes the dialog.
+     *
+     * @param {string} selectedColor - `green` for success, otherwise failed.
+     */
     this.selectedPrintStatus = function (selectedColor) {
         if ("green" == selectedColor) {
             self.printJobItemForEdit.printStatusResult("success");
@@ -277,18 +328,60 @@ function PrintJobHistoryExtendedEditDialog() {
         self.closePrintStatusDialog();
     };
 
+    /** Shows the job's slicer settings as text. */
     self.showSlicerSettingsDialog = function () {
         self._showTextAreaDialog(
-            "Slicer-Settings for print job",
+            gettext("Slicer settings of the print job"),
             self.printJobItemForEdit.slicerSettingsAsText()
         );
     };
 
+    /** Shows the job's technical log as text. */
     self.showTechnicalLogDialog = function () {
         self._showTextAreaDialog(
-            "Technical log for print job",
+            gettext("Technical log for print job"),
             self.printJobItemForEdit.technicalLog()
         );
+    };
+
+    /** Shows the job's maintenance report, as text when MaintenanceManagerProPlus is loaded. */
+    self.showMaintenanceReportDialog = function () {
+        self._showTextAreaDialog(
+            gettext("Maintenance report of the print job"),
+            self._maintenanceReportText(self.printJobItemForEdit.maintenanceReport())
+        );
+    };
+
+    // MaintenanceManagerProPlus formats its own report; without it the JSON is shown.
+    self._maintenanceReportText = function (stored) {
+        var report;
+        try {
+            report = JSON.parse(stored);
+        } catch (e) {
+            return stored;
+        }
+        var formatter = window.MaintenanceManagerProPlusReport;
+        if (
+            formatter != null &&
+            typeof formatter.text === "function" &&
+            report != null &&
+            report.apiVersion <= formatter.apiVersion
+        ) {
+            try {
+                return formatter.text(report);
+            } catch (e) {
+                console.warn("Could not format the maintenance report", e);
+            }
+        }
+        return JSON.stringify(report, null, 2);
+    };
+
+    self.updateMaintenanceReportPresent = function () {
+        var report =
+            self.printJobItemForEdit != null
+                ? self.printJobItemForEdit.maintenanceReport()
+                : null;
+        self.isMaintenanceReportPresent(report != null && report.length != 0);
     };
 
     self._showTextAreaDialog = function (title, content) {
@@ -311,20 +404,38 @@ function PrintJobHistoryExtendedEditDialog() {
             });
     };
 
+    /** Closes the text dialog. */
     this.closeTextAreaDialog = function () {
         self.textAreaDialog.modal("hide");
     };
 
+    /**
+     * Whether init() has run.
+     *
+     * @returns {boolean} True once initialized.
+     */
     this.isInitialized = function () {
         return self.apiClient != null;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SETTER
+    /**
+     * Remembers the logged-in user for new jobs.
+     *
+     * @param {Object} currentUser - User of the login state.
+     */
     this.setCurrentUser = function (currentUser) {
         this.currentUser = currentUser;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SHOW DIALOG
+    /**
+     * Opens the dialog for a job.
+     *
+     * @param {Object} printJobItemForEdit - Print job item.
+     * @param {function(boolean)} closeDialogHandler - Called on close; true when the table should reload.
+     * @param {boolean} [fullEditMode] - Show every field for editing.
+     */
     this.showDialog = function (printJobItemForEdit, closeDialogHandler, fullEditMode) {
         if (fullEditMode != null) {
             self.fullEditMode(fullEditMode);
@@ -379,6 +490,7 @@ function PrintJobHistoryExtendedEditDialog() {
         } else {
             self.isTechnicalLogPresent(false);
         }
+        self.updateMaintenanceReportPresent();
         // some magic, if in edit mode
 
         var calcDuration = function () {
@@ -459,7 +571,11 @@ function PrintJobHistoryExtendedEditDialog() {
     // them must not make the dialog claim there is something to save. Whether the file can
     // still be selected is answered after the dialog is already open, so it would otherwise
     // always arrive after the snapshot was taken.
-    this.NOT_USER_EDITABLE_FIELDS = ["isRePrintable", "fullFileLocation"];
+    this.NOT_USER_EDITABLE_FIELDS = [
+        "isRePrintable",
+        "fullFileLocation",
+        "maintenanceReport"
+    ];
 
     this._serializeEditableFields = function () {
         if (self.printJobItemForEdit == null) {
@@ -493,6 +609,11 @@ function PrintJobHistoryExtendedEditDialog() {
         }
     };
 
+    /**
+     * Whether fields or note differ from when the dialog opened.
+     *
+     * @returns {boolean} True with unsaved changes.
+     */
     this.hasUnsavedChanges = function () {
         // A snapshot that could not be taken means "unknown", and warning on every close
         // would train the user to click it away. Stay silent instead.
@@ -514,10 +635,12 @@ function PrintJobHistoryExtendedEditDialog() {
         return false;
     };
 
-    /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE DIALOG
-    // Forced close, triggered by the server rather than the user. No prompt here: the
-    // dialog is being taken away regardless, and a confirm nobody asked for would just
-    // hang on screen.
+    /**
+     * ///////////////////////////////////////////////////////////////////////////////////////////////// CLOSE DIALOG
+     * Forced close, triggered by the server rather than the user. No prompt here: the
+     * dialog is being taken away regardless, and a confirm nobody asked for would just
+     * hang on screen.
+     */
     this.closeDialog = function () {
         var visible = self.editPrintJobItemDialog.hasClass("in");
         if (visible == true) {
@@ -527,10 +650,13 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// ABORT PRINT JOB ITEM
+    /** Closes the dialog, asking first when there are unsaved changes. */
     this.abortPrintJobItem = function () {
         if (self.hasUnsavedChanges() == true) {
             var discard = confirm(
-                "There are unsaved changes.\n\nDiscard them and close the dialog?"
+                gettext(
+                    "There are unsaved changes.\n\nDiscard them and close the dialog?"
+                )
             );
             if (discard != true) {
                 return;
@@ -560,6 +686,7 @@ function PrintJobHistoryExtendedEditDialog() {
         return false;
     };
 
+    /** Stores the job and closes the dialog. */
     this.savePrintJobItem = function () {
         // check for mandatory fields
         if (
@@ -568,7 +695,9 @@ function PrintJobHistoryExtendedEditDialog() {
             isEmpty(self.printJobItemForEdit.printEndDateTimeFormatted()) ||
             isEmpty(self.printJobItemForEdit.duration())
         ) {
-            alert("fields are required: filename, start/end datetime, duration");
+            alert(
+                gettext("Required fields: file name, start/end date and time, duration.")
+            );
             return;
         }
 
@@ -605,8 +734,9 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// DELETE PRINT JOB
+    /** Deletes the job after asking. */
     this.deletePrintJobItem = function () {
-        var result = confirm("Do you really want to delete the print job?");
+        var result = confirm(gettext("Do you really want to delete the print job?"));
         if (result == true) {
             self.apiClient.callRemovePrintJob(
                 self.printJobItemForEdit.databaseId(),
@@ -621,6 +751,7 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// REPORT PRINT JOB
+    /** Opens the report of the job in a new tab. */
     this.reportPrintJobItem = function () {
         window
             .open(
@@ -702,11 +833,14 @@ function PrintJobHistoryExtendedEditDialog() {
         );
     };
 
+    /** Selects the job's file for printing and closes the dialog. */
     this.selectForPrinting = function () {
         // This closes the dialog too, so unsaved edits would be lost just as silently.
         if (self.hasUnsavedChanges() == true) {
             var discard = confirm(
-                "There are unsaved changes.\n\nDiscard them and select this file for printing?"
+                gettext(
+                    "There are unsaved changes.\n\nDiscard them and select this file for printing?"
+                )
             );
             if (discard != true) {
                 return;
@@ -733,31 +867,39 @@ function PrintJobHistoryExtendedEditDialog() {
         if (self.printJobItemForEdit != null) {
             var fullPath = self.printJobItemForEdit.fullFileLocation();
             if (self.selectionCheckState() == "pending") {
-                toolTip = "Checking whether the file is still there...";
+                toolTip = gettext("Checking whether the file is still there...");
             } else if (self.selectionCheckState() == "failed") {
-                toolTip =
-                    "Could not check whether the file is still there. Reopen the dialog to try again.";
+                toolTip = gettext(
+                    "Could not check whether the file is still there. Reopen the dialog to try again."
+                );
             } else if (self.printJobItemForEdit.isRePrintable() == true) {
-                toolTip = "Print file: " + fullPath;
+                toolTip = _.sprintf(gettext("Print file: %(path)s"), {path: fullPath});
             } else if (self.notReprintableReason() == "placeholder") {
-                toolTip =
-                    "Selecting not possible! The printer never reported which file it was printing.";
+                toolTip = gettext(
+                    "Selecting not possible! The printer never reported which file it was printing."
+                );
             } else if (self.notReprintableReason() == "missing") {
-                toolTip =
-                    "Selecting not possible! This print job is no longer in the database.";
+                toolTip = gettext(
+                    "Selecting not possible! This print job is no longer in the database."
+                );
             } else if (self.notReprintableReason() == "unresolvable") {
-                toolTip =
-                    "Selecting not possible! The storage could not work out where this file is.";
+                toolTip = gettext(
+                    "Selecting not possible! The storage could not work out where this file is."
+                );
             } else {
-                toolTip = "Selecting not possible! File not found in " + fullPath;
+                toolTip = _.sprintf(
+                    gettext("Selecting not possible! File not found in %(path)s"),
+                    {path: fullPath}
+                );
             }
         }
         return toolTip;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// DELETE IMAGE
+    /** Deletes the job's image. */
     this.deleteImage = function () {
-        var result = confirm("Do you really want to delete the image?");
+        var result = confirm(gettext("Do you really want to delete the image?"));
         if (result == true) {
             self.apiClient.callDeleteSnapshotImage(
                 self.printJobItemForEdit.snapshotFilename(),
@@ -773,9 +915,10 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// CAPTURE IMAGE
-    var reCaptureText = "Capture";
-    var takeSnapshotText = "Take snapshot";
+    var reCaptureText = gettext("Capture");
+    var takeSnapshotText = gettext("Take snapshot");
 
+    /** First click shows the webcam stream, the next takes the snapshot. */
     this.captureImage = function () {
         self.snapshotSuccessMessageSpan.hide();
         self.snapshotErrorMessageSpan.hide();
@@ -792,7 +935,7 @@ function PrintJobHistoryExtendedEditDialog() {
                 self.imageDisplayMode(IMAGEDISPLAYMODE_VIDEOSTREAM_ERROR);
                 self.snapshotErrorMessageSpan.show();
                 self.snapshotErrorMessageSpan.text(
-                    "Camera settings are not loaded yet. Try again in a moment."
+                    gettext("Camera settings are not loaded yet. Try again in a moment.")
                 );
                 return;
             }
@@ -809,7 +952,9 @@ function PrintJobHistoryExtendedEditDialog() {
                 // stop here: testing an empty url only produced a generic "went wrong"
                 self.imageDisplayMode(IMAGEDISPLAYMODE_VIDEOSTREAM_ERROR);
                 alert(
-                    "Camera-Error: Please make sure that both stream- and snapshot-url is configured in your camera-settings"
+                    gettext(
+                        "Camera-Error: Please make sure that both stream- and snapshot-url is configured in your camera-settings"
+                    )
                 );
                 return;
             }
@@ -842,7 +987,9 @@ function PrintJobHistoryExtendedEditDialog() {
                             self.imageDisplayMode(IMAGEDISPLAYMODE_VIDEOSTREAM_ERROR);
                             self.snapshotErrorMessageSpan.show();
                             self.snapshotErrorMessageSpan.text(
-                                "The snapshot URL did not return an image. Check your camera settings."
+                                gettext(
+                                    "The snapshot URL did not return an image. Check your camera settings."
+                                )
                             );
                         }
                     })
@@ -851,19 +998,22 @@ function PrintJobHistoryExtendedEditDialog() {
 
                         // say which error it was: a plain "went wrong" sent us looking in the
                         // wrong place for a session that had simply gone stale
-                        var errorMessage = "Something went wrong. Try again!";
+                        var errorMessage = gettext("Something went wrong. Try again!");
                         if (jqXHR != null && jqXHR.status == 403) {
-                            errorMessage =
-                                "Not allowed to test the camera URL. Log in again as an administrator and retry.";
+                            errorMessage = gettext(
+                                "Not allowed to test the camera URL. Log in again as an administrator and retry."
+                            );
                         } else if (
                             jqXHR != null &&
                             jqXHR.status != null &&
                             jqXHR.status != 0
                         ) {
-                            errorMessage =
-                                "Could not test the camera URL (HTTP " +
-                                jqXHR.status +
-                                "). Try again!";
+                            errorMessage = _.sprintf(
+                                gettext(
+                                    "Could not test the camera URL (HTTP %(status)s). Try again!"
+                                ),
+                                {status: jqXHR.status}
+                            );
                         }
                         self.snapshotErrorMessageSpan.show();
                         self.snapshotErrorMessageSpan.text(errorMessage);
@@ -883,11 +1033,13 @@ function PrintJobHistoryExtendedEditDialog() {
                 function (responseData) {
                     if (responseData["snapshotFilename"] != undefined) {
                         self.snapshotSuccessMessageSpan.show();
-                        self.snapshotSuccessMessageSpan.text("Snapshot captured!");
+                        self.snapshotSuccessMessageSpan.text(
+                            gettext("Snapshot captured!")
+                        );
                     } else {
                         self.snapshotErrorMessageSpan.show();
                         self.snapshotErrorMessageSpan.text(
-                            "Something went wrong. Try again!"
+                            gettext("Something went wrong. Try again!")
                         );
                     }
 
@@ -915,14 +1067,19 @@ function PrintJobHistoryExtendedEditDialog() {
         }
     };
 
+    /** Leaves the webcam stream and shows the stored image again. */
     this.cancelCaptureImage = function () {
         self.imageDisplayMode(IMAGEDISPLAYMODE_SNAPSHOTIMAGE);
         self.captureButtonText.text(reCaptureText);
         $("#printJobHistoryExtended-cancelCaptureButton").hide();
     };
 
-    // The image of a finished print is taken in the background and may arrive while the
-    // dialog for that print is already open.
+    /**
+     * The image of a finished print is taken in the background and may arrive while the
+     * dialog for that print is already open.
+     *
+     * @param {string} snapshotFilename - Image name of the job.
+     */
     this.refreshSnapshotImage = function (snapshotFilename) {
         if (self.printJobItemForEdit == null || self.snapshotImage == null) {
             return;
@@ -937,6 +1094,7 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// UPLOAD IMAGE
+    /** Uploads the chosen image file for the job. */
     this.performSnapshotUpload = function () {
         if (self.snapshotUploadData === undefined) return;
 
@@ -961,6 +1119,7 @@ function PrintJobHistoryExtendedEditDialog() {
     /////////////////////////////////////////////////////////////////////////////////////////////////// TOGGLE FULL EDIT MODE
     this.fullEditMode = ko.observable(false);
 
+    /** Switches between the short and the full edit form. */
     self.toggleFullEditMode = function () {
         self.fullEditMode(!this.fullEditMode());
     };

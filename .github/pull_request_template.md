@@ -18,3 +18,4 @@
 
 - [ ] DB schema changed: scheme version bumped, migration added, existing databases keep working
 - [ ] No exception details in client responses (log them instead)
+- [ ] New UI strings translated (de)

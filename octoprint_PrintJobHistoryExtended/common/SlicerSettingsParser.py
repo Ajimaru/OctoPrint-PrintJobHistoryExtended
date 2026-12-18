@@ -38,6 +38,13 @@ class SlicerSettingsParser:
         self._allSlicerPatterns = []
 
     def extractSlicerSettings(self, gcodeFilePath, slicerSettingsExpressions):
+        with open(gcodeFilePath, "rb") as fileHandle:
+            return self.extractSlicerSettingsFromHandle(
+                fileHandle, slicerSettingsExpressions
+            )
+
+    # Same as extractSlicerSettings, for an open binary handle that supports seek()
+    def extractSlicerSettingsFromHandle(self, fileHandle, slicerSettingsExpressions):
 
         self._logger.info("Start parsing Slicer-Settings")
         # parse slicer-expressions
@@ -58,53 +65,54 @@ class SlicerSettingsParser:
             0  # needed for overlapping detection of top-region and bottom-region
         )
         lineNumber = 0
-        with open(gcodeFilePath, "rb") as fileHandle:
-            while True:
-                if readingOrder == 0:
-                    # Forward reading
-                    line = fileHandle.readline()
-                    lastTopFilePosition = fileHandle.tell()
-                    lineNumber += 1
-                    pass
-                else:
-                    # Reverse reading
-                    # Jump to the end
-                    if reverseReadinStarted == False:
-                        fileHandle.seek(0, os.SEEK_END)
-                        reverseReadinStarted = True
-                        lineNumber = 0
-                        gcodeCount = 0
-                    line = self.nextReversedLine(fileHandle, lastTopFilePosition)
-                    lineNumber += 1
-
-                if line == b"":
-                    # EOF reached
-                    readingOrder += 1
-
-                    if readingOrder == 1:
-                        lineNumber = 0
-                        continue
-                    else:
-                        # finally top/Bottom reading is done
-                        break
-
-                lineResult = self._processLine(line.decode("utf-8"), slicerSettings)
-                # print(lineResult)
-                if lineResult == LINE_RESULT_GCODE:
-                    gcodeCount += 1
-                    if lastLineResult == LINE_RESULT_GCODE:
-                        if gcodeCount >= MAX_GCODE_LINES_BEFORE_STOP_READING:
-                            # forward reading finished, switch to reverse
-                            if reverseReadinStarted == True:
-                                # finally top/Bottom reading is done
-                                break
-                            readingOrder += 1
-                            continue
-                else:
-                    gcodeCount = 0
-                lastLineResult = lineResult
-
+        while True:
+            if readingOrder == 0:
+                # Forward reading
+                line = fileHandle.readline()
+                lastTopFilePosition = fileHandle.tell()
+                lineNumber += 1
                 pass
+            else:
+                # Reverse reading
+                # Jump to the end
+                if reverseReadinStarted == False:
+                    fileHandle.seek(0, os.SEEK_END)
+                    reverseReadinStarted = True
+                    lineNumber = 0
+                    gcodeCount = 0
+                line = self.nextReversedLine(fileHandle, lastTopFilePosition)
+                lineNumber += 1
+
+            if line == b"":
+                # EOF reached
+                readingOrder += 1
+
+                if readingOrder == 1:
+                    lineNumber = 0
+                    continue
+                else:
+                    # finally top/Bottom reading is done
+                    break
+
+            lineResult = self._processLine(
+                line.decode("utf-8", errors="replace"), slicerSettings
+            )
+            # print(lineResult)
+            if lineResult == LINE_RESULT_GCODE:
+                gcodeCount += 1
+                if lastLineResult == LINE_RESULT_GCODE:
+                    if gcodeCount >= MAX_GCODE_LINES_BEFORE_STOP_READING:
+                        # forward reading finished, switch to reverse
+                        if reverseReadinStarted == True:
+                            # finally top/Bottom reading is done
+                            break
+                        readingOrder += 1
+                        continue
+            else:
+                gcodeCount = 0
+            lastLineResult = lineResult
+
+            pass
         self._logger.debug(" Slicer-Settings:")
         self._logger.debug(slicerSettings.settingsAsDict)
         self._logger.info("Finished parsing Slicer-Settings")

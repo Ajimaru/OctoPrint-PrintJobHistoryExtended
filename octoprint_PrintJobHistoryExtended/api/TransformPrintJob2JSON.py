@@ -1,11 +1,15 @@
 from octoprint_PrintJobHistoryExtended.CameraManager import CameraManager
 from octoprint_PrintJobHistoryExtended.common import StringUtils
+from octoprint_PrintJobHistoryExtended.common.NoteSanitizer import sanitizeNoteHtml
 
 
 # fileManager is no longer read here, but stays in the signature: eleven call sites pass
 # it, and churning them all is not worth it inside a bug fix.
 def transformPrintJobModel(job, fileManager, deleteDateTimeFromDict=True):
     jobAsDict = job.__data__
+    # Notes stored before cleaning existed (or imported from other databases) are cleaned here.
+    if "noteHtml" in jobAsDict:
+        jobAsDict["noteHtml"] = sanitizeNoteHtml(jobAsDict["noteHtml"])
 
     jobAsDict["printStartDateTimeFormatted"] = job.printStartDateTime.strftime(
         "%d.%m.%Y %H:%M"

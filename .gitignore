@@ -1,6 +1,5 @@
 *.pyc
 *.swp
-.idea
 *.iml
 build
 dist
@@ -9,7 +8,4 @@ dist
 *.zip
 .venv
 backups/
-__pycache__/
-.pytest_cache/
 *.egg-info/
-node_modules/

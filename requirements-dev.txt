@@ -7,16 +7,23 @@
 #   brew install python@3.13
 #   /opt/homebrew/opt/python@3.13/bin/python3.13 -m venv .venv
 #   .venv/bin/pip install --upgrade pip
+#   .venv/bin/pip install "OctoPrint>=2,<3"
 #   .venv/bin/pip install --no-build-isolation -r requirements-dev.txt
 #   .venv/bin/pre-commit install
 #
 # `--no-build-isolation` is required for the editable install below: setup.py imports
-# octoprint_setuptools, which pip's isolated build environment cannot see.
+# octoprint_setuptools, which pip's isolated build environment cannot see. For the same
+# reason OctoPrint (and with it setuptools, which a fresh venv lacks) has to be installed
+# in a separate step first: pip builds the editable install before it installs the
+# requirements listed below.
 
 # OctoPrint 1.x is not supported - see __plugin_check__ in the plugin module.
 # The plugin module imports octoprint.plugin at import time, so the test suite
 # needs OctoPrint installed even though it exercises only the plugin's own code.
-OctoPrint==2.0.2
+# Range instead of a pin, the same one CI uses: the dev venv follows the current
+# stable. Pin it in a local file or on the command line to reproduce a bug on a
+# specific release.
+OctoPrint>=2,<3
 
 # the plugin itself, editable, including its runtime dependencies from setup.py
 --editable .

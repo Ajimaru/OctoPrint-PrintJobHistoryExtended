@@ -34,6 +34,7 @@ class SettingsKeys:
     ## General
     SETTINGS_KEY_PLUGIN_DEPENDENCY_CHECK = "pluginCheckActivated"
     SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT = "showPrintJobDialogAfterPrint"
+    # No longer a setting; read once to move it out of config.yaml.
     SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID = (
         "showPrintJobDialogAfterPrint_jobId"
     )

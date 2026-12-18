@@ -15,7 +15,6 @@ from octoprint.access.permissions import Permissions
 from octoprint.events import Events
 from octoprint.filemanager import FileDestinations
 from octoprint.util.version import get_octoprint_version_string, is_octoprint_compatible
-from peewee import DoesNotExist
 
 from octoprint_PrintJobHistoryExtended.common import (
     CameraSettingsMigration,
@@ -23,7 +22,10 @@ from octoprint_PrintJobHistoryExtended.common import (
     PrintJobUtils,
     StringUtils,
 )
-from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
+from octoprint_PrintJobHistoryExtended.models.CostModel import (
+    CostModel,
+    sumOfCostParts,
+)
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
 from octoprint_PrintJobHistoryExtended.models.TemperatureModel import TemperatureModel
@@ -31,6 +33,11 @@ from octoprint_PrintJobHistoryExtended.models.TemperatureModel import Temperatur
 from .api import TransformPrintJob2JSON
 from .api.PrintJobHistoryExtendedAPI import PrintJobHistoryExtendedAPI
 from .CameraManager import CameraManager
+from .common.PendingDialogStore import PendingDialogStore
+from .common.PrinterFileSlicerSettings import (
+    readSlicerSettingsFromStream,
+    resolvePrinterFilePath,
+)
 from .common.ResetAbleLogFileHandler import ResetAbleLogFileHandler
 from .common.SettingsKeys import SettingsKeys
 from .common.SlicerSettingsParser import SlicerSettingsParser
@@ -69,6 +76,17 @@ TECHNICAL_LOG_MAX_BYTES = 60000
 # How long after PRINT_STARTED a printer-hosted file is read for the fallback the capture
 # needs when the printer is gone by then (see _rememberFileDataAtStartAsync).
 REMEMBER_FILE_DATA_DELAY_IN_SECONDS = 30
+
+# OctoPrint's printer states of a print, from its start to its end.
+PRINTING_STATES = (
+    "STARTING",
+    "PRINTING",
+    "PAUSING",
+    "PAUSED",
+    "RESUMING",
+    "FINISHING",
+    "CANCELLING",
+)
 
 # Settings that must not be carried over: the two path keys point into the *old* plugin's
 # data folder and would send this install back to the legacy database, and the versions
@@ -134,6 +152,9 @@ class PrintJobHistoryExtendedPlugin(
             self._settings.remove(["datbaseSettings"])
         except Exception as e:
             self._logger.warning("Could not remove obsolete 'datbaseSettings': " + str(e))
+
+        self._pendingDialogStore = PendingDialogStore(pluginDataBaseFolder, self._logger)
+        self._movePendingDialogOutOfSettings()
 
         # DATABASE
         sqlLoggingEnabled = self._settings.get_boolean(
@@ -516,7 +537,7 @@ class PrintJobHistoryExtendedPlugin(
                 + str(fileOrigin)
                 + "' (only '"
                 + FileDestinations.LOCAL
-                + "' is stored on disk). Skipping slicer settings."
+                + "' is stored on disk)"
             )
             return None
         try:
@@ -1063,6 +1084,7 @@ class PrintJobHistoryExtendedPlugin(
         self._currentPrintJobModel.printTemperatures = None
         self._currentPrintJobModel.calculatedFilamentAtStart = None
         self._currentPrintJobModel.previewImageAtStart = None
+        self._currentPrintJobModel.slicerSettingsAtStart = None
 
         self._currentPrintJobModel.fileOrigin = payload["origin"]
         self._currentPrintJobModel.fileName = payload["name"]
@@ -1355,6 +1377,76 @@ class PrintJobHistoryExtendedPlugin(
                 + str(e)
             )
 
+    # MaintenanceManagerProPlus's report of what the print wore. It is fired from its own
+    # PRINT_DONE handler and so reaches us after ours has stored the job: the event bus
+    # calls the handlers one after another. Kept as sent; the dialog formats it.
+    def _onMaintenanceReportByPeer(self, payload):
+        if payload == None:
+            return
+        if payload.get("apiVersion", 0) < 1:
+            self._logger.warning(
+                "MaintenanceManagerProPlus reports an unsupported apiVersion, ignoring its maintenance report"
+            )
+            return
+
+        databaseId = self._readBackfillTarget("a maintenance report")
+        if databaseId == None:
+            return
+
+        try:
+            printJobModel = self._databaseManager.loadPrintJob(databaseId)
+            if printJobModel == None:
+                self._logger.warning(
+                    "Could not store the maintenance report, print job '"
+                    + str(databaseId)
+                    + "' is gone"
+                )
+                return
+            if not self._isUsageReportForPrintJob(payload.get("job"), printJobModel):
+                return
+            printJobModel.maintenanceReport = json.dumps(payload)
+            costsChanged = self._applySparePartsCost(printJobModel, payload)
+            self._databaseManager.updatePrintJob(printJobModel)
+        except Exception as e:
+            self._logger.exception(
+                "Could not store the maintenance report of print job '"
+                + str(databaseId)
+                + "': "
+                + str(e)
+            )
+            return
+
+        message = dict(
+            action="maintenanceReportArrived",
+            databaseId=databaseId,
+            maintenanceReport=printJobModel.maintenanceReport,
+        )
+        if costsChanged:
+            message["sparePartsCost"] = printJobModel.getCosts().sparePartsCost
+        self._sendDataToClient(message)
+
+    # The spare parts cost of a maintenance report goes to the job's costs. A report
+    # without one (no priced parts, older MaintenanceManagerProPlus) leaves them as they are.
+    def _applySparePartsCost(self, printJobModel, payload):
+        partsCost = payload.get("partsCost")
+        if (
+            isinstance(partsCost, bool)
+            or not isinstance(partsCost, (int, float))
+            or partsCost < 0
+            or partsCost != partsCost
+        ):
+            return False
+        costModel = printJobModel.getCosts()
+        if costModel == None:
+            costModel = CostModel()
+            printJobModel.setCosts(costModel)
+        costModel.sparePartsCost = float(partsCost)
+        costModel.totalCosts = sumOfCostParts(costModel)
+        self._logger.info(
+            "Spare parts cost from MaintenanceManagerProPlus: " + str(partsCost)
+        )
+        return True
+
     # The job still waiting for its usage, or None when there is none or the report came too
     # late to belong to it.
     def _readBackfillTarget(self, whatArrived):
@@ -1393,6 +1485,8 @@ class PrintJobHistoryExtendedPlugin(
         if (
             StringUtils.isNotEmpty(reportedPath)
             and StringUtils.isNotEmpty(printJobModel.filePathName)
+            and self._isPlaceholderFilePath(reportedPath) == False
+            and self._isPlaceholderFilePath(printJobModel.filePathName) == False
             and reportedPath != printJobModel.filePathName
         ):
             self._logger.warning(
@@ -1422,8 +1516,17 @@ class PrintJobHistoryExtendedPlugin(
             differenceInSeconds = abs(
                 (reportedStartDateTime - printJobModel.printStartDateTime).total_seconds()
             )
+            # A peer that takes the resume of a paused print for its start reports a time
+            # within the print. No other print can have started there.
+            startedWithinThePrint = (
+                printJobModel.printEndDateTime != None
+                and printJobModel.printStartDateTime
+                <= reportedStartDateTime
+                <= printJobModel.printEndDateTime
+            )
             if (
-                differenceInSeconds
+                startedWithinThePrint == False
+                and differenceInSeconds
                 > PrintJobHistoryExtendedPlugin.USAGE_REPORT_START_TOLERANCE_IN_SECONDS
             ):
                 self._logger.warning(
@@ -1659,11 +1762,9 @@ class PrintJobHistoryExtendedPlugin(
     # _addCostsToPrintModel() cannot be reused for a backfill: it always builds a NEW
     # CostModel, and CostModel.printJob is unique, so the second row would fail and roll the
     # whole transaction back - losing the usage as well. Printer and electricity cost are
-    # pure functions of the unchanged print window and come out identical.
+    # pure functions of the unchanged print window and duration and come out identical.
     def _recalculateCostsInPlace(self, printJobModel):
-        printTimeInSeconds = DateTimeUtils.calcDurationInSeconds(
-            printJobModel.printEndDateTime, printJobModel.printStartDateTime
-        )
+        printTimeInSeconds = self._printTimeInSeconds(printJobModel)
         allFilamentModels = printJobModel.getFilamentModels(withoutTotal=True)
         costData = self._calculateCostData(
             allFilamentModels,
@@ -1677,22 +1778,21 @@ class PrintJobHistoryExtendedPlugin(
             costModel = CostModel()
             printJobModel.setCosts(costModel)
 
-        costModel.totalCosts = costData["totalCosts"]
         costModel.filamentCost = costData["filamentCost"]
         costModel.electricityCost = costData["electricityCost"]
         costModel.electricityKwh = costData["electricityKwh"]
         costModel.printerCost = costData["printerCost"]
         costModel.costSource = costData["costSource"]
         costModel.withDefaultSpoolValues = costData["withDefaultSpoolValues"]
+        # Spare parts and other cost are not recalculated here, but stay in the total.
+        costModel.totalCosts = sumOfCostParts(costModel)
         self._logger.info("Recalculated costs after backfill: " + str(costData))
 
     def _addCostsToPrintModel(self, printJobModel):
 
         self._logger.info("----- Start reading costs -----")
 
-        printTimeInSeconds = DateTimeUtils.calcDurationInSeconds(
-            printJobModel.printEndDateTime, printJobModel.printStartDateTime
-        )
+        printTimeInSeconds = self._printTimeInSeconds(printJobModel)
         allFilamentModels = printJobModel.getFilamentModels(withoutTotal=True)
         costData = self._calculateCostData(
             allFilamentModels,
@@ -2032,8 +2132,9 @@ class PrintJobHistoryExtendedPlugin(
             or lifespanOfPrinter is None
             or maintenancePerHour is None
         ):
-            self._logger.error(
-                "Could not calculate printerCost, because purchasePrice or lifespanOfPrinter or maintenancePerHour is none"
+            # Empty by default: printer cost is opt-in.
+            self._logger.info(
+                "Purchase price, lifespan or maintenance per hour not set, printer cost stays empty"
             )
         else:
             # 	value_when_true if condition else value_when_false
@@ -2144,7 +2245,82 @@ class PrintJobHistoryExtendedPlugin(
         )
         return costData
 
+    # OctoPrint's state tells about a pause on every connector, PrintPaused and PrintResumed
+    # do not: some connectors never send them. The same ones report no end for a print that is
+    # canceled during a pause, its printer just turns operational. Every other connector goes
+    # through CANCELLING and reports the end before that.
+    def _trackPrinterState(self, stateId):
+        printJobModel = self._currentPrintJobModel
+        if printJobModel == None:
+            return
+        if stateId not in PRINTING_STATES:
+            printJobModel.printerWasIdle = True
+        if stateId == "PAUSED":
+            if printJobModel.pausedSince == None:
+                printJobModel.pausedSince = time.monotonic()
+            return
+        if stateId == "RESUMING":
+            # Still moving back and heating, the pause ends when the printer prints.
+            return
+
+        wasPaused = printJobModel.pausedSince != None
+        self._endPause(printJobModel)
+        if stateId == "PRINTING":
+            printJobModel.cancelingSince = None
+        elif stateId == "CANCELLING" and printJobModel.cancelingSince == None:
+            # Some connectors report the end only once the printer rests.
+            printJobModel.cancelingSince = time.monotonic()
+        if wasPaused and stateId == "OPERATIONAL":
+            self._logger.info("The print was canceled during a pause")
+            self.alreadyCanceled = True
+            self._printJobFinished(
+                "canceled",
+                {
+                    "origin": printJobModel.fileOrigin,
+                    "path": printJobModel.filePathName,
+                    "name": printJobModel.fileName,
+                    "size": printJobModel.fileSize,
+                },
+            )
+
+    def _endPause(self, printJobModel):
+        if printJobModel.pausedSince == None:
+            return
+        printJobModel.pausedSeconds += time.monotonic() - printJobModel.pausedSince
+        printJobModel.pausedSince = None
+
+    # Some connectors report a resumed print as started again, and everything twice while a
+    # lost connection lingers. Without the printer being idle in between it is the same job.
+    # One started at the printer may have begun without its file.
+    def _isCurrentPrintJobStartedAgain(self, payload):
+        printJobModel = self._currentPrintJobModel
+        if printJobModel == None or printJobModel.printerWasIdle:
+            return False
+        if self._isPlaceholderFilePath(
+            printJobModel.filePathName
+        ) or self._isPlaceholderFilePath(payload.get("path")):
+            return True
+        return printJobModel.fileOrigin == payload.get(
+            "origin"
+        ) and printJobModel.filePathName == payload.get("path")
+
+    # The time spent printing: the stored duration leaves pauses out, the time between start
+    # and end does not.
+    def _printTimeInSeconds(self, printJobModel):
+        if printJobModel.duration != None:
+            return printJobModel.duration
+        return DateTimeUtils.calcDurationInSeconds(
+            printJobModel.printEndDateTime, printJobModel.printStartDateTime
+        )
+
     def _printJobStarted(self, payload):
+        if self._isCurrentPrintJobStartedAgain(payload):
+            self._logger.info("PrintJob '" + payload["name"] + "' goes on")
+            self._endPause(self._currentPrintJobModel)
+            if self._adoptFileFromPayload(payload):
+                self._rememberFileDataAtStartAsync(self._currentPrintJobModel)
+            return
+
         self._resetableFileLogHandler.resetLog()
         self._resetableFileLogHandler.startLogging()
 
@@ -2216,6 +2392,84 @@ class PrintJobHistoryExtendedPlugin(
             self._logger.warning(
                 "Could not read the file data at the start of the print: " + str(e)
             )
+        # Last and on its own: it downloads the whole file, and failing must not cost the
+        # data read above.
+        try:
+            printJobModel.slicerSettingsAtStart = self._readPrinterFileSlicerSettings(
+                fileOrigin, filePath
+            )
+        except Exception as e:
+            self._logger.warning(
+                "Could not read the slicer settings at the start of the print: " + str(e)
+            )
+
+    # Slicer settings of the job: parsed from a local file, otherwise the ones read from a
+    # printer-hosted file at the start of the print. Without expressions there is nothing
+    # to read, so the file manager is not touched at all then.
+    def _assignSlicerSettings(self, printJobModel, payload):
+        slicerSettingsExpressions = self._settings.get(
+            [SettingsKeys.SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION]
+        )
+        if slicerSettingsExpressions == None or len(slicerSettingsExpressions) == 0:
+            return
+        selectedFile = self._resolveFileOnDisk(payload.get("origin"), payload.get("path"))
+        if selectedFile != None:
+            slicerSettings = SlicerSettingsParser(self._logger).extractSlicerSettings(
+                selectedFile, slicerSettingsExpressions
+            )
+            if (
+                slicerSettings.settingsAsText != None
+                and len(slicerSettings.settingsAsText) != 0
+            ):
+                printJobModel.slicerSettingsAsText = slicerSettings.settingsAsText
+                return
+        if printJobModel.slicerSettingsAtStart != None:
+            self._logger.info("Taking the slicer settings read at the start of the print")
+            printJobModel.slicerSettingsAsText = printJobModel.slicerSettingsAtStart
+
+    # The slicer settings of a printer-hosted file (plain G-code or sliced 3MF), or None.
+    # The file is downloaded from the printer, so nothing happens without expressions or
+    # when the storage cannot hand out file contents (a serial printer's SD card).
+    def _readPrinterFileSlicerSettings(self, fileOrigin, filePath):
+        slicerSettingsExpressions = self._settings.get(
+            [SettingsKeys.SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION]
+        )
+        if slicerSettingsExpressions == None or len(slicerSettingsExpressions) == 0:
+            return None
+        if not self._file_manager.capabilities(fileOrigin).read_file:
+            self._logger.info(
+                "Storage '" + str(fileOrigin) + "' cannot read files, no slicer settings"
+            )
+            return None
+
+        filePath = resolvePrinterFilePath(
+            lambda path: self._file_manager.file_exists(fileOrigin, path), filePath
+        )
+        plate = 1
+        try:
+            currentJob = self._printer.current_job
+            plate = getattr(currentJob, "plate", 1) if currentJob != None else 1
+        except Exception:
+            pass
+
+        startTime = time.monotonic()
+        stream = self._file_manager.read_file(fileOrigin, filePath)
+        settingsAsText = readSlicerSettingsFromStream(
+            stream, plate, slicerSettingsExpressions, self._logger
+        )
+        self._logger.info(
+            "Slicer settings of '"
+            + str(filePath)
+            + "' read from the printer file in "
+            + str(round(time.monotonic() - startTime, 1))
+            + "s: "
+            + (
+                "none found"
+                if settingsAsText == None
+                else str(settingsAsText.count("\n")) + " lines"
+            )
+        )
+        return settingsAsText
 
     # The Bambu connector adopts a print it finds already running as path and name "???"
     def _isPlaceholderFilePath(self, filePath):
@@ -2236,7 +2490,7 @@ class PrintJobHistoryExtendedPlugin(
             )
             return
 
-        self._adoptFileFromEndPayload(payload)
+        self._adoptFileFromPayload(payload)
         payload = self._completePayloadFromJobStart(payload)
 
         # Start the capture without a connection left over on this thread (a stale one
@@ -2256,23 +2510,24 @@ class PrintJobHistoryExtendedPlugin(
     # connector found the printer still printing and fired PrintStarted for "???"; by the
     # end it had learned the real file from the printer (A1 mini, 2026-10-06). The job then
     # takes the file over from the end event instead of being stored as "???".
-    def _adoptFileFromEndPayload(self, payload):
+    # A start reported again, after a pause, may name it earlier. Returns whether it was taken.
+    def _adoptFileFromPayload(self, payload):
         printJobModel = self._currentPrintJobModel
         if (
             payload == None
             or self._isPlaceholderFilePath(printJobModel.filePathName) == False
         ):
-            return
+            return False
         endPath = payload.get("path")
         if self._isPlaceholderFilePath(endPath):
-            return
+            return False
 
         self._logger.info(
             "The print job started without its file ('"
             + str(printJobModel.filePathName)
             + "'), taking '"
             + str(endPath)
-            + "' from the end event"
+            + "' from a later event"
         )
         printJobModel.filePathName = endPath
         endName = payload.get("name")
@@ -2285,6 +2540,7 @@ class PrintJobHistoryExtendedPlugin(
             printJobModel.fileOrigin = payload.get("origin")
         if payload.get("size") != None:
             printJobModel.fileSize = payload.get("size")
+        return True
 
     # The end event is supposed to name the file, but after a printer error OctoPrint
     # 2.0.0rc5 fires PrintFailed with the payload of the Disconnected event instead:
@@ -2373,41 +2629,36 @@ class PrintJobHistoryExtendedPlugin(
 
             # - Core Data
             self._currentPrintJobModel.printEndDateTime = datetime.datetime.now()
-            self._currentPrintJobModel.duration = (
-                self._currentPrintJobModel.printEndDateTime
-                - self._currentPrintJobModel.printStartDateTime
-            ).total_seconds()
+            self._endPause(self._currentPrintJobModel)
+            notPrintingSeconds = self._currentPrintJobModel.pausedSeconds
+            if self._currentPrintJobModel.cancelingSince != None:
+                notPrintingSeconds += (
+                    time.monotonic() - self._currentPrintJobModel.cancelingSince
+                )
+            self._currentPrintJobModel.duration = max(
+                0.0,
+                DateTimeUtils.calcDurationInSeconds(
+                    self._currentPrintJobModel.printEndDateTime,
+                    self._currentPrintJobModel.printStartDateTime,
+                )
+                - notPrintingSeconds,
+            )
+            if notPrintingSeconds > 0:
+                self._logger.info(
+                    "Print time '"
+                    + str(round(self._currentPrintJobModel.duration))
+                    + "' seconds, without '"
+                    + str(round(notPrintingSeconds))
+                    + "' seconds of pausing and canceling"
+                )
             self._currentPrintJobModel.printStatusResult = printStatus
 
             # Everything between here and insertPrintJob is enrichment: each step may fail on
             # its own, the print job record itself must always be stored.
 
             # - Slicer Settings
-            # Check the expressions first: the parser needs a real file on disk, and a
-            # printer-hosted print has none. Without expressions there is nothing to read
-            # anyway, so the file manager is not touched at all in the default config.
             try:
-                slicerSettingsExpressions = self._settings.get(
-                    [SettingsKeys.SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION]
-                )
-                if (
-                    slicerSettingsExpressions != None
-                    and len(slicerSettingsExpressions) != 0
-                ):
-                    selectedFile = self._resolveFileOnDisk(
-                        payload.get("origin"), payload.get("path")
-                    )
-                    if selectedFile != None:
-                        slicerSettings = SlicerSettingsParser(
-                            self._logger
-                        ).extractSlicerSettings(selectedFile, slicerSettingsExpressions)
-                        if (
-                            slicerSettings.settingsAsText != None
-                            and len(slicerSettings.settingsAsText) != 0
-                        ):
-                            self._currentPrintJobModel.slicerSettingsAsText = (
-                                slicerSettings.settingsAsText
-                            )
+                self._assignSlicerSettings(self._currentPrintJobModel, payload)
             except Exception as e:
                 self._logger.exception(
                     "Could not read slicer settings, storing the print job without them: "
@@ -2481,48 +2732,14 @@ class PrintJobHistoryExtendedPlugin(
             if self._settings.get_boolean(
                 [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT]
             ):
-                self._settings.set_int(
-                    [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID],
-                    databaseId,
-                )
-                self._settings.save()
-
                 # inform client to show job edit dialog
                 printJobModel = self._databaseManager.loadPrintJob(databaseId)
-
-                # check the correct status (redundant code, see event client_open)
-                printJobItem = None
-                showDisplayAfterPrintMode = self._settings.get(
-                    [SettingsKeys.SETTINGS_KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE]
-                )
-                printJobModelStatus = printJobModel.printStatusResult
-
-                if (
-                    showDisplayAfterPrintMode
-                    == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_SUCCESSFUL
-                ):
-                    # show only when successful
-                    if "success" == printJobModelStatus:
-                        printJobItem = TransformPrintJob2JSON.transformPrintJobModel(
-                            printJobModel, self._file_manager
-                        )
-                elif (
-                    showDisplayAfterPrintMode
-                    == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_FAILED
-                ):
-                    if (
-                        "failed" == printJobModelStatus
-                        or "canceled" == printJobModelStatus
-                    ):
-                        printJobItem = TransformPrintJob2JSON.transformPrintJobModel(
-                            printJobModel, self._file_manager
-                        )
-
+                printJobItem = self._printJobItemForDialogAfterPrint(printJobModel)
+                # Remember it for browsers that open later; a job the mode skips is not kept
+                if printJobItem != None:
+                    self._pendingDialogStore.set(databaseId)
                 else:
-                    # always
-                    printJobItem = TransformPrintJob2JSON.transformPrintJobModel(
-                        printJobModel, self._file_manager
-                    )
+                    self._pendingDialogStore.clear()
 
             # inform client for a reload (and show dialog)
             # SpoolManagerExtended books the filament a moment after us, so the job is stored
@@ -2944,61 +3161,19 @@ class PrintJobHistoryExtendedPlugin(
             if self._settings.get_boolean(
                 [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT]
             ):
-                printJobId = self._settings.get_int(
-                    [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID]
-                )
-                if not printJobId == None:
-                    try:
-                        printJobModel = self._databaseManager.loadPrintJob(printJobId)
-
-                        # check the correct status
-                        printJobItem = None
-                        showDisplayAfterPrintMode = self._settings.get(
-                            [SettingsKeys.SETTINGS_KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE]
-                        )
-                        printJobModelStatus = printJobModel.printStatusResult
-
-                        if (
-                            showDisplayAfterPrintMode
-                            == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_SUCCESSFUL
-                        ):
-                            # show only when successful
-                            if "success" == printJobModelStatus:
-                                printJobItem = (
-                                    TransformPrintJob2JSON.transformPrintJobModel(
-                                        printJobModel, self._file_manager
-                                    )
-                                )
-                        elif (
-                            showDisplayAfterPrintMode
-                            == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_FAILED
-                        ):
-                            if (
-                                "failed" == printJobModelStatus
-                                or "canceled" == printJobModelStatus
-                            ):
-                                printJobItem = (
-                                    TransformPrintJob2JSON.transformPrintJobModel(
-                                        printJobModel, self._file_manager
-                                    )
-                                )
-                        else:
-                            # always
-                            printJobItem = TransformPrintJob2JSON.transformPrintJobModel(
-                                printJobModel, self._file_manager
-                            )
-
+                printJobId = self._pendingDialogStore.get()
+                if printJobId != None:
+                    printJobModel = self._databaseManager.loadPrintJob(printJobId)
+                    printJobItem = self._printJobItemForDialogAfterPrint(printJobModel)
+                    if printJobItem != None:
                         payload = {
                             "action": "showPrintJobDialogAfterClientConnection",
                             "printJobItem": printJobItem,
                         }
                         self._sendDataToClient(payload)
-                    except DoesNotExist:
-                        self._settings.remove(
-                            [
-                                SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID
-                            ]
-                        )
+                    else:
+                        # deleted meanwhile, or the mode was changed
+                        self._pendingDialogStore.clear()
 
             # The setting holds the dict built by _sendMessageConfirmToClient, so it is indexed,
             # not attribute-accessed. Nothing writes this setting yet; the pending-message path
@@ -3016,6 +3191,9 @@ class PrintJobHistoryExtendedPlugin(
 
         elif Events.PRINT_STARTED == event:
             self._printJobStarted(payload)
+
+        elif Events.PRINTER_STATE_CHANGED == event:
+            self._trackPrinterState(payload.get("state_id"))
 
         elif (
             "DisplayLayerProgress_layerChanged" == event
@@ -3036,6 +3214,8 @@ class PrintJobHistoryExtendedPlugin(
             self._onSpoolUsageBookedByPeer(payload)
         elif "plugin_spoolmanagerextended_print_job_usage_booked" == event:
             self._onPrintJobUsageBookedByPeer(payload)
+        elif "plugin_MaintenanceManagerProPlus_job_maintenance_report" == event:
+            self._onMaintenanceReportByPeer(payload)
         pass
 
     def _buildDatabaseSettingsFromPluginSettings(self):
@@ -3139,13 +3319,43 @@ class PrintJobHistoryExtendedPlugin(
 
         flask.abort(400, description="Unknown action: " + str(action))
 
+    def _movePendingDialogOutOfSettings(self):
+        # Older versions kept the pending job id in config.yaml; move it to the data folder.
+        key = [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID]
+        try:
+            legacyId = StringUtils.transformToIntOrNone(self._settings.get(key))
+            if legacyId != None:
+                self._pendingDialogStore.set(legacyId)
+            self._settings.remove(key)
+        except Exception as e:
+            self._logger.warning("Could not move the pending print job dialog: " + str(e))
+
+    def _printJobItemForDialogAfterPrint(self, printJobModel):
+        """The job as sent to the edit dialog, or None if the dialog mode skips it."""
+        if printJobModel == None:
+            return None
+        mode = self._settings.get(
+            [SettingsKeys.SETTINGS_KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE]
+        )
+        status = printJobModel.printStatusResult
+        if mode == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_SUCCESSFUL:
+            show = status == "success"
+        elif mode == SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_FAILED:
+            show = status in ("failed", "canceled")
+        else:
+            show = True
+        if not show:
+            return None
+        return TransformPrintJob2JSON.transformPrintJobModel(
+            printJobModel, self._file_manager
+        )
+
     ##~~ SettingsPlugin mixin
     def get_settings_defaults(self):
         settings = dict(installed_version=self._plugin_version)
         ## General
         settings[SettingsKeys.SETTINGS_KEY_PLUGIN_DEPENDENCY_CHECK] = True
         settings[SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT] = True
-        settings[SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID] = None
         settings[SettingsKeys.SETTINGS_KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE] = (
             SettingsKeys.KEY_SHOWPRINTJOBDIALOGAFTERPRINT_MODE_SUCCESSFUL
         )
@@ -3311,6 +3521,8 @@ class PrintJobHistoryExtendedPlugin(
         # core UI here.
         return dict(
             js=[
+                "js/PrintJobHistoryExtended-Calendar.js",
+                "js/PrintJobHistoryExtended-CalendarView.js",
                 "js/PrintJobHistoryExtended.js",
                 "js/PrintJobHistoryExtended-APIClient.js",
                 "js/PrintJobHistoryExtended-PluginCheckDialog.js",
@@ -3351,16 +3563,14 @@ class PrintJobHistoryExtendedPlugin(
                 current=self._plugin_version,
                 # Note the key is "commitish", not "comittish": a misspelled key is silently  # codespell:ignore comittish
                 # ignored, which makes the branch restriction have no effect at all.
-                stable_branch=dict(
-                    name="Only Release", branch="main", commitish=["main"]
-                ),
-                # The pre-release channel needs its own key: OctoPrint treats a channel named
-                # like the stable branch as stable. All releases are tagged on main.
+                # Pre-releases are offered only on the pre-release channel; its key must
+                # differ from the stable branch, or OctoPrint treats the channel as stable.
+                stable_branch=dict(name="Stable", branch="main", commitish=["main"]),
                 prerelease_branches=[
                     dict(
-                        name="Release & Pre-Release",
+                        name="Pre-release",
                         branch="prerelease",
-                        commitish=["main"],
+                        commitish=["main", "dev"],
                     )
                 ],
                 # force_base is deliberately NOT set: it would compare only the base version

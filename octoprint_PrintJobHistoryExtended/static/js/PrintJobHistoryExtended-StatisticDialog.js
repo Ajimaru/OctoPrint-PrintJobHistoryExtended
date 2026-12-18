@@ -1,3 +1,15 @@
+/**
+ * Dialog with the statistics of the print jobs matching the table filter.
+ *
+ * Author: Ajimaru, based on work of OllisGit
+ * License: AGPLv3
+ */
+
+/**
+ * Statistics of the shown print jobs.
+ *
+ * @constructor
+ */
 function StatisticDialog() {
     "use strict";
 
@@ -21,17 +33,33 @@ function StatisticDialog() {
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// INIT
 
+    /**
+     * Keeps the API client for later calls.
+     *
+     * @param {Object} apiClient - PrintJobHistoryExtendedAPIClient.
+     */
     this.init = function (apiClient) {
         self.apiClient = apiClient;
 
         self.statisticDialog = $("#dialog_printJobHistoryExtended_statistic");
     };
 
+    /**
+     * Whether init() has run.
+     *
+     * @returns {boolean} True once initialized.
+     */
     this.isInitialized = function () {
         return self.apiClient != null;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SHOW DIALOG
+    /**
+     * Loads the statistics for the table's filter and opens the dialog.
+     *
+     * @param {Object} tableQuery - Filter and timeframe of the table.
+     * @param {function(boolean)} closeDialogHandler - Called on close.
+     */
     this.showDialog = function (tableQuery, closeDialogHandler) {
         self.tableQuery = tableQuery;
         self.closeDialogHandler = closeDialogHandler;
@@ -57,6 +85,7 @@ function StatisticDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SOME FUNCTIONs
+    /** Loads the statistics for the stored query. */
     self.loadStatistics = function () {
         self.apiClient.callLoadStatisticsByQuery(
             self.tableQuery,
@@ -76,6 +105,7 @@ function StatisticDialog() {
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// CLOSE
+    /** Closes the dialog. */
     this.closeDialog = function () {
         self.statisticDialog.modal("hide");
 

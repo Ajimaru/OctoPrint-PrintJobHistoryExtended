@@ -28,7 +28,7 @@ from playhouse.pool import PooledMySQLDatabase
 from playhouse.shortcuts import model_to_dict
 
 from octoprint_PrintJobHistoryExtended.api import TransformPrintJob2JSON
-from octoprint_PrintJobHistoryExtended.common import StringUtils
+from octoprint_PrintJobHistoryExtended.common import PrintCalendar, StringUtils
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
@@ -44,7 +44,7 @@ from octoprint_PrintJobHistoryExtended.WrappedLoggingHandler import WrappedLoggi
 FORCE_CREATE_TABLES = False
 SQL_LOGGING = False
 
-CURRENT_DATABASE_SCHEME_VERSION = 10
+CURRENT_DATABASE_SCHEME_VERSION = 12
 
 # Scheme versions below this one can only be migrated on a local SQLite database, because the
 # migration scripts for 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted identifiers, the
@@ -71,6 +71,16 @@ SAFE_SQL_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 
 # List all Models
 MODELS = [PluginMetaDataModel, PrintJobModel, FilamentModel, TemperatureModel, CostModel]
+
+
+def filamentsForStatistic(filaments):
+    """Filament entries of one job to count in the statistic.
+
+    Recorded jobs carry one entry per tool plus their "total"; counting both would count
+    everything twice. Imported jobs carry only the "total", which is then used.
+    """
+    perTool = [filla for filla in filaments if filla.toolId != "total"]
+    return perTool or [filla for filla in filaments if filla.toolId == "total"]
 
 
 class DatabaseManager:
@@ -362,6 +372,8 @@ class DatabaseManager:
             self._upgradeFrom7To8,
             self._upgradeFrom8To9,
             self._upgradeFrom9To10,
+            self._upgradeFrom10To11,
+            self._upgradeFrom11To12,
         ]
 
         # Migrations 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted identifiers, the
@@ -389,6 +401,66 @@ class DatabaseManager:
             )
             migrationFunctions[migrationMethodIndex]()
             pass
+        pass
+
+    def _upgradeFrom11To12(self):
+        self._logger.info(" Starting 11 -> 12")
+        # What is changed:
+        # - CostModel:
+        # 	- Add Column: sparePartsCost
+        #
+        # MaintenanceManagerProPlus reports what the spare parts a print wore cost.
+        tableName = self._assertSafeSQLIdentifier("pjh_costmodel")
+        columnNames = [column.name for column in self._database.get_columns(tableName)]
+        floatColumnType = (
+            "DOUBLE" if self._databaseSettings.useExternal == True else "REAL"
+        )
+
+        # Checked first so a half-applied migration still completes.
+        if "sparePartsCost" in columnNames:
+            self._logger.info(
+                "  column 'sparePartsCost' already present, skipping ALTER TABLE"
+            )
+        else:
+            self._database.execute_sql(
+                "ALTER TABLE "
+                + tableName
+                + " ADD COLUMN sparePartsCost "
+                + floatColumnType
+            )
+
+        PluginMetaDataModel.update(value="12").where(
+            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+        ).execute()
+
+        self._logger.info(" Successfully 11 -> 12")
+        pass
+
+    def _upgradeFrom10To11(self):
+        self._logger.info(" Starting 10 -> 11")
+        # What is changed:
+        # - PrintJobModel:
+        # 	- Add Column: maintenanceReport
+        #
+        # MaintenanceManagerProPlus reports what a print wore; the job keeps it as JSON.
+        tableName = self._assertSafeSQLIdentifier("pjh_printjobmodel")
+        columnNames = [column.name for column in self._database.get_columns(tableName)]
+
+        # Checked first so a half-applied migration still completes.
+        if "maintenanceReport" in columnNames:
+            self._logger.info(
+                "  column 'maintenanceReport' already present, skipping ALTER TABLE"
+            )
+        else:
+            self._database.execute_sql(
+                "ALTER TABLE " + tableName + " ADD COLUMN maintenanceReport TEXT"
+            )
+
+        PluginMetaDataModel.update(value="11").where(
+            PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+        ).execute()
+
+        self._logger.info(" Successfully 10 -> 11")
         pass
 
     def _upgradeFrom9To10(self):
@@ -1643,10 +1715,7 @@ class DatabaseManager:
 
             allFilaments = job.getFilamentModels()
             if allFilaments != None:
-                for filla in allFilaments:
-                    if filla.toolId == "total":
-                        # exclude totals, otherwise everything is counted twice
-                        continue
+                for filla in filamentsForStatistic(allFilaments):
                     if StringUtils.isEmpty(filla.usedLength) == False:
                         length = length + filla.usedLength
                     if StringUtils.isEmpty(filla.usedWeight) == False:
@@ -1857,7 +1926,7 @@ class DatabaseManager:
                 # 						 &
                 # 						 ((PrintJobModel.printStartDateTime == endDate) | ( PrintJobModel.printStartDateTime <  startDate)) )
                 myQuery = myQuery.where(
-                    (PrintJobModel.printStartDateTime > startDateTime)
+                    (PrintJobModel.printStartDateTime >= startDateTime)
                     & (PrintJobModel.printStartDateTime < endDateTime)
                 )
         # - search query (only filename)
@@ -1877,6 +1946,57 @@ class DatabaseManager:
                 myQuery = myQuery.where(PrintJobModel.instanceName == instanceNameValue)
                 pass
         return myQuery
+
+    def loadCalendarJobs(self, startDay, endDay, instanceName):
+        """Jobs started from startDay to endDay (both included) and their filament in grams.
+
+        Only the columns the calendar shows, in two queries: the full models would pull
+        filaments, temperatures and costs with three more queries per job.
+        """
+        start, end = PrintCalendar.dayRange(startDay, endDay)
+
+        def inRange(query):
+            query = query.where(
+                (PrintJobModel.printStartDateTime >= start)
+                & (PrintJobModel.printStartDateTime < end)
+            )
+            if StringUtils.isEmpty(instanceName) == False and instanceName != "all":
+                query = query.where(PrintJobModel.instanceName == instanceName)
+            return query
+
+        def doLoad():
+            jobs = list(
+                inRange(
+                    PrintJobModel.select(
+                        PrintJobModel.databaseId,
+                        PrintJobModel.fileName,
+                        PrintJobModel.printStartDateTime,
+                        PrintJobModel.printEndDateTime,
+                        PrintJobModel.duration,
+                        PrintJobModel.printStatusResult,
+                        PrintJobModel.instanceName,
+                    )
+                ).order_by(PrintJobModel.printStartDateTime, PrintJobModel.databaseId)
+            )
+            filamentsByJob = {}
+            filaments = inRange(
+                FilamentModel.select(
+                    FilamentModel.printJob, FilamentModel.toolId, FilamentModel.usedWeight
+                ).join(PrintJobModel)
+            )
+            for filla in filaments:
+                filamentsByJob.setdefault(filla.printJob_id, []).append(filla)
+            weights = {}
+            for jobId, fillas in filamentsByJob.items():
+                weight = 0.0
+                for filla in filamentsForStatistic(fillas):
+                    # SQLite keeps whatever was imported, an empty string included
+                    if isinstance(filla.usedWeight, (int, float)):
+                        weight += filla.usedWeight
+                weights[jobId] = weight
+            return jobs, weights
+
+        return self._executeWithRetry(doLoad, "loadCalendarJobs")
 
     def loadKnownInstanceNames(self):
         """Distinct instance names present in the database, for the filter UI."""

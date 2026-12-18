@@ -119,6 +119,224 @@ class EndPayloadTestCase(unittest.TestCase):
         plugin._capturePrintJobData.assert_not_called()
 
 
+class PauseTestCase(unittest.TestCase):
+    """A paused print: the duration and the printer cost leave the pause out."""
+
+    def setUp(self):
+        self.now = 1000.0
+        clock = mock.patch(
+            "octoprint_PrintJobHistoryExtended.time.monotonic", lambda: self.now
+        )
+        clock.start()
+        self.addCleanup(clock.stop)
+
+        self.plugin = createPlugin()
+        self.plugin._settings = mock.Mock()
+        self.plugin._settings.get.side_effect = lambda path: (
+            SettingsKeys.KEY_CAPTURE_PRINTJOBHISTORY_MODE_ALWAYS
+            if path == [SettingsKeys.SETTINGS_KEY_CAPTURE_PRINTJOBHISTORY_MODE]
+            else None
+        )
+        self.plugin._resetableFileLogHandler = mock.Mock()
+        for step in ("_grabImage", "_createAndAssignFilamentModel"):
+            setattr(self.plugin, step, mock.Mock())
+        self.plugin._calculateCostData = mock.Mock(
+            return_value=dict.fromkeys(
+                (
+                    "totalCosts",
+                    "filamentCost",
+                    "electricityCost",
+                    "electricityKwh",
+                    "printerCost",
+                    "costSource",
+                    "withDefaultSpoolValues",
+                )
+            )
+        )
+        # stops right after the job was handed to the database
+        self.plugin._databaseManager.insertPrintJob.return_value = None
+
+        self.printJob = createStartedPrintJob()
+        self.plugin._currentPrintJobModel = self.printJob
+
+    def changeState(self, stateId, secondsLater=0):
+        self.now += secondsLater
+        self.plugin.on_event("PrinterStateChanged", {"state_id": stateId})
+
+    def captureAfter(self, seconds):
+        """Ends the print this many seconds after its start."""
+        end = PRINT_START + datetime.timedelta(seconds=seconds)
+        with mock.patch(
+            "octoprint_PrintJobHistoryExtended.datetime.datetime"
+        ) as dateTimeClass:
+            dateTimeClass.now.return_value = end
+            self.plugin._capturePrintJobData("success", {})
+        self.assertEqual(self.printJob.printStartDateTime, PRINT_START)
+        self.assertEqual(self.printJob.printEndDateTime, end)
+        return self.printJob.duration
+
+    def test_withoutAPauseTheDurationIsStartToEnd(self):
+        self.changeState("PRINTING")
+        self.assertEqual(self.captureAfter(900), 900)
+
+    def test_everyPauseIsLeftOut(self):
+        self.changeState("PAUSING", 100)
+        self.changeState("PAUSED", 5)
+        self.changeState("RESUMING", 60)
+        self.changeState("PRINTING", 2)
+        self.changeState("PAUSED", 100)
+        self.changeState("PRINTING", 40)
+
+        # a pause ends when the printer prints again
+        self.assertEqual(self.captureAfter(900), 798)
+
+    def test_theTimeToCancelIsLeftOut(self):
+        # the Moonraker connector reports the end only once the printer rests
+        self.changeState("PRINTING")
+        self.changeState("CANCELLING", 200)
+        self.changeState("CANCELLING", 20)
+        self.now += 69
+        self.assertEqual(self.captureAfter(289), 200)
+
+    def test_aCancelDuringAPauseLeavesBothOut(self):
+        self.changeState("PAUSED", 100)
+        self.changeState("CANCELLING", 50)
+        self.now += 10
+        self.assertEqual(self.captureAfter(160), 100)
+
+    def test_aCancelThatFailsCountsOn(self):
+        self.changeState("CANCELLING", 100)
+        self.changeState("PRINTING", 5)
+        self.now += 50
+        self.assertEqual(self.captureAfter(155), 155)
+
+    def test_aJobEndingWhilePausedLeavesTheOpenPauseOut(self):
+        self.changeState("PAUSED", 100)
+        self.now += 300
+        self.assertEqual(self.captureAfter(400), 100)
+
+    def test_costsUseThePrintTimeAndTheWholeWindow(self):
+        self.changeState("PAUSED", 100)
+        self.changeState("PRINTING", 300)
+        self.captureAfter(900)
+
+        _, printTime, start, end = self.plugin._calculateCostData.call_args.args
+        self.assertEqual(printTime, 600)
+        self.assertEqual((end - start).total_seconds(), 900)
+
+    def test_jobWithoutDurationFallsBackToStartAndEnd(self):
+        self.printJob.printEndDateTime = PRINT_START + datetime.timedelta(seconds=42)
+        self.assertEqual(self.plugin._printTimeInSeconds(self.printJob), 42)
+
+    def test_aStartWhilePausedIsTheResumeOfTheJob(self):
+        self.changeState("PAUSED", 100)
+        self.now += 50
+        self.plugin._printJobStarted(
+            {"origin": "local", "path": "folder/Rocket.gcode", "name": "Rocket.gcode"}
+        )
+
+        self.assertIs(self.plugin._currentPrintJobModel, self.printJob)
+        self.plugin._resetableFileLogHandler.resetLog.assert_not_called()
+        self.assertEqual(self.captureAfter(900), 850)
+
+    def test_everyEventTwiceKeepsTheJob(self):
+        # seen on an A1 mini while a lost connection lingered beside the new one
+        start = {"origin": "local", "path": "folder/Rocket.gcode", "name": "Rocket.gcode"}
+        self.changeState("PAUSED", 100)
+        self.changeState("PAUSED")
+        self.now += 50
+        for _ in range(2):
+            self.plugin._printJobStarted(start)
+            self.changeState("STARTING")
+
+        self.assertIs(self.plugin._currentPrintJobModel, self.printJob)
+        self.assertEqual(self.captureAfter(900), 850)
+
+    def test_aPrintStartedAtThePrinterTakesItsFileWhenItGoesOn(self):
+        self.plugin._rememberFileDataAtStartAsync = mock.Mock()
+        self.printJob.fileOrigin = "printer"
+        self.printJob.filePathName = self.printJob.fileName = "???"
+        self.changeState("PAUSED", 80)
+        for _ in range(2):
+            self.plugin._printJobStarted(
+                {
+                    "origin": "printer",
+                    "path": "rocket.gcode.3mf",
+                    "name": "rocket.gcode.3mf",
+                    "size": 7,
+                }
+            )
+
+        self.assertIs(self.plugin._currentPrintJobModel, self.printJob)
+        self.assertEqual(self.printJob.filePathName, "rocket.gcode.3mf")
+        self.assertEqual(self.printJob.fileSize, 7)
+        self.plugin._rememberFileDataAtStartAsync.assert_called_once()
+
+    def test_everyOtherStartIsANewJob(self):
+        self.plugin._rememberFileDataAtStartAsync = mock.Mock()
+        self.plugin._readAndAssignCurrentTemperatureDelayed = mock.Mock()
+        sameFile = {
+            "origin": "local",
+            "path": "folder/Rocket.gcode",
+            "name": "Rocket.gcode",
+            "size": 1,
+        }
+        # idle in between, as while the Bambu connector asks for the print options
+        self.changeState("OPERATIONAL")
+        self.plugin._printJobStarted(sameFile)
+        second = self.plugin._currentPrintJobModel
+        self.assertIsNot(second, self.printJob)
+
+        self.changeState("PAUSED")
+        self.plugin._printJobStarted(dict(sameFile, path="other.gcode"))
+        self.assertIsNot(self.plugin._currentPrintJobModel, second)
+        self.assertEqual(self.plugin._currentPrintJobModel.pausedSeconds, 0)
+        self.assertIsNone(self.plugin._currentPrintJobModel.pausedSince)
+
+    def test_aCancelDuringAPauseThatNoEventReportsEndsTheJob(self):
+        self.plugin._capturePrintJobData = mock.Mock()
+        self.changeState("PAUSED", 100)
+        self.changeState("OPERATIONAL", 30)
+
+        printStatus, payload = self.plugin._capturePrintJobData.call_args[0]
+        self.assertEqual(
+            (printStatus, payload["origin"], payload["path"]),
+            ("canceled", "local", "folder/Rocket.gcode"),
+        )
+        self.assertIsNone(self.plugin._currentPrintJobModel)
+        self.assertEqual(self.printJob.pausedSeconds, 30)
+
+        self.plugin.on_event("PrintFailed", {})
+        self.changeState("PAUSED")
+        self.changeState("OPERATIONAL")
+        self.plugin._capturePrintJobData.assert_called_once()
+
+    def test_aReportedCancelDuringAPauseIsCapturedOnce(self):
+        self.plugin._capturePrintJobData = mock.Mock()
+        self.changeState("PAUSED", 100)
+        self.changeState("CANCELLING", 30)
+        self.plugin._capturePrintJobData.assert_not_called()
+        self.plugin.on_event("PrintCancelled", {"path": "folder/Rocket.gcode"})
+        self.plugin.on_event("PrintFailed", {"path": "folder/Rocket.gcode"})
+        self.changeState("OPERATIONAL")
+
+        self.plugin._capturePrintJobData.assert_called_once()
+
+    def test_anIdlePrinterWithoutAPauseEndsNothing(self):
+        # the dialog of the Bambu connector between its two starts of a print
+        self.plugin._capturePrintJobData = mock.Mock()
+        self.changeState("STARTING")
+        self.changeState("OPERATIONAL", 5)
+
+        self.plugin._capturePrintJobData.assert_not_called()
+        self.assertIs(self.plugin._currentPrintJobModel, self.printJob)
+
+    def test_aPauseWithoutRunningJobIsIgnored(self):
+        self.plugin._currentPrintJobModel = None
+        self.changeState("PAUSED")
+        self.changeState("PRINTING")
+
+
 class LayerInfoTestCase(unittest.TestCase):
     def test_layerReportWithoutRunningJobIsIgnored(self):
         # DisplayLayerProgress reports the height of a hand-jogged Z axis as well
@@ -322,6 +540,18 @@ class SaveEditedPrintJobTestCase(unittest.TestCase):
         )
         # added up from the parts as stored, not from the rounded ones the dialog shows
         self.assertAlmostEqual(costs.totalCosts, 0.0133837 + 0.10 + 0.03788 + 1.50)
+
+    def test_sparePartsCountInTheTotal(self):
+        databaseId = self.storeCapturedJob()
+
+        stored = self.save(
+            databaseId,
+            self.roundedDialogJson(sparePartsCost="0.42"),
+        )
+
+        costs = stored.getCosts()
+        self.assertEqual(costs.sparePartsCost, 0.42)
+        self.assertAlmostEqual(costs.totalCosts, 0.0133837 + 0.00175 + 0.03788 + 0.42)
 
     def test_untouchedStartTimeIsNoChange(self):
         self.assertEqual(
@@ -835,7 +1065,7 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
         printJob = self.createAdoptedJob()
         plugin._currentPrintJobModel = printJob
 
-        plugin._adoptFileFromEndPayload(
+        plugin._adoptFileFromPayload(
             {"origin": "printer", "path": "cache/rocket.gcode.3mf"}
         )
 
@@ -849,10 +1079,8 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
         printJob = self.createAdoptedJob()
         plugin._currentPrintJobModel = printJob
 
-        plugin._adoptFileFromEndPayload(
-            {"origin": "printer", "path": "???", "name": "???"}
-        )
-        plugin._adoptFileFromEndPayload({"connector": "bambu"})
+        plugin._adoptFileFromPayload({"origin": "printer", "path": "???", "name": "???"})
+        plugin._adoptFileFromPayload({"connector": "bambu"})
 
         self.assertEqual((printJob.filePathName, printJob.fileName), ("???", "???"))
 
@@ -861,13 +1089,157 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
         printJob = createStartedPrintJob()
         plugin._currentPrintJobModel = printJob
 
-        plugin._adoptFileFromEndPayload(
+        plugin._adoptFileFromPayload(
             {"origin": "printer", "path": "other.gcode", "name": "other.gcode"}
         )
 
         self.assertEqual(
             (printJob.fileOrigin, printJob.filePathName), ("local", "folder/Rocket.gcode")
         )
+
+
+EXPRESSIONS = ";(.*)=(.*)\n;   (.*),(.*)"
+BAMBU_GCODE = (
+    "; CONFIG_BLOCK_START\n; layer_height = 0.2\n; CONFIG_BLOCK_END\n"
+    + "".join("G1 X%d\n" % i for i in range(20))
+)
+
+
+def createPluginForSlicerSettings(expressions=EXPRESSIONS, canReadFiles=True):
+    plugin = createPlugin()
+    plugin._settings = mock.Mock()
+    plugin._settings.get.side_effect = lambda path: (
+        expressions
+        if path == [SettingsKeys.SETTINGS_KEY_SLICERSETTINGS_KEYVALUE_EXPRESSION]
+        else None
+    )
+    plugin._file_manager = mock.Mock()
+    plugin._file_manager.capabilities.return_value.read_file = canReadFiles
+    plugin._printer = mock.Mock()
+    plugin._printer.current_job = None
+    return plugin
+
+
+class SlicerSettingsTestCase(unittest.TestCase):
+    """Slicer settings of printer-hosted files (Bambu, Moonraker), read at the start."""
+
+    def test_printerFileIsDownloadedAndParsed(self):
+        import io
+        import zipfile
+
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as zipFile:
+            zipFile.writestr("Metadata/plate_1.gcode", "; layer_height = 0.28\n")
+            zipFile.writestr("Metadata/plate_2.gcode", BAMBU_GCODE)
+        buffer.seek(0)
+        plugin = createPluginForSlicerSettings()
+        plugin._file_manager.file_exists.side_effect = lambda origin, path: (
+            path == "rocket.gcode.3mf"
+        )
+        plugin._file_manager.read_file.return_value = buffer
+        plugin._printer.current_job = mock.Mock(plate=2)
+
+        text = plugin._readPrinterFileSlicerSettings("printer", "rocket.gcode.3mf")
+
+        self.assertIn("; layer_height = 0.2\n", text)
+        plugin._file_manager.read_file.assert_called_once_with(
+            "printer", "rocket.gcode.3mf"
+        )
+
+    def test_reportedPathIsMappedToTheFileOnStorage(self):
+        import io
+
+        plugin = createPluginForSlicerSettings()
+        plugin._file_manager.file_exists.side_effect = lambda origin, path: (
+            path == "rocket.gcode"
+        )
+        plugin._file_manager.read_file.return_value = io.BytesIO(BAMBU_GCODE.encode())
+
+        text = plugin._readPrinterFileSlicerSettings("printer", "rocket.gcode.3mf")
+
+        self.assertIn("layer_height", text)
+        plugin._file_manager.read_file.assert_called_once_with("printer", "rocket.gcode")
+
+    def test_nothingIsDownloadedWithoutExpressions(self):
+        plugin = createPluginForSlicerSettings(expressions="")
+
+        self.assertEqual(
+            plugin._readPrinterFileSlicerSettings("printer", "a.gcode"), None
+        )
+        plugin._file_manager.read_file.assert_not_called()
+
+    def test_nothingIsDownloadedFromAStorageThatCannotReadFiles(self):
+        plugin = createPluginForSlicerSettings(canReadFiles=False)
+
+        self.assertEqual(plugin._readPrinterFileSlicerSettings("sdcard", "a.gco"), None)
+        plugin._file_manager.read_file.assert_not_called()
+
+    def test_startRemembersTheSlicerSettings(self):
+        plugin = createPluginWithSpoolManager(
+            createSpoolManager(jobFilamentUsage={"tool0": {"length": 310.0}})
+        )
+        plugin._readFilePreviewImage = mock.Mock(return_value=b"png-bytes")
+        plugin._readPrinterFileSlicerSettings = mock.Mock(return_value="; a = 1\n")
+        printJob = createStartedPrintJob()
+        plugin._currentPrintJobModel = printJob
+
+        plugin._rememberFileDataAtStart(printJob, "printer", "rocket.gcode.3mf")
+
+        self.assertEqual(printJob.slicerSettingsAtStart, "; a = 1\n")
+        plugin._readPrinterFileSlicerSettings.assert_called_once_with(
+            "printer", "rocket.gcode.3mf"
+        )
+
+    def test_failingSlicerReadKeepsTheOtherFileData(self):
+        plugin = createPluginWithSpoolManager(
+            createSpoolManager(jobFilamentUsage={"tool0": {"length": 310.0}})
+        )
+        plugin._readFilePreviewImage = mock.Mock(return_value=b"png-bytes")
+        plugin._readPrinterFileSlicerSettings = mock.Mock(
+            side_effect=RuntimeError("ftps")
+        )
+        printJob = createStartedPrintJob()
+        plugin._currentPrintJobModel = printJob
+
+        plugin._rememberFileDataAtStart(printJob, "printer", "rocket.gcode.3mf")
+
+        self.assertEqual(printJob.calculatedFilamentAtStart, {"tool0": {"length": 310.0}})
+        self.assertEqual(printJob.previewImageAtStart, b"png-bytes")
+        self.assertEqual(printJob.slicerSettingsAtStart, None)
+
+    def test_captureTakesTheSettingsFromTheStart(self):
+        plugin = createPluginForSlicerSettings()
+        printJob = createStartedPrintJob()
+        printJob.slicerSettingsAtStart = "; layer_height = 0.2\n"
+
+        plugin._assignSlicerSettings(
+            printJob, {"origin": "printer", "path": "rocket.gcode.3mf"}
+        )
+
+        self.assertEqual(printJob.slicerSettingsAsText, "; layer_height = 0.2\n")
+
+    def test_captureOfALocalFileParsesTheFile(self):
+        plugin = createPluginForSlicerSettings()
+        printJob = createStartedPrintJob()
+        printJob.slicerSettingsAtStart = "; stale = 1\n"
+        with tempfile.NamedTemporaryFile("w", suffix=".gcode", delete=False) as gcode:
+            gcode.write(BAMBU_GCODE)
+        self.addCleanup(os.remove, gcode.name)
+        plugin._file_manager.path_on_disk.return_value = gcode.name
+
+        plugin._assignSlicerSettings(printJob, {"origin": "local", "path": "a.gcode"})
+
+        self.assertIn("layer_height", printJob.slicerSettingsAsText)
+        self.assertNotIn("stale", printJob.slicerSettingsAsText)
+
+    def test_captureWithoutExpressionsStoresNone(self):
+        plugin = createPluginForSlicerSettings(expressions="")
+        printJob = createStartedPrintJob()
+        printJob.slicerSettingsAtStart = "; a = 1\n"
+
+        plugin._assignSlicerSettings(printJob, {"origin": "printer", "path": "a.gcode"})
+
+        self.assertEqual(printJob.slicerSettingsAsText, None)
 
 
 class TasmotaSetupTestCase(unittest.TestCase):
