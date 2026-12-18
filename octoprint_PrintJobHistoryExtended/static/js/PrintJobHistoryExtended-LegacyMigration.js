@@ -13,6 +13,7 @@
  *
  * @constructor
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function PrintJobHistoryExtendedLegacyMigration() {
     "use strict";
 

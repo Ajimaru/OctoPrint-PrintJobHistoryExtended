@@ -10,6 +10,7 @@
  *
  * @constructor
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function PrintJobHistoryExtendedEditDialog() {
     "use strict";
 
@@ -175,10 +176,6 @@ function PrintJobHistoryExtendedEditDialog() {
         self.snapshotImage.attr("src", snapshotUrl + "?" + new Date().getTime()); // new Date == cache breaker
     }
 
-    function _restoreSnapshotImageSource() {
-        _setSnapshotImageSource(self.lastSnapshotImageSource);
-    }
-
     self.isSlicerSettingsPresent = ko.observable(false);
     self.isTechnicalLogPresent = ko.observable(false);
     self.isMaintenanceReportPresent = ko.observable(false);
@@ -267,7 +264,7 @@ function PrintJobHistoryExtendedEditDialog() {
 
                 self.snapshotUploadInProgress(false);
             },
-            fail: function (e, data) {
+            fail: function (_e, _data) {
                 new PNotify({
                     title: gettext("Something went wrong"),
                     text: gettext(
@@ -455,7 +452,6 @@ function PrintJobHistoryExtendedEditDialog() {
         self.imageDisplayMode(IMAGEDISPLAYMODE_SNAPSHOTIMAGE);
 
         // assign content to the Note-Section
-        var noteContent = null;
         if (printJobItemForEdit.noteDeltaFormat() == null) {
             // Fallback is text (if present), not Html
             if (printJobItemForEdit.noteText() != null) {
@@ -518,15 +514,17 @@ function PrintJobHistoryExtendedEditDialog() {
             }
         };
         self.printJobItemForEdit.printStartDateTimeFormatted.subscribe(
-            function (newValue) {
+            function (_newValue) {
                 calcDuration();
             }
         );
-        self.printJobItemForEdit.printEndDateTimeFormatted.subscribe(function (newValue) {
-            calcDuration();
-        });
+        self.printJobItemForEdit.printEndDateTimeFormatted.subscribe(
+            function (_newValue) {
+                calcDuration();
+            }
+        );
 
-        self.printJobItemForEdit.isRePrintable.subscribe(function (newValue) {
+        self.printJobItemForEdit.isRePrintable.subscribe(function (_newValue) {
             self.tooltipForSelection(self._buildTooltipForSelection());
         });
         self._refreshReprintableState();
@@ -721,7 +719,7 @@ function PrintJobHistoryExtendedEditDialog() {
         self.apiClient.callStorePrintJob(
             self.printJobItemForEdit.databaseId(),
             self.printJobItemForEdit,
-            function (allPrintJobsResponse) {
+            function (_allPrintJobsResponse) {
                 // Saved, so there is nothing left to warn about.
                 self._discardChangeSnapshot();
                 self.editPrintJobItemDialog.modal("hide");
@@ -737,7 +735,7 @@ function PrintJobHistoryExtendedEditDialog() {
         if (result == true) {
             self.apiClient.callRemovePrintJob(
                 self.printJobItemForEdit.databaseId(),
-                function (responseData) {
+                function (_responseData) {
                     // The job is gone - warning about unsaved edits to it would be absurd.
                     self._discardChangeSnapshot();
                     self.editPrintJobItemDialog.modal("hide");
@@ -845,12 +843,12 @@ function PrintJobHistoryExtendedEditDialog() {
         }
         self.apiClient.callSelectPrintJobForPrinting(
             self.printJobItemForEdit.databaseId(),
-            function (responseData) {
+            function (_responseData) {
                 self._discardChangeSnapshot();
                 self.editPrintJobItemDialog.modal("hide");
                 self.closeDialogHandler(true);
             },
-            function (errorData) {
+            function (_errorData) {
                 // Deliberately quiet: the server already sent the error popup. Showing one here
                 // as well would tell the user the same thing twice.
                 // The dialog stays open on purpose, so unsaved edits survive a failed selection.
@@ -920,7 +918,6 @@ function PrintJobHistoryExtendedEditDialog() {
         self.snapshotSuccessMessageSpan.hide();
         self.snapshotErrorMessageSpan.hide();
 
-        var newImageUrl = null;
         // check is in capture mode
         if (self.captureButtonText.text() == reCaptureText) {
             // SHOW VIDEOSTREAM

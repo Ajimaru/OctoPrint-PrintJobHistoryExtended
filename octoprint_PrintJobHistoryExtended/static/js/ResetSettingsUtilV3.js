@@ -26,6 +26,7 @@
  * @constructor
  * @param {Object} pluginSettings - The plugin's settings observables.
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function PrintJobHistoryExtendedResetSettingsUtilV3(pluginSettings) {
     "use strict";
 

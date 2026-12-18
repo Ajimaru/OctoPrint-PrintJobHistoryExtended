@@ -16,6 +16,7 @@
  * @param {string} defaultFilterName - `all`, `onlySuccess` or `onlyFailed`.
  * @param {boolean} [holdInitialLoad] - True: no query is sent until releaseLoad() is called.
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function PrintJobTableItemHelper(
     loadItemsFunction,
     defaultPageSize,
@@ -140,7 +141,7 @@ function PrintJobTableItemHelper(
         return tableQuery;
     };
 
-    self.currentPage.subscribe(function (newPageIndex) {
+    self.currentPage.subscribe(function (_newPageIndex) {
         self._loadItems();
     });
 
