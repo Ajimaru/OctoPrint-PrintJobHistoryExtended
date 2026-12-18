@@ -264,7 +264,7 @@ function PrintJobHistoryExtendedEditDialog() {
 
                 self.snapshotUploadInProgress(false);
             },
-            fail: function (_e, _data) {
+            fail: function () {
                 new PNotify({
                     title: gettext("Something went wrong"),
                     text: gettext(
@@ -513,18 +513,14 @@ function PrintJobHistoryExtendedEditDialog() {
                 }
             }
         };
-        self.printJobItemForEdit.printStartDateTimeFormatted.subscribe(
-            function (_newValue) {
-                calcDuration();
-            }
-        );
-        self.printJobItemForEdit.printEndDateTimeFormatted.subscribe(
-            function (_newValue) {
-                calcDuration();
-            }
-        );
+        self.printJobItemForEdit.printStartDateTimeFormatted.subscribe(function () {
+            calcDuration();
+        });
+        self.printJobItemForEdit.printEndDateTimeFormatted.subscribe(function () {
+            calcDuration();
+        });
 
-        self.printJobItemForEdit.isRePrintable.subscribe(function (_newValue) {
+        self.printJobItemForEdit.isRePrintable.subscribe(function () {
             self.tooltipForSelection(self._buildTooltipForSelection());
         });
         self._refreshReprintableState();
@@ -719,7 +715,7 @@ function PrintJobHistoryExtendedEditDialog() {
         self.apiClient.callStorePrintJob(
             self.printJobItemForEdit.databaseId(),
             self.printJobItemForEdit,
-            function (_allPrintJobsResponse) {
+            function () {
                 // Saved, so there is nothing left to warn about.
                 self._discardChangeSnapshot();
                 self.editPrintJobItemDialog.modal("hide");
@@ -735,7 +731,7 @@ function PrintJobHistoryExtendedEditDialog() {
         if (result == true) {
             self.apiClient.callRemovePrintJob(
                 self.printJobItemForEdit.databaseId(),
-                function (_responseData) {
+                function () {
                     // The job is gone - warning about unsaved edits to it would be absurd.
                     self._discardChangeSnapshot();
                     self.editPrintJobItemDialog.modal("hide");
@@ -843,12 +839,12 @@ function PrintJobHistoryExtendedEditDialog() {
         }
         self.apiClient.callSelectPrintJobForPrinting(
             self.printJobItemForEdit.databaseId(),
-            function (_responseData) {
+            function () {
                 self._discardChangeSnapshot();
                 self.editPrintJobItemDialog.modal("hide");
                 self.closeDialogHandler(true);
             },
-            function (_errorData) {
+            function () {
                 // Deliberately quiet: the server already sent the error popup. Showing one here
                 // as well would tell the user the same thing twice.
                 // The dialog stays open on purpose, so unsaved edits survive a failed selection.

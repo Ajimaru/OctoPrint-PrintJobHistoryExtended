@@ -105,7 +105,7 @@ $(function () {
         this.currencySymbol = ko.observable();
         this.withDefaultSpoolValues = ko.observable();
 
-        var recalculateTotalCosts = function (_newValue) {
+        var recalculateTotalCosts = function () {
             var filamentCost = toFloatOrZero(self.filamentCost());
             var electricityCost = toFloatOrZero(self.electricityCost());
             var printerCost = toFloatOrZero(self.printerCost());
@@ -660,7 +660,7 @@ $(function () {
             }
             var result = confirm(confirmMessage);
             if (result == true) {
-                self.apiClient.callDeleteDatabase(function (_responseData) {
+                self.apiClient.callDeleteDatabase(function () {
                     self.printJobHistoryExtendedTableHelper.reloadItems();
                     self.loadDatabaseMetaData();
                 });
@@ -754,7 +754,7 @@ $(function () {
                 function (responseData) {
                     self.handleDatabaseMetaDataResponse(responseData.metadata, true);
                 },
-                function (_jqXHR) {
+                function () {
                     self.databaseBusy(false);
                     self.databaseConnectionTestSuccess(false);
                     self.databaseConnectionTestResult(
@@ -819,7 +819,7 @@ $(function () {
                         );
                     }
                 },
-                function (_jqXHR) {
+                function () {
                     self.databaseBusy(false);
                     $("#dialog_printJobHistoryExtended_copyDatabase").modal("hide");
                     self.databaseConnectionTestSuccess(false);
@@ -903,7 +903,7 @@ $(function () {
                 }
             };
 
-            var handleUpgradeFailure = function (_jqXHR) {
+            var handleUpgradeFailure = function () {
                 self.databaseBusy(false);
                 self.databaseConnectionTestSuccess(false);
                 self.databaseConnectionTestResult(
@@ -982,7 +982,7 @@ $(function () {
                         })
                         .catch(abortWithBackupError);
                 },
-                function (_jqXHR) {
+                function () {
                     abortWithBackupError(
                         new Error(gettext("Could not create the database backup."))
                     );
@@ -1069,12 +1069,12 @@ $(function () {
                 self.csvFileUploadName(data.files[0].name);
                 self.csvImportUploadData = data;
             },
-            done: function (_e, _data) {
+            done: function () {
                 self.csvImportInProgress(false);
                 self.csvFileUploadName(undefined);
                 self.csvImportUploadData = undefined;
             },
-            error: function (_response, _data, _errorMessage) {
+            error: function () {
                 self.csvImportInProgress(false);
             }
         });
@@ -1098,7 +1098,7 @@ $(function () {
          *
          * @returns {string} URL.
          */
-        self.sampleCSVUrl = function (_printJobItem) {
+        self.sampleCSVUrl = function () {
             return self.apiClient.getSampleCSVUrl();
         };
 
@@ -1180,7 +1180,7 @@ $(function () {
                     );
                 }
             },
-            error: function (_response, _data, _errorMessage) {
+            error: function () {
                 self.singlePrintJobReportTemplateInProgress(false);
             }
         });
@@ -1208,7 +1208,7 @@ $(function () {
                     );
                 }
             },
-            error: function (_response, _data, _errorMessage) {
+            error: function () {
                 self.multiPrintJobReportTemplateInProgress(false);
             }
         });
@@ -1302,7 +1302,7 @@ $(function () {
             // resetSettings-Stuff
             new PrintJobHistoryExtendedResetSettingsUtilV3(
                 self.pluginSettings
-            ).assignResetSettingsFeature(PLUGIN_ID, function (_data) {
+            ).assignResetSettingsFeature(PLUGIN_ID, function () {
                 // no additional reset function
             });
         };
@@ -1581,7 +1581,7 @@ $(function () {
         self.showStatisticDialog = function () {
             self.statisticDialog.showDialog(
                 self.printJobHistoryExtendedTableHelper.getTableQuery(),
-                function (_shouldTableReload) {}
+                function () {}
             );
         };
 
@@ -1630,7 +1630,7 @@ $(function () {
                     // delegate to default close handler
                     printJobDialogCloseHandler(shouldTableReload);
                     if (forceCloseDialog == true) {
-                        self.apiClient.callForceCloseEditDialog(function (_responseData) {
+                        self.apiClient.callForceCloseEditDialog(function () {
                             // do nothing
                         });
                     }
@@ -1962,7 +1962,7 @@ $(function () {
                 if (result == true) {
                     self.apiClient.callRemovePrintJob(
                         "0?databaseIds=" + self.selectedDatabaseIdsAsCSV,
-                        function (_responseData) {
+                        function () {
                             self.printJobHistoryExtendedTableHelper.selectedTableItems.removeAll();
                             self.printJobHistoryExtendedTableHelper.reloadItems();
                         }
@@ -1977,7 +1977,7 @@ $(function () {
             if (self.selectedDatabaseIdsAsCSV.split(",").length >= 2) {
                 self.compareSlicerSettingsDialog.showDialog(
                     self.selectedDatabaseIdsAsCSV,
-                    function (_shouldTableReload) {
+                    function () {
                         // nothing special to do here
                     }
                 );
@@ -2034,14 +2034,12 @@ $(function () {
             self.printJobHistoryExtendedTableHelper.reloadItems();
         };
 
-        self.printJobHistoryExtendedTableHelper.searchQuery.subscribe(
-            function (_newValue) {
-                self.printJobHistoryExtendedTableHelper.reloadItems();
-                // if (newValue != null && newValue.length > 2){
-                //     self.printJobHistoryExtendedTableHelper.reloadItems();
-                // }
-            }
-        );
+        self.printJobHistoryExtendedTableHelper.searchQuery.subscribe(function () {
+            self.printJobHistoryExtendedTableHelper.reloadItems();
+            // if (newValue != null && newValue.length > 2){
+            //     self.printJobHistoryExtendedTableHelper.reloadItems();
+            // }
+        });
 
         ///////////////////////////////////////////////////// END: TABLE BEHAVIOR
     }

@@ -141,7 +141,7 @@ function PrintJobTableItemHelper(
         return tableQuery;
     };
 
-    self.currentPage.subscribe(function (_newPageIndex) {
+    self.currentPage.subscribe(function () {
         self._loadItems();
     });
 
