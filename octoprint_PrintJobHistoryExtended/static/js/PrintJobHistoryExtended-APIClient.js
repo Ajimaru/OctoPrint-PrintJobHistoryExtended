@@ -50,7 +50,7 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
      *
      * @returns {string} URL, with the API key when the UI uses one.
      */
-    this.getDownloadDatabaseUrl = function (_exportType) {
+    this.getDownloadDatabaseUrl = function () {
         return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/downloadDatabase");
     };
 
@@ -464,7 +464,7 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
             contentType: "application/json; charset=UTF-8",
             data: jsonPayload,
             type: "PUT"
-        }).done(function (_data) {
+        }).done(function () {
             responseHandler();
         });
     };
@@ -485,7 +485,7 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
                 "/removePrintJob/" +
                 databaseId,
             type: "DELETE"
-        }).done(function (_data) {
+        }).done(function () {
             responseHandler();
         });
     };
@@ -545,7 +545,7 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
                 databaseId,
             type: "PUT"
         })
-            .done(function (_data) {
+            .done(function () {
                 responseHandler();
             })
             .fail(function (jqXHR) {
@@ -560,7 +560,7 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         $.ajax({
             url: this.baseUrl + "plugin/" + this.pluginId + "/confirmMessageDialog",
             type: "PUT"
-        }).done(function (_data) {
+        }).done(function () {
             //responseHandler(data)
         });
     };
@@ -578,7 +578,7 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         $.ajax({
             url: this.baseUrl + "plugin/" + this.pluginId + "/deactivatePluginCheck",
             type: "PUT"
-        }).done(function (_data) {
+        }).done(function () {
             //responseHandler(data)
         });
     };

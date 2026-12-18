@@ -28,9 +28,8 @@ function PrintJobHistoryExtendedPluginMessageConfirmDialog() {
      * Keeps the API client and the plugin settings.
      *
      * @param {Object} apiClient - PrintJobHistoryExtendedAPIClient.
-     * @param {Object} _pluginSettings - The plugin's settings observables.
      */
-    self.init = function (apiClient, _pluginSettings) {
+    self.init = function (apiClient) {
         self.apiClient = apiClient;
         self.messageConfirmDialog = $("#dialog_printJobHistoryExtended_messageConfirm");
         self.confirmMessageExtended = $(
