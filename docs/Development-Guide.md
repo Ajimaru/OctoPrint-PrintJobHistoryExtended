@@ -10,12 +10,18 @@ page.
 git clone https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended.git
 cd OctoPrint-PrintJobHistoryExtended
 python -m venv .venv && source .venv/bin/activate
-pip install --no-build-isolation -r requirements-dev.txt   # OctoPrint 2.x (>=2,<3), the plugin (editable), pytest, pre-commit
+pip install "OctoPrint>=2,<3"                              # first: the editable build imports octoprint_setuptools
+pip install --no-build-isolation -r requirements-dev.txt   # the plugin (editable), pytest, pre-commit
 pre-commit install                                         # lint and format hooks, the same ones CI runs
 
 pytest -q octoprint_PrintJobHistoryExtended/test
 pre-commit run --all-files
 ```
+
+`pre-commit run --all-files` reports `don't commit to branch` as **Failed** while `main`,
+`master`, `dev` or `testing` is checked out: the `no-commit-to-branch` hook blocks direct
+commits to those branches on purpose. Work on a feature branch, or skip that hook for a
+one-off check: `SKIP=no-commit-to-branch pre-commit run --all-files`.
 
 The plugin needs OctoPrint 2.x: `__plugin_check__` refuses to load on 1.x. OctoPrint is
 deliberately not a package requirement, so pip never upgrades a 1.x install. Runtime
