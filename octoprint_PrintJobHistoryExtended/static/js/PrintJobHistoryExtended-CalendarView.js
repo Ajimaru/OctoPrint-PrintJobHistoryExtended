@@ -19,6 +19,7 @@
  * @param {function(string)} options.showDayInJobList - Shows one day ("YYYY-MM-DD") in the job table.
  * @param {string} options.dayDialogSelector - Selector of the day dialog.
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function PrintJobHistoryExtendedCalendarView(options) {
     "use strict";
 

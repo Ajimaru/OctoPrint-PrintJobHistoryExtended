@@ -10,6 +10,7 @@
  *
  * @constructor
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function PrintJobHistoryExtendedPluginMessageConfirmDialog() {
     "use strict";
 
@@ -18,7 +19,6 @@ function PrintJobHistoryExtendedPluginMessageConfirmDialog() {
     self.apiClient = null;
     // kept for symmetry with the other dialogs, but never read here; undeclared it used to
     // overwrite the PluginCheckDialog's settings reference
-    var myPluginSettings = null;
 
     self.messageConfirmDialog = null;
     self.confirmMessageExtended = null;
@@ -28,11 +28,10 @@ function PrintJobHistoryExtendedPluginMessageConfirmDialog() {
      * Keeps the API client and the plugin settings.
      *
      * @param {Object} apiClient - PrintJobHistoryExtendedAPIClient.
-     * @param {Object} pluginSettings - The plugin's settings observables.
+     * @param {Object} _pluginSettings - The plugin's settings observables.
      */
-    self.init = function (apiClient, pluginSettings) {
+    self.init = function (apiClient, _pluginSettings) {
         self.apiClient = apiClient;
-        myPluginSettings = pluginSettings;
         self.messageConfirmDialog = $("#dialog_printJobHistoryExtended_messageConfirm");
         self.confirmMessageExtended = $(
             "#confirmMessageExtended",

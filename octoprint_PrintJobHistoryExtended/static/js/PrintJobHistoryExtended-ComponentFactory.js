@@ -11,6 +11,7 @@
  * @constructor
  * @param {string} [pluginId] - Plugin identifier.
  */
+// eslint-disable-next-line no-unused-vars -- used by the plugin's other JS files
 function PrintJobComponentFactory(pluginId) {
     "use strict";
 

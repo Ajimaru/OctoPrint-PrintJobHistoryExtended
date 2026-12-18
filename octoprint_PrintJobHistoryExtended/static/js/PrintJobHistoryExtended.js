@@ -105,7 +105,7 @@ $(function () {
         this.currencySymbol = ko.observable();
         this.withDefaultSpoolValues = ko.observable();
 
-        var recalculateTotalCosts = function (newValue) {
+        var recalculateTotalCosts = function (_newValue) {
             var filamentCost = toFloatOrZero(self.filamentCost());
             var electricityCost = toFloatOrZero(self.electricityCost());
             var printerCost = toFloatOrZero(self.printerCost());
@@ -243,7 +243,10 @@ $(function () {
         }
 
         this.isCostsAvailable(updateData.isCostsAvailable);
-        if (this.isCostsAvailable() == true && updateData.hasOwnProperty("costs")) {
+        if (
+            this.isCostsAvailable() == true &&
+            Object.prototype.hasOwnProperty.call(updateData, "costs")
+        ) {
             // data from backend
             this.totalCosts(updateData.costs.totalCosts?.toFixed(2));
             this.filamentCost(updateData.costs.filamentCost?.toFixed(2));
@@ -596,9 +599,7 @@ $(function () {
          * @param {boolean} [hide=false] - Hide it after a while.
          */
         self.showPopUp = function (popupType, popupTitle, message, hide) {
-            if (hide) {
-                hide = hide;
-            } else {
+            if (!hide) {
                 hide = false;
             }
 
@@ -659,7 +660,7 @@ $(function () {
             }
             var result = confirm(confirmMessage);
             if (result == true) {
-                self.apiClient.callDeleteDatabase(function (responseData) {
+                self.apiClient.callDeleteDatabase(function (_responseData) {
                     self.printJobHistoryExtendedTableHelper.reloadItems();
                     self.loadDatabaseMetaData();
                 });
@@ -753,7 +754,7 @@ $(function () {
                 function (responseData) {
                     self.handleDatabaseMetaDataResponse(responseData.metadata, true);
                 },
-                function (jqXHR) {
+                function (_jqXHR) {
                     self.databaseBusy(false);
                     self.databaseConnectionTestSuccess(false);
                     self.databaseConnectionTestResult(
@@ -818,7 +819,7 @@ $(function () {
                         );
                     }
                 },
-                function (jqXHR) {
+                function (_jqXHR) {
                     self.databaseBusy(false);
                     $("#dialog_printJobHistoryExtended_copyDatabase").modal("hide");
                     self.databaseConnectionTestSuccess(false);
@@ -902,7 +903,7 @@ $(function () {
                 }
             };
 
-            var handleUpgradeFailure = function (jqXHR) {
+            var handleUpgradeFailure = function (_jqXHR) {
                 self.databaseBusy(false);
                 self.databaseConnectionTestSuccess(false);
                 self.databaseConnectionTestResult(
@@ -981,7 +982,7 @@ $(function () {
                         })
                         .catch(abortWithBackupError);
                 },
-                function (jqXHR) {
+                function (_jqXHR) {
                     abortWithBackupError(
                         new Error(gettext("Could not create the database backup."))
                     );
@@ -1068,16 +1069,13 @@ $(function () {
                 self.csvFileUploadName(data.files[0].name);
                 self.csvImportUploadData = data;
             },
-            done: function (e, data) {
+            done: function (_e, _data) {
                 self.csvImportInProgress(false);
                 self.csvFileUploadName(undefined);
                 self.csvImportUploadData = undefined;
             },
-            error: function (response, data, errorMessage) {
+            error: function (_response, _data, _errorMessage) {
                 self.csvImportInProgress(false);
-                var statusCode = response.status; // e.g. 400
-                var statusText = response.statusText; // e.g. BAD REQUEST
-                var responseText = response.responseText; // e.g. Invalid request
             }
         });
 
@@ -1100,7 +1098,7 @@ $(function () {
          *
          * @returns {string} URL.
          */
-        self.sampleCSVUrl = function (printJobItem) {
+        self.sampleCSVUrl = function (_printJobItem) {
             return self.apiClient.getSampleCSVUrl();
         };
 
@@ -1182,11 +1180,8 @@ $(function () {
                     );
                 }
             },
-            error: function (response, data, errorMessage) {
+            error: function (_response, _data, _errorMessage) {
                 self.singlePrintJobReportTemplateInProgress(false);
-                var statusCode = response.status; // e.g. 400
-                var statusText = response.statusText; // e.g. BAD REQUEST
-                var responseText = response.responseText; // e.g. Invalid request
             }
         });
         self.multiPrintJobReportTemplateUploadButton.fileupload({
@@ -1213,11 +1208,8 @@ $(function () {
                     );
                 }
             },
-            error: function (response, data, errorMessage) {
+            error: function (_response, _data, _errorMessage) {
                 self.multiPrintJobReportTemplateInProgress(false);
-                var statusCode = response.status; // e.g. 400
-                var statusText = response.statusText; // e.g. BAD REQUEST
-                var responseText = response.responseText; // e.g. Invalid request
             }
         });
 
@@ -1245,7 +1237,6 @@ $(function () {
          */
         self.reportSamplePrintJobItem = function (reportType) {
             if (reportType == "multi") {
-                var tableQuery = self.printJobHistoryExtendedTableHelper.getTableQuery();
                 window
                     .open(self.apiClient.callCreateMultiReportUrl("sample"), "_blank")
                     .focus();
@@ -1311,7 +1302,7 @@ $(function () {
             // resetSettings-Stuff
             new PrintJobHistoryExtendedResetSettingsUtilV3(
                 self.pluginSettings
-            ).assignResetSettingsFeature(PLUGIN_ID, function (data) {
+            ).assignResetSettingsFeature(PLUGIN_ID, function (_data) {
                 // no additional reset function
             });
         };
@@ -1590,7 +1581,7 @@ $(function () {
         self.showStatisticDialog = function () {
             self.statisticDialog.showDialog(
                 self.printJobHistoryExtendedTableHelper.getTableQuery(),
-                function (shouldTableReload) {}
+                function (_shouldTableReload) {}
             );
         };
 
@@ -1639,7 +1630,7 @@ $(function () {
                     // delegate to default close handler
                     printJobDialogCloseHandler(shouldTableReload);
                     if (forceCloseDialog == true) {
-                        self.apiClient.callForceCloseEditDialog(function (responseData) {
+                        self.apiClient.callForceCloseEditDialog(function (_responseData) {
                             // do nothing
                         });
                     }
@@ -1971,7 +1962,7 @@ $(function () {
                 if (result == true) {
                     self.apiClient.callRemovePrintJob(
                         "0?databaseIds=" + self.selectedDatabaseIdsAsCSV,
-                        function (responseData) {
+                        function (_responseData) {
                             self.printJobHistoryExtendedTableHelper.selectedTableItems.removeAll();
                             self.printJobHistoryExtendedTableHelper.reloadItems();
                         }
@@ -1986,7 +1977,7 @@ $(function () {
             if (self.selectedDatabaseIdsAsCSV.split(",").length >= 2) {
                 self.compareSlicerSettingsDialog.showDialog(
                     self.selectedDatabaseIdsAsCSV,
-                    function (shouldTableReload) {
+                    function (_shouldTableReload) {
                         // nothing special to do here
                     }
                 );
@@ -2044,7 +2035,7 @@ $(function () {
         };
 
         self.printJobHistoryExtendedTableHelper.searchQuery.subscribe(
-            function (newValue) {
+            function (_newValue) {
                 self.printJobHistoryExtendedTableHelper.reloadItems();
                 // if (newValue != null && newValue.length > 2){
                 //     self.printJobHistoryExtendedTableHelper.reloadItems();
