@@ -171,10 +171,7 @@ function PrintJobHistoryExtendedEditDialog() {
 
     // Image functions
     function _setSnapshotImageSource(snapshotUrl) {
-        self.lastSnapshotImageSource = self.snapshotImage.attr("src");
-        if ((self.lastSnapshotImageSource = "#")) {
-            self.lastSnapshotImageSource = snapshotUrl;
-        }
+        self.lastSnapshotImageSource = snapshotUrl;
         self.snapshotImage.attr("src", snapshotUrl + "?" + new Date().getTime()); // new Date == cache breaker
     }
 

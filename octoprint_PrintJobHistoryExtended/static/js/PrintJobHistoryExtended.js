@@ -243,7 +243,10 @@ $(function () {
         }
 
         this.isCostsAvailable(updateData.isCostsAvailable);
-        if (this.isCostsAvailable() == true && updateData.hasOwnProperty("costs")) {
+        if (
+            this.isCostsAvailable() == true &&
+            Object.prototype.hasOwnProperty.call(updateData, "costs")
+        ) {
             // data from backend
             this.totalCosts(updateData.costs.totalCosts?.toFixed(2));
             this.filamentCost(updateData.costs.filamentCost?.toFixed(2));
