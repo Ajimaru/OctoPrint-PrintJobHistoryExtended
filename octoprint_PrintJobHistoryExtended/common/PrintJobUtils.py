@@ -1,3 +1,5 @@
+"""Helpers to locate a print job's file and check whether it can be printed again."""
+
 import logging
 
 from octoprint.filemanager import FileDestinations
@@ -11,6 +13,7 @@ PLACEHOLDER_FILE_PATH = "???"
 
 # True when the stored path says nothing about which file was printed.
 def isPlaceholderFilePath(filePath):
+    """Return whether the file path is empty or the placeholder for an unknown file."""
     return StringUtils.isEmpty(filePath) or filePath == PLACEHOLDER_FILE_PATH
 
 
@@ -18,6 +21,7 @@ def isPlaceholderFilePath(filePath):
 # assumed local - so whoever asks has to go through here instead of comparing the raw
 # value, or a missing origin would end up pointing at the printer.
 def fileOriginOrLocal(fileOrigin):
+    """Return the file origin, or local storage when it is not set."""
     return FileDestinations.LOCAL if fileOrigin == None else fileOrigin
 
 
@@ -25,6 +29,7 @@ def fileOriginOrLocal(fileOrigin):
 # This is the "sd" flag OctoPrint's job handling expects; since OctoPrint 2.0 SDCARD and
 # PRINTER are one and the same destination.
 def isPrinterHosted(fileOrigin):
+    """Return whether the file lives on the printer rather than in local storage."""
     return fileOriginOrLocal(fileOrigin) != FileDestinations.LOCAL
 
 
@@ -116,6 +121,11 @@ def _buildResult(isRePrintable, storagePath, fullFileLocation, notReprintableRea
 
 
 def isPrintJobReprintable(fileManager, fileOrigin, filePathName, fileName, logger=None):
+    """Check whether a print job's file still exists and can be selected for printing.
+
+    Returns:
+        A dict with ``isRePrintable``, the full file location and a reason.
+    """
     if logger == None:
         logger = logging.getLogger(__name__)
 

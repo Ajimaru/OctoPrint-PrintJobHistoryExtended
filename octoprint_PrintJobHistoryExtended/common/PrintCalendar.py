@@ -22,6 +22,7 @@ def parseDay(text):
 
 
 def dayKey(value):
+    """Return the calendar day key of a datetime."""
     return value.strftime(DAY_FORMAT)
 
 
@@ -68,6 +69,7 @@ def jobEntry(job, weight=None):
 
 
 def emptySummary():
+    """Return a day summary with all counts and the duration at zero."""
     summary = dict.fromkeys(STATUSES, 0)
     summary["count"] = 0
     summary["duration"] = 0

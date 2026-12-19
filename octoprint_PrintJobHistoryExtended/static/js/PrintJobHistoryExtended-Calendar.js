@@ -11,6 +11,12 @@
 
     var MAX_CHIPS = 3;
 
+    /**
+     * Pad a number below ten with a leading zero.
+     *
+     * @param {number} value - Number to pad.
+     * @returns {string} Two-digit number.
+     */
     function pad(value) {
         return (value < 10 ? "0" : "") + value;
     }
@@ -210,6 +216,14 @@
 
     var numberFormats = {};
 
+    /**
+     * Format a number with a fixed number of decimals, using a cached format.
+     *
+     * @param {number} value - Number.
+     * @param {number} digits - Number of decimals.
+     * @param {string} [locale] - Locale tag; underscores are allowed.
+     * @returns {string} Formatted number.
+     */
     function numberText(value, digits, locale) {
         var tag = locale ? String(locale).replace(/_/g, "-") : undefined;
         var key = tag + "|" + digits;

@@ -1,3 +1,5 @@
+"""Migrate the old camera snapshot settings to the current keys."""
+
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 
 # The camera tab used to offer three snapshot triggers, a thumbnail switch and a

@@ -1,9 +1,12 @@
+"""Convert slicer settings compare results to JSON."""
+
 from octoprint_PrintJobHistoryExtended.services.SlicerSettingsService import (
     SlicerSettingsService,
 )
 
 
 def transformSlicerSettingsCompareResult(compareResult):
+    """Return a slicer settings compare result as JSON string."""
 
     def serialize(obj):
         """JSON serializer for objects not serializable by default json code"""

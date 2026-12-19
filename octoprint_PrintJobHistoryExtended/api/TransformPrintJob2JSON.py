@@ -1,3 +1,5 @@
+"""Convert print job models to JSON-ready dicts for the UI and exports."""
+
 from octoprint_PrintJobHistoryExtended.CameraManager import CameraManager
 from octoprint_PrintJobHistoryExtended.common import StringUtils
 from octoprint_PrintJobHistoryExtended.common.NoteSanitizer import sanitizeNoteHtml
@@ -6,6 +8,13 @@ from octoprint_PrintJobHistoryExtended.common.NoteSanitizer import sanitizeNoteH
 # fileManager is no longer read here, but stays in the signature: eleven call sites pass
 # it, and churning them all is not worth it inside a bug fix.
 def transformPrintJobModel(job, fileManager, deleteDateTimeFromDict=True):
+    """Return a print job model as JSON-ready dict, notes cleaned.
+
+    Args:
+        job: Print job model.
+        fileManager: OctoPrint's file manager, to check the file.
+        deleteDateTimeFromDict: Drop the datetime fields.
+    """
     jobAsDict = job.__data__
     # Notes stored before cleaning existed (or imported from other databases) are cleaned
     # here.
@@ -94,6 +103,7 @@ def transformPrintJobModel(job, fileManager, deleteDateTimeFromDict=True):
 
 
 def transformAllPrintJobModels(allJobsModels, fileManager, deleteDateTimeFromDict=True):
+    """Return a list of print job models as JSON-ready dicts."""
 
     result = []
     for job in allJobsModels:
@@ -105,6 +115,7 @@ def transformAllPrintJobModels(allJobsModels, fileManager, deleteDateTimeFromDic
 
 #  convert mm to m
 def convertMM2M(value):
+    """Convert millimetres to metres; an empty string for no float value."""
     if value == None or not isinstance(value, float):
         return ""
     floatValue = float(value)

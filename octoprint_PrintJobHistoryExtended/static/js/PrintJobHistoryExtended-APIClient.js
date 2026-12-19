@@ -20,6 +20,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
     this.baseUrl = baseUrl;
 
     // see https://gomakethings.com/how-to-build-a-query-string-from-an-object-with-vanilla-js/
+    /**
+     * Build a URL query string from a data object; a string is returned as-is.
+     *
+     * @param {Object|string} data - Query values.
+     * @returns {string} Query string.
+     */
     var _buildRequestQuery = function (data) {
         // If the data is already a string, return it as-is
         if (typeof data === "string") return data;
@@ -38,6 +44,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
         return query.join("&");
     };
 
+    /**
+     * Append the UI API key to a URL, if there is one.
+     *
+     * @param {string} urlContext - URL.
+     * @returns {string} URL with the API key.
+     */
     var _addApiKeyIfNecessary = function (urlContext) {
         if (UI_API_KEY) {
             urlContext = urlContext + "?apikey=" + UI_API_KEY;

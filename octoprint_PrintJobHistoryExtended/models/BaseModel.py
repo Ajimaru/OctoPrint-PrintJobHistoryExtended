@@ -1,3 +1,5 @@
+"""Base class of the plugin's database models."""
+
 import datetime
 
 from peewee import AutoField, DateTimeField, Model
@@ -8,11 +10,14 @@ from peewee import AutoField, DateTimeField, Model
 
 
 def make_table_name(model_class):
+    """Return the table name of a model: ``pjh_`` plus the lower-case class name."""
     model_name = model_class.__name__
     return "pjh_" + model_name.lower()
 
 
 class BaseModel(Model):
+    """Base model with an auto id and a creation time; tables get the ``pjh_`` prefix."""
+
     databaseId = AutoField()
     created = DateTimeField(default=datetime.datetime.now)
 

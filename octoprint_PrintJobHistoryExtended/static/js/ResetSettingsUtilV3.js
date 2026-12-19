@@ -43,6 +43,12 @@ function PrintJobHistoryExtendedResetSettingsUtilV3(pluginSettings) {
     // Only one level of nesting. Not every key of getDefaultSettings is a Knockout observable
     // in the settings view model, and calling a plain value like an observable throws - on
     // the very first key, so the whole reset silently did nothing. Those keys are skipped.
+    /**
+     * Write new values into the plugin settings observables, one level of nesting deep.
+     *
+     * @param {Object} pluginSettingsStorage - Settings observables.
+     * @param {Object} newSettings - New values.
+     */
     const resetPluginSettings = (pluginSettingsStorage, newSettings) => {
         Object.entries(newSettings).forEach(([key, value]) => {
             const target = pluginSettingsStorage[key];
@@ -145,6 +151,7 @@ function PrintJobHistoryExtendedResetSettingsUtilV3(pluginSettings) {
 
         // Shown only while this plugin's settings are on screen. The active tab survives
         // closing the dialog, so it is checked again whenever the dialog opens.
+        /** Show the reset button only on the plugin's settings pane. */
         const updateResetButtonVisibility = () => {
             const activeHref = $settingsTabs.find("li.active > a").attr("href");
             $resetButton.toggle(activeHref === settingsPaneHref);

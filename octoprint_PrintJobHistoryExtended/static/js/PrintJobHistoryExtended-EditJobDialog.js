@@ -79,6 +79,11 @@ function PrintJobHistoryExtendedEditDialog() {
     // The current webcam settings, or null while the settings have not been loaded yet.
     // Read fresh every time instead of caching: the settings view model replaces its
     // settings object on the first response, so anything kept from before is stale.
+    /**
+     * Return the webcam settings, from the settings view model if available.
+     *
+     * @returns {Object} Webcam settings.
+     */
     function _webCamSettings() {
         if (self.settingsViewModel == null || self.settingsViewModel.settings == null) {
             return self.webCamSettings;
@@ -136,6 +141,11 @@ function PrintJobHistoryExtendedEditDialog() {
     // Run the callback, asking the user for their password first if the login session is
     // too old for the endpoints that insist on a recent one. Falls back to calling straight
     // through on an OctoPrint without that helper.
+    /**
+     * Ask for the password again if OctoPrint requires it, then run the callback.
+     *
+     * @param {Function} callback - Runs once authenticated.
+     */
     function _reauthenticateIfNecessary(callback) {
         if (
             self.loginState != null &&
@@ -171,6 +181,11 @@ function PrintJobHistoryExtendedEditDialog() {
     });
 
     // Image functions
+    /**
+     * Show a snapshot image, bypassing the browser cache.
+     *
+     * @param {string} snapshotUrl - Image URL.
+     */
     function _setSnapshotImageSource(snapshotUrl) {
         self.lastSnapshotImageSource = snapshotUrl;
         self.snapshotImage.attr("src", snapshotUrl + "?" + new Date().getTime()); // new Date == cache breaker
@@ -347,6 +362,14 @@ function PrintJobHistoryExtendedEditDialog() {
     };
 
     // MaintenanceManagerProPlus formats its own report; without it the JSON is shown.
+    /**
+     * Return the stored maintenance report as text, formatted by
+     * MaintenanceManagerProPlus
+     * if its formatter is loaded and supports the report.
+     *
+     * @param {string} stored - Report as stored (JSON).
+     * @returns {string} Report text; the stored value if it is not JSON.
+     */
     self._maintenanceReportText = function (stored) {
         var report;
         try {
@@ -370,6 +393,7 @@ function PrintJobHistoryExtendedEditDialog() {
         return JSON.stringify(report, null, 2);
     };
 
+    /** Update whether the edited job has a maintenance report. */
     self.updateMaintenanceReportPresent = function () {
         var report =
             self.printJobItemForEdit != null
@@ -378,6 +402,12 @@ function PrintJobHistoryExtendedEditDialog() {
         self.isMaintenanceReportPresent(report != null && report.length != 0);
     };
 
+    /**
+     * Show a dialog with a read-only text.
+     *
+     * @param {string} title - Dialog title.
+     * @param {string} content - Text.
+     */
     self._showTextAreaDialog = function (title, content) {
         self.textAreaTitleDialog(title);
         self.textAreaContentDialog(content);
@@ -486,6 +516,7 @@ function PrintJobHistoryExtendedEditDialog() {
         self.updateMaintenanceReportPresent();
         // some magic, if in edit mode
 
+        /** Recalculate the duration from start and end time, in full edit mode only. */
         var calcDuration = function () {
             // update duration only in edit-mode
             if (self.fullEditMode() == false) {
@@ -553,6 +584,7 @@ function PrintJobHistoryExtendedEditDialog() {
     // it captures every one of them without listing them here - a new field in the dialog
     // is covered automatically. The note lives in Quill, outside Knockout, so it needs its
     // own snapshot.
+    /** Remember the editable fields and the note, to detect changes later. */
     this._takeChangeSnapshot = function () {
         self.unchangedFieldsSnapshot = self._serializeEditableFields();
         self.unchangedNoteSnapshot = self._serializeNote();
@@ -568,6 +600,11 @@ function PrintJobHistoryExtendedEditDialog() {
         "maintenanceReport"
     ];
 
+    /**
+     * Serialize the editable fields of the job, for change detection.
+     *
+     * @returns {?string} Serialized fields, or null without a job.
+     */
     this._serializeEditableFields = function () {
         if (self.printJobItemForEdit == null) {
             return null;
@@ -588,6 +625,11 @@ function PrintJobHistoryExtendedEditDialog() {
         }
     };
 
+    /**
+     * Serialize the note, for change detection.
+     *
+     * @returns {?string} Serialized note, or null without an editor.
+     */
     this._serializeNote = function () {
         if (self.noteEditor == null) {
             return null;
@@ -660,12 +702,19 @@ function PrintJobHistoryExtendedEditDialog() {
 
     // Drop the baseline once the dialog is on its way out, so a later close path cannot
     // compare against a stale job.
+    /** Forget the remembered field and note values. */
     this._discardChangeSnapshot = function () {
         self.unchangedFieldsSnapshot = null;
         self.unchangedNoteSnapshot = null;
     };
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// SAVE PRINT JOB ITEM
+    /**
+     * Check whether a value is null or blank.
+     *
+     * @param {*} value - Value.
+     * @returns {boolean} True if empty.
+     */
     var isEmpty = function (value) {
         if (value == null) {
             return true;
@@ -764,6 +813,7 @@ function PrintJobHistoryExtendedEditDialog() {
     // of the table, because answering it touches the disk.
     // Anything that swaps printJobItemForEdit for another item has to call this again,
     // otherwise the button keeps the answer that belonged to the previous job.
+    /** Ask the server whether the edited job's file can be printed again. */
     this._refreshReprintableState = function () {
         if (self.printJobItemForEdit == null) {
             return;
@@ -853,6 +903,11 @@ function PrintJobHistoryExtendedEditDialog() {
         );
     };
 
+    /**
+     * Build the tooltip of the select-file button.
+     *
+     * @returns {string} Tooltip.
+     */
     this._buildTooltipForSelection = function () {
         var toolTip = "";
         if (self.printJobItemForEdit != null) {
@@ -1088,6 +1143,7 @@ function PrintJobHistoryExtendedEditDialog() {
     this.performSnapshotUpload = function () {
         if (self.snapshotUploadData === undefined) return;
 
+        /** Upload the chosen image as the job's snapshot. */
         var perform = function () {
             self.snapshotUploadInProgress(true);
             //                self.loglines.removeAll();

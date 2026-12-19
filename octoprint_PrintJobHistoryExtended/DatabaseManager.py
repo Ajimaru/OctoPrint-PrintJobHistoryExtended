@@ -1,3 +1,5 @@
+"""Database access of the plugin: local SQLite or external MySQL."""
+
 import copy
 import datetime
 import logging
@@ -86,6 +88,8 @@ def filamentsForStatistic(filaments):
 
 
 class DatabaseManager:
+    """Open the database, upgrade its schema and run all print job queries."""
+
     class DatabaseSettings:
         """Carrier for everything needed to open a database connection.
 
@@ -259,6 +263,11 @@ class DatabaseManager:
     # Creates a .db copy of the local SQLite database WITHOUT migrating it, so the
     # frontend can download the backup BEFORE the scheme upgrade runs.
     def createLocalDatabaseBackup(self):
+        """Back up the local SQLite database file.
+
+        Returns:
+            A dict with ``success``, ``backupFileName`` and ``errorMessage``.
+        """
         result = {"success": False, "backupFileName": None, "errorMessage": None}
         if self._databaseSettings.useExternal == True:
             result["errorMessage"] = (
@@ -284,6 +293,7 @@ class DatabaseManager:
     # Plain-SQL dump of the external MySQL database, so no mysqldump binary is required on
     # the host.
     def exportMySQLDatabaseDump(self):
+        """Return a dump of the external MySQL database, if one is in use."""
         if (
             self._databaseSettings.useExternal == False
             or self._databaseSettings.type != SettingsKeys.KEY_DATABASE_TYPE_MYSQL
@@ -1119,6 +1129,7 @@ class DatabaseManager:
             return False
 
     def closeDatabase(self):
+        """Close the database and all pooled connections."""
         # close_all(), not close(): see _closeDatabaseObject. on_settings_save closes and
         # rebuilds the database, so a plain close() here leaked a pool per settings save.
         self._closeDatabaseObject(self._database)
@@ -1148,25 +1159,31 @@ class DatabaseManager:
             self._logger.debug("Could not release the thread's connection: " + str(e))
 
     def isExternalDatabase(self):
+        """Return whether an external database is in use."""
         return self._databaseSettings.useExternal == True
 
     def isSchemeUpgradeNeeded(self):
+        """Return whether the database schema needs an upgrade."""
         return self._schemeUpgradeNeeded
 
     def getDatabaseSettings(self):
+        """Return a copy of the database settings."""
         # A copy, because callers back up / mutate / restore these settings. With a shared
         # object the "backup" would be mutated too and the restore would be a no-op.
         return copy.copy(self._databaseSettings)
 
     def assignNewDatabaseSettings(self, databaseSettings):
+        """Use new database settings; they apply on the next connect."""
         self._databaseSettings = databaseSettings
         if databaseSettings.useExternal == False:
             self._databaseFileLocation = databaseSettings.fileLocation
 
     def setInstanceName(self, instanceName):
+        """Set the name of this OctoPrint instance in a shared database."""
         self._instanceName = instanceName if instanceName != None else ""
 
     def getInstanceName(self):
+        """Return the name of this OctoPrint instance."""
         return self._instanceName
 
     def testDatabaseConnection(self, databaseSettings):
@@ -1301,6 +1318,13 @@ class DatabaseManager:
     # datapasePath '/Users/o0632/Library/Application
     # Support/OctoPrint/data/PrintJobHistoryExtended'
     def initDatabase(self, databasePath, sendErrorMessageToClient, databaseSettings=None):
+        """Open the database and create or upgrade its schema.
+
+        Args:
+            databasePath: Folder of the local database file.
+            sendErrorMessageToClient: Callback that shows errors in the UI.
+            databaseSettings: Connection settings; None for the local database.
+        """
         self._logger.info("Init DatabaseManager")
         self.sendErrorMessageToClient = sendErrorMessageToClient
         self._databasePath = databasePath
@@ -1339,6 +1363,7 @@ class DatabaseManager:
         pass
 
     def showSQLLogging(self, enabled):
+        """Switch the logging of peewee's SQL statements on or off."""
         import logging
 
         logger = logging.getLogger("peewee")
@@ -1351,6 +1376,9 @@ class DatabaseManager:
             self._sqlLogger.setLevel(logging.ERROR)
 
     def backupDatabaseFile(self, backupFolder):
+        """Copy the local database file to a backup folder; skipped for external
+        databases.
+        """
         # A file copy only makes sense for the local SQLite file. An external database is
         # backed up with the server's own tools (mysqldump).
         if self._databaseSettings.useExternal == True:
@@ -1621,16 +1649,20 @@ class DatabaseManager:
         return result
 
     def getDatabase(self):
+        """Return the peewee database object."""
         return self._database
 
     def getDatabaseFileLocation(self):
+        """Return the path of the local database file."""
         return self._databaseFileLocation
 
     def reCreateDatabase(self):
+        """Drop all tables and create them again."""
         self._logger.info("ReCreating Database")
         self._createDatabase(True)
 
     def insertPrintJob(self, printJobModel):
+        """Insert a new print job with its filament, costs and temperatures."""
         return self._executeWithRetry(
             lambda: self._insertPrintJob(printJobModel), "insertPrintJob"
         )
@@ -1676,6 +1708,7 @@ class DatabaseManager:
         return databaseId
 
     def updatePrintJob(self, printJobModel, rollbackHandler=None, withTemperatures=False):
+        """Update a print job, optionally with its temperatures."""
         return self._executeWithRetry(
             lambda: self._updatePrintJob(
                 printJobModel, rollbackHandler, withTemperatures
@@ -1727,6 +1760,7 @@ class DatabaseManager:
 
     #
     def calculatePrintJobsStatisticByQuery(self, tableQuery):
+        """Return the statistics of the print jobs matching the table query."""
         # The scope nests with the one inside loadPrintJobsByQuery below - that is exactly
         # the case _connectionScope's depth counter exists for: the inner scope must not
         # hand the connection back while this method is still walking the results.
@@ -1899,6 +1933,7 @@ class DatabaseManager:
         return result
 
     def countPrintJobsByQuery(self, tableQuery):
+        """Return the number of print jobs matching the table query."""
 
         # filterName = tableQuery["filterName"]
 
@@ -1913,6 +1948,7 @@ class DatabaseManager:
         return self._executeWithRetry(lambda: myQuery.count(), "countPrintJobsByQuery")
 
     def loadPrintJobsByQuery(self, tableQuery):
+        """Return one page of print jobs matching the table query."""
         offset = int(tableQuery["from"])
         limit = int(tableQuery["to"])
         # sortColumn = tableQuery["sortColumn"]
@@ -2087,6 +2123,7 @@ class DatabaseManager:
         return self._executeWithRetry(doLoad, "loadKnownInstanceNames")
 
     def loadSelectedPrintJobs(self, selectedDatabaseIds):
+        """Return the print jobs with the given comma-separated ids."""
         selectedDatabaseIdsSplitted = selectedDatabaseIds.split(",")
         databaseArray = []
 
@@ -2104,6 +2141,7 @@ class DatabaseManager:
         )
 
     def loadAllPrintJobs(self):
+        """Return all print jobs, newest first."""
         myQuery = PrintJobModel.select().order_by(PrintJobModel.printStartDateTime.desc())
         return self._executeWithRetry(
             lambda: self._materializePrintJobs(myQuery, "loadAllPrintJobs"),
@@ -2122,6 +2160,7 @@ class DatabaseManager:
         # return allDict
 
     def loadPrintJob(self, databaseId):
+        """Return a print job by id, or None if the id is invalid or unknown."""
         databaseIdAsInt = StringUtils.transformToIntOrNone(databaseId)
         if databaseIdAsInt == None:
             self._logger.error(
@@ -2135,6 +2174,7 @@ class DatabaseManager:
         )
 
     def deletePrintJob(self, databaseId):
+        """Delete a print job with its related rows."""
         return self._executeWithRetry(
             lambda: self._deletePrintJob(databaseId), "deletePrintJob"
         )

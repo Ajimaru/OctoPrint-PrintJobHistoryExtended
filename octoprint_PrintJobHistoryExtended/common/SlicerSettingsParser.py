@@ -1,3 +1,5 @@
+"""Extract slicer settings from the comments of a G-code file."""
+
 import logging
 import os
 import re
@@ -10,17 +12,22 @@ LINE_RESULT_OTHERS = "LR:others"
 
 # Model of Slicer Settings
 class SlicerSettings:
+    """Extracted slicer settings, as text and as key/value dict."""
+
     def __init__(self):
         self.settingsAsText = ""
         self.settingsAsDict = dict()
 
     def isKeyAlreadyExtracted(self, key):
+        """Return whether a setting key was already extracted."""
         return key in self.settingsAsDict
 
     def addKeyValueSetting(self, key, value):
+        """Store a setting value."""
         self.settingsAsDict.update({key: value})
 
     def addKeyValueSettingsAsText(self, settingsText):
+        """Append text to the settings text."""
         self.settingsAsText += settingsText
 
 
@@ -30,6 +37,8 @@ class SlicerSettings:
 # - It reads till a block of gcode-commands will be detected
 # - No overlappig between the top-block and the bottom-block
 class SlicerSettingsParser:
+    """Parse slicer settings from the head and tail comments of a G-code file."""
+
     def __init__(self, parentLogger):
         self._logger = logging.getLogger(
             parentLogger.name + "." + self.__class__.__name__
@@ -38,6 +47,7 @@ class SlicerSettingsParser:
         self._allSlicerPatterns = []
 
     def extractSlicerSettings(self, gcodeFilePath, slicerSettingsExpressions):
+        """Extract the slicer settings matching the expressions from a G-code file."""
         with open(gcodeFilePath, "rb") as fileHandle:
             return self.extractSlicerSettingsFromHandle(
                 fileHandle, slicerSettingsExpressions
@@ -45,6 +55,9 @@ class SlicerSettingsParser:
 
     # Same as extractSlicerSettings, for an open binary handle that supports seek()
     def extractSlicerSettingsFromHandle(self, fileHandle, slicerSettingsExpressions):
+        """Extract the slicer settings matching the expressions from an open G-code
+        file.
+        """
 
         self._logger.info("Start parsing Slicer-Settings")
         # parse slicer-expressions
@@ -166,6 +179,11 @@ class SlicerSettingsParser:
         return LINE_RESULT_GCODE
 
     def nextReversedLine(self, fileHandle, lastTopFilePosition):
+        """Read the line before the current position, for reading the file backwards.
+
+        Returns:
+            The line as bytes; empty at the start or at ``lastTopFilePosition``.
+        """
         line = b""
 
         filePosition = fileHandle.tell()

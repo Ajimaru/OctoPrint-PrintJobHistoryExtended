@@ -21,6 +21,12 @@ $(function () {
     dayjs.extend(window.dayjs_plugin_customParseFormat);
 
     // Helper
+    /**
+     * Parse a float, falling back to 0.
+     *
+     * @param {*} floatNumber - Value.
+     * @returns {number} Number.
+     */
     var toFloatOrZero = function (floatNumber) {
         var result = 0.0;
         try {
@@ -105,6 +111,7 @@ $(function () {
         this.currencySymbol = ko.observable();
         this.withDefaultSpoolValues = ko.observable();
 
+        /** Recalculate the total costs from the single costs. */
         var recalculateTotalCosts = function () {
             var filamentCost = toFloatOrZero(self.filamentCost());
             var electricityCost = toFloatOrZero(self.electricityCost());
@@ -432,12 +439,24 @@ $(function () {
         // through these, so a route whose permission changes server-side has a single
         // counterpart here. Without them a read-only user collects a 403 per loader on
         // every page load, in the very tab this permission exists to open up.
+        /**
+         * Return a permission of the access view model.
+         *
+         * @param {string} name - Permission name.
+         * @returns {Object|undefined} Permission, or undefined if unknown.
+         */
         var permissionOf = function (name) {
             return self.accessViewModel != null &&
                 self.accessViewModel.permissions != null
                 ? self.accessViewModel.permissions[name]
                 : undefined;
         };
+        /**
+         * Check whether the user has a permission; unknown permissions count as denied.
+         *
+         * @param {string} name - Permission name.
+         * @returns {boolean} True if granted.
+         */
         var hasPermission = function (name) {
             var permission = permissionOf(name);
             // An unknown permission means the plugin's hook has not been processed yet;
@@ -565,6 +584,7 @@ $(function () {
         ////////////////////////////////////////////////////// Knockout model-binding/observer
 
         ///////////////////////////////////////////////////// START: HELPER
+        /** Load the table settings stored in the browser. */
         var loadSettingsFromBrowserStore = function () {
             initTableVisibilities();
 
@@ -880,6 +900,11 @@ $(function () {
         self.upgradeDatabaseSchemeAction = function () {
             self.databaseBusy(true);
 
+            /**
+             * Show the result of a database schema upgrade.
+             *
+             * @param {Object} responseData - Server response.
+             */
             var handleUpgradeResponse = function (responseData) {
                 self.databaseBusy(false);
                 var metaData = responseData.metadata;
@@ -903,6 +928,7 @@ $(function () {
                 }
             };
 
+            /** Show that the database schema upgrade failed. */
             var handleUpgradeFailure = function () {
                 self.databaseBusy(false);
                 self.databaseConnectionTestSuccess(false);
@@ -911,6 +937,11 @@ $(function () {
                 );
             };
 
+            /**
+             * Stop the upgrade because the backup failed.
+             *
+             * @param {string} error - Error text.
+             */
             var abortWithBackupError = function (error) {
                 self.databaseBusy(false);
                 self.databaseConnectionTestSuccess(false);
@@ -930,6 +961,12 @@ $(function () {
 
             if (self.pluginSettings.useExternal() == true) {
                 var now = new Date();
+                /**
+                 * Pad a number below ten with a leading zero.
+                 *
+                 * @param {number} value - Number to pad.
+                 * @returns {string} Two-digit number.
+                 */
                 var pad = function (value) {
                     return (value < 10 ? "0" : "") + value;
                 };
@@ -1009,6 +1046,11 @@ $(function () {
         // (after copying to an external database) must not change what the user is looking at.
         var instanceFilterInitialised = false;
 
+        /**
+         * Fill the instance filter once, preselecting the current instance.
+         *
+         * @param {string} currentInstanceName - Name of this instance.
+         */
         function initInstanceFilter(currentInstanceName) {
             if (instanceFilterInitialised) {
                 return;
@@ -1312,6 +1354,7 @@ $(function () {
         // permissions are known, so everything permission-dependent is loaded from here and
         // this runs again once they arrive - otherwise the first, premature answer would
         // stand and the table would stay empty even for an admin.
+        /** Load the data the user's permissions allow. */
         var loadWhatThisUserMaySee = function () {
             if (self.canChangeSettings()) {
                 self.downloadDatabaseUrl(self.apiClient.getDownloadDatabaseUrl());
@@ -1585,6 +1628,11 @@ $(function () {
             );
         };
 
+        /**
+         * Refresh the snapshot and, if asked, the table after the edit dialog closed.
+         *
+         * @param {boolean} shouldTableReload - Reload the table.
+         */
         var printJobDialogCloseHandler = function (shouldTableReload) {
             // refresh snapshotImage
             var printJob = self.printJobForEditing();
@@ -1670,6 +1718,7 @@ $(function () {
 
         ///////////////////////////////////////////////////// START: TABLE BEHAVIOR
 
+        /** Load the visible table columns from the browser store. */
         var initTableVisibilities = function () {
             // load all settings from browser storage
             if (!Modernizr.localstorage) {
@@ -1677,6 +1726,11 @@ $(function () {
                 return false;
             }
 
+            /**
+             * Load the visibility of a table column, default visible.
+             *
+             * @param {string} attributeName - Column attribute.
+             */
             var assignVisibility = function (attributeName) {
                 var storageKey = "pjhe.table.visible." + attributeName;
                 if (localStorage[storageKey] == null) {
