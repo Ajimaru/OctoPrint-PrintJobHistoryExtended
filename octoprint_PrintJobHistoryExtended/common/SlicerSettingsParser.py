@@ -54,7 +54,8 @@ class SlicerSettingsParser:
 
         self._parseSlicerExpressions(slicerSettingsExpressions)
         # - Make sure that the top-region is not overlappig with bottom region
-        # - Stop reading after you read a defined amount of gcode continuously (no interruption -> gcode-block)
+        # - Stop reading after you read a defined amount of gcode continuously (no
+        #   interruption -> gcode-block)
         slicerSettings = SlicerSettings()
 
         lastLineResult = None  # type of line

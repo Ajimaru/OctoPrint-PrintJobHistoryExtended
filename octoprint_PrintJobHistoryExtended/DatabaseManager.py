@@ -8,8 +8,9 @@ import sqlite3
 import threading
 from contextlib import contextmanager
 
-# Explicit imports instead of "from peewee import *": the star-import is what silently made
-# PostgresqlDatabase available, and an explicit list makes the supported backends visible.
+# Explicit imports instead of "from peewee import *": the star-import is what silently
+# made PostgresqlDatabase available, and an explicit list makes the supported backends
+# visible.
 from peewee import (
     DatabaseError,
     DateField,
@@ -37,7 +38,8 @@ from octoprint_PrintJobHistoryExtended.models.PluginMetaDataModel import (
 )
 from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
 
-# from octoprint_PrintJobHistoryExtended.models.PrintJobSpoolMapModel import PrintJobSpoolMapModel
+# from octoprint_PrintJobHistoryExtended.models.PrintJobSpoolMapModel import
+#     PrintJobSpoolMapModel
 from octoprint_PrintJobHistoryExtended.models.TemperatureModel import TemperatureModel
 from octoprint_PrintJobHistoryExtended.WrappedLoggingHandler import WrappedLoggingHandler
 
@@ -46,13 +48,13 @@ SQL_LOGGING = False
 
 CURRENT_DATABASE_SCHEME_VERSION = 12
 
-# Scheme versions below this one can only be migrated on a local SQLite database, because the
-# migration scripts for 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted identifiers, the
-# SQLite table-rebuild idiom). External databases start at this version.
+# Scheme versions below this one can only be migrated on a local SQLite database, because
+# the migration scripts for 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted
+# identifiers, the SQLite table-rebuild idiom). External databases start at this version.
 FIRST_PORTABLE_SCHEME_VERSION = 8
 
-# MySQL error codes / messages that mean "the connection is gone, reconnecting will fix it"
-# Loading this many jobs into memory at once is legitimate for the export and report
+# MySQL error codes / messages that mean "the connection is gone, reconnecting will fix
+# it" Loading this many jobs into memory at once is legitimate for the export and report
 # paths, but worth a line in the log - it is the first thing to look at if the server
 # starts running out of memory.
 MATERIALIZE_WARNING_THRESHOLD = 20000
@@ -89,7 +91,8 @@ class DatabaseManager:
 
         Deliberately a plain object and not the plugin settings themselves, because the
         connection test and the meta-data reader build a connection from a candidate
-        configuration, and the local -> external copy swaps one in and restores it afterwards.
+        configuration, and the local -> external copy swaps one in and restores it
+        afterwards.
         """
 
         def __init__(self):
@@ -140,9 +143,11 @@ class DatabaseManager:
         self._sendDataToClient = None
         self._databaseSettings = DatabaseManager.DatabaseSettings()
         self._instanceName = ""
-        # True when an external database needs a migration that we refuse to run automatically
+        # True when an external database needs a migration that we refuse to run
+        # automatically
         self._schemeUpgradeNeeded = False
-        # Guards copyPrintJobDataToExternalDatabase against running twice at the same time.
+        # Guards copyPrintJobDataToExternalDatabase against running twice at the same
+        # time.
         self._copyDatabaseLock = threading.Lock()
         # Serialises rebuilds of self._database, so two threads cannot swap the object
         # (and close the outgoing pool) at the same time.
@@ -151,10 +156,11 @@ class DatabaseManager:
         # in threading.local, so the depth has to be per-thread as well.
         self._connectionDepth = threading.local()
 
-    ################################################################################################## private functions
+    #################################################################### private functions
 
     def _isMissingTableError(self, errorMessage):
-        """Does this error mean "the table is not there yet"? The wording differs per backend."""
+        """Does this error mean "the table is not there yet"? The wording differs per
+        backend."""
         return (
             errorMessage.startswith("no such table")  # SQLite
             or "doesn't exist" in errorMessage
@@ -178,13 +184,16 @@ class DatabaseManager:
         if not schemeVersionFromDatabaseModel == None:
             currentDatabaseSchemeVersion = int(schemeVersionFromDatabaseModel.value)
             if currentDatabaseSchemeVersion < CURRENT_DATABASE_SCHEME_VERSION:
-                # An external database can be shared by several OctoPrint instances. Letting
-                # each of them start an ALTER TABLE on it at boot is a corruption path, so the
-                # migration is deferred to an explicit button in the settings.
+                # An external database can be shared by several OctoPrint instances.
+                # Letting each of them start an ALTER TABLE on it at boot is a corruption
+                # path, so the migration is deferred to an explicit button in the
+                # settings.
                 if self._databaseSettings.useExternal == True:
                     self._logger.warning(
-                        "Database-scheme upgrade needed, but it is not done automatically for an "
-                        "external database. Use the 'Upgrade database scheme' button in the plugin "
+                        "Database-scheme upgrade needed, but it is not done "
+                        "automatically for an "
+                        "external database. Use the 'Upgrade database scheme' button in "
+                        "the plugin "
                         "settings (Storage tab)."
                     )
                     self._schemeUpgradeNeeded = True
@@ -247,8 +256,8 @@ class DatabaseManager:
             self._logger.exception(e)
         return result
 
-    # Creates a .db copy of the local SQLite database WITHOUT migrating it, so the frontend can
-    # download the backup BEFORE the scheme upgrade runs.
+    # Creates a .db copy of the local SQLite database WITHOUT migrating it, so the
+    # frontend can download the backup BEFORE the scheme upgrade runs.
     def createLocalDatabaseBackup(self):
         result = {"success": False, "backupFileName": None, "errorMessage": None}
         if self._databaseSettings.useExternal == True:
@@ -272,7 +281,8 @@ class DatabaseManager:
             result["errorMessage"] = str(e)
         return result
 
-    # Plain-SQL dump of the external MySQL database, so no mysqldump binary is required on the host.
+    # Plain-SQL dump of the external MySQL database, so no mysqldump binary is required on
+    # the host.
     def exportMySQLDatabaseDump(self):
         if (
             self._databaseSettings.useExternal == False
@@ -281,7 +291,8 @@ class DatabaseManager:
             return {
                 "success": False,
                 "dump": None,
-                "errorMessage": "Database dump export is only supported for external MySQL databases.",
+                "errorMessage": "Database dump export is only supported for external "
+                "MySQL databases.",
             }
         try:
             if self.connectToDatabase() == False:
@@ -313,7 +324,8 @@ class DatabaseManager:
             )
         except Exception:
             self._logger.warning(
-                "Could not read the database scheme version for the dump header, using default."
+                "Could not read the database scheme version for the dump header, using "
+                "default."
             )
 
         now = datetime.datetime.now()
@@ -385,7 +397,8 @@ class DatabaseManager:
             raise DatabaseError(
                 "Upgrades from scheme version "
                 + str(currentDatabaseSchemeVersion)
-                + " are not supported for external databases. Migrate the local database first, "
+                + " are not supported for external databases. Migrate the local database "
+                "first, "
                 "then copy it to the external database."
             )
 
@@ -470,14 +483,14 @@ class DatabaseManager:
         # 	- Add Column: electricityKwh
         # 	- Add Column: costSource
         #
-        # Electricity cost is now measured through the Tasmota plugin rather than estimated
-        # from a static wattage, so the job records how many kWh it was based on and where
-        # the figure came from.
+        # Electricity cost is now measured through the Tasmota plugin rather than
+        # estimated from a static wattage, so the job records how many kWh it was based on
+        # and where the figure came from.
         tableName = self._assertSafeSQLIdentifier("pjh_costmodel")
         columnNames = [column.name for column in self._database.get_columns(tableName)]
 
-        # SQLite spells a float REAL, MySQL treats REAL as an alias whose precision depends on
-        # REAL_AS_FLOAT, so name DOUBLE explicitly there.
+        # SQLite spells a float REAL, MySQL treats REAL as an alias whose precision
+        # depends on REAL_AS_FLOAT, so name DOUBLE explicitly there.
         floatColumnType = (
             "DOUBLE" if self._databaseSettings.useExternal == True else "REAL"
         )
@@ -518,9 +531,9 @@ class DatabaseManager:
         # 	- Add Column: instanceName
         #
         # First migration that runs through peewee instead of a raw sqlite3 script, so it
-        # works on SQLite and MySQL alike. The column check makes it idempotent, which matters
-        # because several OctoPrint instances may point at the same external database and each
-        # of them will reach this code.
+        # works on SQLite and MySQL alike. The column check makes it idempotent, which
+        # matters because several OctoPrint instances may point at the same external
+        # database and each of them will reach this code.
         tableName = self._assertSafeSQLIdentifier("pjh_printjobmodel")
         columnNames = [column.name for column in self._database.get_columns(tableName)]
         if "instanceName" in columnNames:
@@ -532,9 +545,9 @@ class DatabaseManager:
                 "ALTER TABLE " + tableName + " ADD COLUMN instanceName VARCHAR(255)"
             )
 
-        # Rows that existed before this migration came from this instance's own local database,
-        # so they can be attributed. On an external database a NULL may belong to any instance,
-        # so it is left alone.
+        # Rows that existed before this migration came from this instance's own local
+        # database, so they can be attributed. On an external database a NULL may belong
+        # to any instance, so it is left alone.
         if (
             self._databaseSettings.useExternal == False
             and StringUtils.isEmpty(self._instanceName) == False
@@ -569,15 +582,16 @@ class DatabaseManager:
         cursor = connection.cursor()
 
         sql = """
-		PRAGMA foreign_keys=off;
-		BEGIN TRANSACTION;
+        PRAGMA foreign_keys=off;
+        BEGIN TRANSACTION;
 
-			ALTER TABLE 'pjh_printjobmodel' ADD 'technicalLog' TEXT;
+            ALTER TABLE 'pjh_printjobmodel' ADD 'technicalLog' TEXT;
 
-				UPDATE 'pjh_pluginmetadatamodel' SET value=8 WHERE key='databaseSchemeVersion';
-		COMMIT;
-		PRAGMA foreign_keys=on;
-		"""
+                UPDATE 'pjh_pluginmetadatamodel' SET value=8 WHERE
+                    key='databaseSchemeVersion';
+        COMMIT;
+        PRAGMA foreign_keys=on;
+        """
         cursor.executescript(sql)
 
         connection.close()
@@ -595,27 +609,30 @@ class DatabaseManager:
         # - NEW CostModel
         # - Dropping costUnit, because now there is a general plugin-setting
 
-        # 			ALTER TABLE "pjh_filamentmodel" DROP COLUMN "spoolCostUnit"; Not working for DB Release < 3.30.0 (official 3.35.0)
+        # 			ALTER TABLE "pjh_filamentmodel" DROP COLUMN "spoolCostUnit"; Not
+        # 			    working for DB Release < 3.30.0 (official 3.35.0)
         sql = """
-		PRAGMA foreign_keys=off;
-		BEGIN TRANSACTION;
+        PRAGMA foreign_keys=off;
+        BEGIN TRANSACTION;
 
-			CREATE TABLE "pjh_costmodel" ("databaseId" INTEGER NOT NULL PRIMARY KEY,
-			"created" DATETIME NOT NULL,
-			"printJob_id" INTEGER NOT NULL,
-			"totalCosts" REAL,
-			"filamentCost" REAL,
-			"electricityCost" REAL,
-			"printerCost" REAL,
-			"otherCostLabel" VARCHAR(255),
-			"otherCost" REAL,
-			"withDefaultSpoolValues" INTEGER,
-			FOREIGN KEY ("printJob_id") REFERENCES "pjh_printjobmodel" ("databaseId") ON DELETE CASCADE);
+            CREATE TABLE "pjh_costmodel" ("databaseId" INTEGER NOT NULL PRIMARY KEY,
+            "created" DATETIME NOT NULL,
+            "printJob_id" INTEGER NOT NULL,
+            "totalCosts" REAL,
+            "filamentCost" REAL,
+            "electricityCost" REAL,
+            "printerCost" REAL,
+            "otherCostLabel" VARCHAR(255),
+            "otherCost" REAL,
+            "withDefaultSpoolValues" INTEGER,
+            FOREIGN KEY ("printJob_id") REFERENCES "pjh_printjobmodel" ("databaseId") ON
+                DELETE CASCADE);
 
-			UPDATE 'pjh_pluginmetadatamodel' SET value=7 WHERE key='databaseSchemeVersion';
-		COMMIT;
-		PRAGMA foreign_keys=on;
-		"""
+            UPDATE 'pjh_pluginmetadatamodel' SET value=7 WHERE
+                key='databaseSchemeVersion';
+        COMMIT;
+        PRAGMA foreign_keys=on;
+        """
         cursor.executescript(sql)
 
         connection.close()
@@ -630,22 +647,26 @@ class DatabaseManager:
         # 	- renameing:
         # 		profileVendor -> vendor
         # 		spoolWeight -> weight
-        #   (ALTER TABLE spo_spoolmodel RENAME COLUMN encloserTemperature to enclosureTemperature; not working SQLite did not support the ALTER TABLE RENAME COLUMN syntax before version 3.25.0.
-        # 	see https://www.sqlitetutorial.net/sqlite-rename-column/#:~:text=SQLite%20did%20not%20support%20the,the%20version%20lower%20than%203.25.)
+        #   (ALTER TABLE spo_spoolmodel RENAME COLUMN encloserTemperature to
+        #   enclosureTemperature; not working SQLite did not support the ALTER TABLE
+        #   RENAME COLUMN syntax before version 3.25.0.
+        # 	see
+        # 	    https://www.sqlitetutorial.net/sqlite-rename-column/#:~:text=SQLite%20did%20not%20support%20the,the%20version%20lower%20than%203.25.)
 
         connection = sqlite3.connect(self._databaseFileLocation)
         cursor = connection.cursor()
 
         sql = """
-		PRAGMA foreign_keys=off;
-		BEGIN TRANSACTION;
+        PRAGMA foreign_keys=off;
+        BEGIN TRANSACTION;
 
-			UPDATE 'pjh_filamentmodel' SET toolId='total' where toolId is NULL;
+            UPDATE 'pjh_filamentmodel' SET toolId='total' where toolId is NULL;
 
-			UPDATE 'pjh_pluginmetadatamodel' SET value=6 WHERE key='databaseSchemeVersion';
-		COMMIT;
-		PRAGMA foreign_keys=on;
-		"""
+            UPDATE 'pjh_pluginmetadatamodel' SET value=6 WHERE
+                key='databaseSchemeVersion';
+        COMMIT;
+        PRAGMA foreign_keys=on;
+        """
         cursor.executescript(sql)
 
         connection.close()
@@ -659,48 +680,57 @@ class DatabaseManager:
         # 	- renameing:
         # 		profileVendor -> vendor
         # 		spoolWeight -> weight
-        #   (ALTER TABLE spo_spoolmodel RENAME COLUMN encloserTemperature to enclosureTemperature; not working SQLite did not support the ALTER TABLE RENAME COLUMN syntax before version 3.25.0.
-        # 	see https://www.sqlitetutorial.net/sqlite-rename-column/#:~:text=SQLite%20did%20not%20support%20the,the%20version%20lower%20than%203.25.)
+        #   (ALTER TABLE spo_spoolmodel RENAME COLUMN encloserTemperature to
+        #   enclosureTemperature; not working SQLite did not support the ALTER TABLE
+        #   RENAME COLUMN syntax before version 3.25.0.
+        # 	see
+        # 	    https://www.sqlitetutorial.net/sqlite-rename-column/#:~:text=SQLite%20did%20not%20support%20the,the%20version%20lower%20than%203.25.)
 
         connection = sqlite3.connect(self._databaseFileLocation)
         cursor = connection.cursor()
 
         sql = """
-		PRAGMA foreign_keys=off;
-		BEGIN TRANSACTION;
+        PRAGMA foreign_keys=off;
+        BEGIN TRANSACTION;
 
-			ALTER TABLE 'pjh_filamentmodel' RENAME TO 'pjh_filamentmodel_old';
+            ALTER TABLE 'pjh_filamentmodel' RENAME TO 'pjh_filamentmodel_old';
 
-			CREATE TABLE "pjh_filamentmodel" (
-				"databaseId" INTEGER NOT NULL PRIMARY KEY,
-				"created" DATETIME NOT NULL,
-				"printJob_id" INTEGER NOT NULL,
-				"vendor" VARCHAR(255),
-				"diameter" REAL,
-				"density" REAL,
-				"material" VARCHAR(255),
-				"spoolName" VARCHAR(255),
-				"spoolCost" REAL,
-				"spoolCostUnit" VARCHAR(255),
-				"weight" REAL,
-				"usedLength" REAL,
-				"calculatedLength" REAL,
-				"usedWeight" REAL,
-				"usedCost" REAL,
-				'toolId' VARCHAR(255),
-				FOREIGN KEY ("printJob_id") REFERENCES "pjh_printjobmodel" ("databaseId") ON DELETE CASCADE);
+            CREATE TABLE "pjh_filamentmodel" (
+                "databaseId" INTEGER NOT NULL PRIMARY KEY,
+                "created" DATETIME NOT NULL,
+                "printJob_id" INTEGER NOT NULL,
+                "vendor" VARCHAR(255),
+                "diameter" REAL,
+                "density" REAL,
+                "material" VARCHAR(255),
+                "spoolName" VARCHAR(255),
+                "spoolCost" REAL,
+                "spoolCostUnit" VARCHAR(255),
+                "weight" REAL,
+                "usedLength" REAL,
+                "calculatedLength" REAL,
+                "usedWeight" REAL,
+                "usedCost" REAL,
+                'toolId' VARCHAR(255),
+                FOREIGN KEY ("printJob_id") REFERENCES "pjh_printjobmodel" ("databaseId")
+                    ON DELETE CASCADE);
 
-			INSERT INTO 'pjh_filamentmodel'
-			(databaseId, created, printJob_id, vendor, diameter, density, material, spoolName, spoolCost, spoolCostUnit, weight, usedLength, calculatedLength, usedWeight, usedCost, toolId)
-			SELECT databaseId, created, printJob_id, profileVendor, diameter, density, material, spoolName, spoolCost, spoolCostUnit, spoolWeight, usedLength, calculatedLength, usedWeight, usedCost, toolId
-			FROM 'pjh_filamentmodel_old';
+            INSERT INTO 'pjh_filamentmodel'
+            (databaseId, created, printJob_id, vendor, diameter, density, material,
+                spoolName, spoolCost, spoolCostUnit, weight, usedLength, calculatedLength,
+                usedWeight, usedCost, toolId)
+            SELECT databaseId, created, printJob_id, profileVendor, diameter, density,
+                material, spoolName, spoolCost, spoolCostUnit, spoolWeight, usedLength,
+                calculatedLength, usedWeight, usedCost, toolId
+            FROM 'pjh_filamentmodel_old';
 
-			DROP TABLE 'pjh_filamentmodel_old';
+            DROP TABLE 'pjh_filamentmodel_old';
 
-			UPDATE 'pjh_pluginmetadatamodel' SET value=5 WHERE key='databaseSchemeVersion';
-		COMMIT;
-		PRAGMA foreign_keys=on;
-		"""
+            UPDATE 'pjh_pluginmetadatamodel' SET value=5 WHERE
+                key='databaseSchemeVersion';
+        COMMIT;
+        PRAGMA foreign_keys=on;
+        """
         cursor.executescript(sql)
 
         connection.close()
@@ -711,22 +741,24 @@ class DatabaseManager:
         self._logger.info(" Starting 3 -> 4")
         # What is changed:
         # - FilamentModel:
-        # 	- add toolId = CharField(null=True) # since V4	--> old values must be total, because no information about single tool
+        # 	- add toolId = CharField(null=True) # since V4	--> old values must be total,
+        # 	    because no information about single tool
 
         connection = sqlite3.connect(self._databaseFileLocation)
         cursor = connection.cursor()
 
         sql = """
-		PRAGMA foreign_keys=off;
-		BEGIN TRANSACTION;
+        PRAGMA foreign_keys=off;
+        BEGIN TRANSACTION;
 
-			ALTER TABLE 'pjh_filamentmodel' ADD 'toolId' VARCHAR(255);
-			UPDATE 'pjh_filamentmodel' SET toolId='total';
+            ALTER TABLE 'pjh_filamentmodel' ADD 'toolId' VARCHAR(255);
+            UPDATE 'pjh_filamentmodel' SET toolId='total';
 
-			UPDATE 'pjh_pluginmetadatamodel' SET value=4 WHERE key='databaseSchemeVersion';
-		COMMIT;
-		PRAGMA foreign_keys=on;
-		"""
+            UPDATE 'pjh_pluginmetadatamodel' SET value=4 WHERE
+                key='databaseSchemeVersion';
+        COMMIT;
+        PRAGMA foreign_keys=on;
+        """
         cursor.executescript(sql)
 
         connection.close()
@@ -743,15 +775,16 @@ class DatabaseManager:
         cursor = connection.cursor()
 
         sql = """
-		PRAGMA foreign_keys=off;
-		BEGIN TRANSACTION;
+        PRAGMA foreign_keys=off;
+        BEGIN TRANSACTION;
 
-			ALTER TABLE 'pjh_printjobmodel' ADD 'slicerSettingsAsText' TEXT;
+            ALTER TABLE 'pjh_printjobmodel' ADD 'slicerSettingsAsText' TEXT;
 
-				UPDATE 'pjh_pluginmetadatamodel' SET value=3 WHERE key='databaseSchemeVersion';
-		COMMIT;
-		PRAGMA foreign_keys=on;
-		"""
+                UPDATE 'pjh_pluginmetadatamodel' SET value=3 WHERE
+                    key='databaseSchemeVersion';
+        COMMIT;
+        PRAGMA foreign_keys=on;
+        """
         cursor.executescript(sql)
 
         connection.close()
@@ -767,40 +800,47 @@ class DatabaseManager:
         cursor = connection.cursor()
 
         sql = """
-		PRAGMA foreign_keys=off;
-		BEGIN TRANSACTION;
+        PRAGMA foreign_keys=off;
+        BEGIN TRANSACTION;
 
-			ALTER TABLE 'pjh_printjobmodel' ADD 'fileOrigin' VARCHAR(255);
+            ALTER TABLE 'pjh_printjobmodel' ADD 'fileOrigin' VARCHAR(255);
 
-			ALTER TABLE 'pjh_filamentmodel' RENAME TO 'pjh_filamentmodel_old';
-			CREATE TABLE "pjh_filamentmodel" (
-				"databaseId" INTEGER NOT NULL PRIMARY KEY,
-				"created" DATETIME NOT NULL,
-				"printJob_id" INTEGER NOT NULL,
-				"profileVendor" VARCHAR(255),
-				"diameter" REAL,
-				"density" REAL,
-				"material" VARCHAR(255),
-				"spoolName" VARCHAR(255),
-				"spoolCost" VARCHAR(255),
-				"spoolCostUnit" VARCHAR(255),
-				"spoolWeight" REAL,
-				"usedLength" REAL,
-				"calculatedLength" REAL,
-				"usedWeight" REAL,
-				"usedCost" REAL,
-				FOREIGN KEY ("printJob_id") REFERENCES "pjh_printjobmodel" ("databaseId") ON DELETE CASCADE);
+            ALTER TABLE 'pjh_filamentmodel' RENAME TO 'pjh_filamentmodel_old';
+            CREATE TABLE "pjh_filamentmodel" (
+                "databaseId" INTEGER NOT NULL PRIMARY KEY,
+                "created" DATETIME NOT NULL,
+                "printJob_id" INTEGER NOT NULL,
+                "profileVendor" VARCHAR(255),
+                "diameter" REAL,
+                "density" REAL,
+                "material" VARCHAR(255),
+                "spoolName" VARCHAR(255),
+                "spoolCost" VARCHAR(255),
+                "spoolCostUnit" VARCHAR(255),
+                "spoolWeight" REAL,
+                "usedLength" REAL,
+                "calculatedLength" REAL,
+                "usedWeight" REAL,
+                "usedCost" REAL,
+                FOREIGN KEY ("printJob_id") REFERENCES "pjh_printjobmodel" ("databaseId")
+                    ON DELETE CASCADE);
 
-				INSERT INTO 'pjh_filamentmodel' (databaseId, created, printJob_id, profileVendor, diameter, density, material, spoolName, spoolCost, spoolCostUnit, spoolWeight, usedLength, calculatedLength, usedWeight, usedCost)
-				SELECT databaseId, created, printJob_id, profileVendor, diameter, density, material, spoolName, spoolCost, spoolCostUnit, spoolWeight, usedLength, calculatedLength, usedWeight, usedCost
-				FROM 'pjh_filamentmodel_old';
+                INSERT INTO 'pjh_filamentmodel' (databaseId, created, printJob_id,
+                    profileVendor, diameter, density, material, spoolName, spoolCost,
+                    spoolCostUnit, spoolWeight, usedLength, calculatedLength, usedWeight,
+                    usedCost)
+                SELECT databaseId, created, printJob_id, profileVendor, diameter, density,
+                    material, spoolName, spoolCost, spoolCostUnit, spoolWeight,
+                    usedLength, calculatedLength, usedWeight, usedCost
+                FROM 'pjh_filamentmodel_old';
 
-				DROP TABLE 'pjh_filamentmodel_old';
+                DROP TABLE 'pjh_filamentmodel_old';
 
-				UPDATE 'pjh_pluginmetadatamodel' SET value=2 WHERE key='databaseSchemeVersion';
-		COMMIT;
-		PRAGMA foreign_keys=on;
-		"""
+                UPDATE 'pjh_pluginmetadatamodel' SET value=2 WHERE
+                    key='databaseSchemeVersion';
+        COMMIT;
+        PRAGMA foreign_keys=on;
+        """
         cursor.executescript(sql)
 
         connection.close()
@@ -808,9 +848,10 @@ class DatabaseManager:
 
     def _createDatabaseTables(self):
         self._database.connect(reuse_if_open=True)
-        # MySQL/InnoDB really enforces the foreign keys (SQLite does not by default), so the
-        # child tables have to be dropped first. peewee's drop_tables sorts by dependency and
-        # drops in reverse, which is correct here; safe=True tolerates tables that do not exist yet.
+        # MySQL/InnoDB really enforces the foreign keys (SQLite does not by default), so
+        # the child tables have to be dropped first. peewee's drop_tables sorts by
+        # dependency and drops in reverse, which is correct here; safe=True tolerates
+        # tables that do not exist yet.
         self._database.drop_tables(MODELS, safe=True)
         self._database.create_tables(MODELS)
 
@@ -821,16 +862,18 @@ class DatabaseManager:
         self._database.close()
         self._logger.info("Database tables created")
 
-    ################################################################################################### public functions
+    ##################################################################### public functions
 
     def _assertSafeSQLIdentifier(self, identifier):
-        """Guard for identifiers that end up in a raw SQL string instead of a bound parameter."""
+        """Guard for identifiers that end up in a raw SQL string instead of a bound
+        parameter."""
         if not SAFE_SQL_IDENTIFIER_PATTERN.match(str(identifier)):
             raise ValueError("Unsafe SQL identifier: '" + str(identifier) + "'")
         return identifier
 
     def _isLostConnection(self, exception):
-        """True when the exception means the connection died and a reconnect would help."""
+        """True when the exception means the connection died and a reconnect would
+        help."""
         errorArgs = getattr(exception, "args", None)
         if (
             errorArgs
@@ -847,10 +890,10 @@ class DatabaseManager:
     def _closeDatabaseObject(self, database):
         """Hand every connection of this database object back.
 
-        A pool's plain close() only returns the CALLING thread's connection; the ones other
-        threads checked out stay open and the object keeps them even after it is replaced.
-        close_all() is what actually empties it. Plain Sqlite/MySQL objects have no such
-        method, hence the fallback.
+        A pool's plain close() only returns the CALLING thread's connection; the ones
+        other threads checked out stay open and the object keeps them even after it is
+        replaced. close_all() is what actually empties it. Plain Sqlite/MySQL objects have
+        no such method, hence the fallback.
         """
         if database == None:
             return
@@ -867,17 +910,17 @@ class DatabaseManager:
     def _connectionScope(self):
         """Hold a connection for the duration of the block, then give it back to the pool.
 
-        Without this every worker thread keeps the slot it once checked out - peewee stores
-        the connection in threading.local and autoconnect opens one silently - so the pool
-        runs dry after max_connections threads have touched the database.
+        Without this every worker thread keeps the slot it once checked out - peewee
+        stores the connection in threading.local and autoconnect opens one silently - so
+        the pool runs dry after max_connections threads have touched the database.
 
         Re-entrant: only the outermost scope on a thread closes. Nested calls
         (calculatePrintJobsStatisticByQuery -> loadPrintJobsByQuery) therefore share one
         connection instead of the inner one closing it under the outer one's feet.
 
-        The database object is captured once on entry and only that local is used to close.
-        Re-reading self._database in the finally would close a slot on the wrong object
-        after a concurrent reconnect replaced it.
+        The database object is captured once on entry and only that local is used to
+        close. Re-reading self._database in the finally would close a slot on the wrong
+        object after a concurrent reconnect replaced it.
         """
         if self._database == None:
             self.connectToDatabase()
@@ -897,8 +940,8 @@ class DatabaseManager:
             self._connectionDepth.value = depth
             if depth == 0:
                 try:
-                    # close() raises while a transaction is open, which would bury the real
-                    # exception on a rollback path.
+                    # close() raises while a transaction is open, which would bury the
+                    # real exception on a rollback path.
                     if (
                         database.is_closed() == False
                         and database.in_transaction() == False
@@ -971,9 +1014,10 @@ class DatabaseManager:
     def _sanitizeRowForStrictDatabase(self, model, rowDict):
         """Make a row read from SQLite acceptable to MySQL.
 
-        SQLite does not enforce column types, so historic rows can hold an empty string in a
-        numeric column. MySQL rejects that with "Incorrect double value: ''". Empty strings in
-        numeric and date fields therefore become NULL, which is what they always meant.
+        SQLite does not enforce column types, so historic rows can hold an empty string in
+        a numeric column. MySQL rejects that with "Incorrect double value: ''". Empty
+        strings in numeric and date fields therefore become NULL, which is what they
+        always meant.
         """
         for field in model._meta.sorted_fields:
             fieldName = field.name
@@ -991,20 +1035,20 @@ class DatabaseManager:
     def _buildDatabaseConnection(self, databaseSettings=None, pooled=True):
         """Create the peewee database object matching the given (or the current) settings.
 
-        The object is NOT bound to the models and is not stored on self. Callers that want a
-        throwaway connection can therefore use it without touching global state.
+        The object is NOT bound to the models and is not stored on self. Callers that want
+        a throwaway connection can therefore use it without touching global state.
 
-        pooled=False returns an unpooled MySQL connection. A pool is worth its overhead only
-        for the long-lived connection; building one per request means every short-lived reader
-        opens its own pool, and those connections compete with the live pool for the server's
-        connection slots.
+        pooled=False returns an unpooled MySQL connection. A pool is worth its overhead
+        only for the long-lived connection; building one per request means every
+        short-lived reader opens its own pool, and those connections compete with the live
+        pool for the server's connection slots.
         """
         if databaseSettings == None:
             databaseSettings = self._databaseSettings
 
         if databaseSettings.useExternal == False:
-            # check_same_thread is an sqlite3 kwarg. peewee forwards unknown kwargs straight
-            # to the driver, so it must never reach the MySQL branch.
+            # check_same_thread is an sqlite3 kwarg. peewee forwards unknown kwargs
+            # straight to the driver, so it must never reach the MySQL branch.
             return SqliteDatabase(databaseSettings.fileLocation, check_same_thread=False)
 
         databaseType = databaseSettings.type
@@ -1013,8 +1057,8 @@ class DatabaseManager:
                 "Unsupported external database type: '" + str(databaseType) + "'"
             )
 
-        # charset is set explicitly: MySQL's default "utf8" is 3-byte and cannot store emoji
-        # in file names or notes.
+        # charset is set explicitly: MySQL's default "utf8" is 3-byte and cannot store
+        # emoji in file names or notes.
         if pooled == False:
             return MySQLDatabase(
                 databaseSettings.name,
@@ -1025,14 +1069,15 @@ class DatabaseManager:
                 charset="utf8mb4",
             )
 
-        # Pooled, because stale_timeout recycles connections before MySQL's wait_timeout (or a
-        # router's NAT timeout) drops them, which is the usual "MySQL server has gone away".
+        # Pooled, because stale_timeout recycles connections before MySQL's wait_timeout
+        # (or a router's NAT timeout) drops them, which is the usual "MySQL server has
+        # gone away".
         #
-        # timeout is what keeps a burst of parallel requests from failing: without it peewee
-        # raises MaxConnectionsExceeded the moment all slots are busy, even though they are
-        # handed back microseconds later. With it the thread waits for a free slot instead.
-        # Only works because _connectionScope actually returns connections - a waiter would
-        # otherwise just wait out the timeout.
+        # timeout is what keeps a burst of parallel requests from failing: without it
+        # peewee raises MaxConnectionsExceeded the moment all slots are busy, even though
+        # they are handed back microseconds later. With it the thread waits for a free
+        # slot instead. Only works because _connectionScope actually returns connections -
+        # a waiter would otherwise just wait out the timeout.
         return PooledMySQLDatabase(
             databaseSettings.name,
             user=databaseSettings.user,
@@ -1046,7 +1091,8 @@ class DatabaseManager:
         )
 
     def connectToDatabase(self, sendErrorPopUp=True):
-        """(Re)build the connection from the current settings and bind the models to it."""
+        """(Re)build the connection from the current settings and bind the models to
+        it."""
         try:
             with self._connectionRebuildLock:
                 # The outgoing object still owns every socket its pool handed out, and
@@ -1082,9 +1128,10 @@ class DatabaseManager:
 
         peewee's autoconnect opens a connection silently for any query that runs outside a
         scope, and the thread then keeps it in threading.local for ever. On a long-lived
-        thread like OctoPrint's event dispatcher that connection idles for hours until MySQL
-        (or a router) drops it, and the next query on the thread fails with "server has gone
-        away". Returning it to the pool means the next checkout gets a pinged, live one.
+        thread like OctoPrint's event dispatcher that connection idles for hours until
+        MySQL (or a router) drops it, and the next query on the thread fails with "server
+        has gone away". Returning it to the pool means the next checkout gets a pinged,
+        live one.
 
         A no-op while a scope is active on this thread or a transaction is open.
         """
@@ -1127,8 +1174,9 @@ class DatabaseManager:
 
         Returns None on success, otherwise an error message.
         """
-        # The candidate connection is built, used and discarded locally. Nothing is bound and
-        # nothing is stored on self, so the live connection is untouched even on failure.
+        # The candidate connection is built, used and discarded locally. Nothing is bound
+        # and nothing is stored on self, so the live connection is untouched even on
+        # failure.
         errorMessage = None
         try:
             testDatabase = self._buildDatabaseConnection(databaseSettings, pooled=False)
@@ -1136,16 +1184,20 @@ class DatabaseManager:
             testDatabase.close()
         except Exception as e:
             self._logger.warning("Test database-connection failed: " + str(e))
-            errorMessage = "Failed to connect to the database. Please verify the settings and server availability."
+            errorMessage = (
+                "Failed to connect to the database. Please verify the "
+                "settings and server availability."
+            )
         return errorMessage
 
     def _readSchemeVersionAndJobCount(self, databaseSettings):
         """Read scheme version and job count over a short-lived, UNBOUND connection.
 
-        Deliberately raw SQL instead of the ORM: peewee's Model.bind writes the class-level
-        _meta.database, which every OctoPrint worker thread shares. Reading through the models
-        would mean rebinding them, and a request running concurrently in another thread would
-        then silently execute against this database instead of the configured one.
+        Deliberately raw SQL instead of the ORM: peewee's Model.bind writes the
+        class-level _meta.database, which every OctoPrint worker thread shares. Reading
+        through the models would mean rebinding them, and a request running concurrently
+        in another thread would then silently execute against this database instead of the
+        configured one.
         """
         schemeVersion = None
         jobCount = None
@@ -1192,9 +1244,11 @@ class DatabaseManager:
         return (schemeVersion, jobCount)
 
     def loadDatabaseMetaInformations(self, databaseSettings=None):
-        """Report scheme version and job count for the local and (if configured) external database.
+        """Report scheme version and job count for the local and (if configured) external
+        database.
 
-        databaseSettings: candidate external settings to probe, or None to use the stored ones.
+        databaseSettings: candidate external settings to probe, or None to use the stored
+            ones.
 
         This runs on every page load, concurrently with ordinary history queries in other
         worker threads, so it must never rebind the global models. See
@@ -1244,7 +1298,8 @@ class DatabaseManager:
 
         return result
 
-    # datapasePath '/Users/o0632/Library/Application Support/OctoPrint/data/PrintJobHistoryExtended'
+    # datapasePath '/Users/o0632/Library/Application
+    # Support/OctoPrint/data/PrintJobHistoryExtended'
     def initDatabase(self, databasePath, sendErrorMessageToClient, databaseSettings=None):
         self._logger.info("Init DatabaseManager")
         self.sendErrorMessageToClient = sendErrorMessageToClient
@@ -1354,9 +1409,9 @@ class DatabaseManager:
     def copyPrintJobDataToExternalDatabase(self, databaseSettings):
         """Copy the local print jobs into the external database, one copy at a time.
 
-        The lock only excludes a second copy (a double-clicked button, or two admins): both
-        contenders take it. It does NOT protect concurrent readers - see the hazard note on
-        _copyPrintJobDataToExternalDatabase.
+        The lock only excludes a second copy (a double-clicked button, or two admins):
+        both contenders take it. It does NOT protect concurrent readers - see the hazard
+        note on _copyPrintJobDataToExternalDatabase.
         """
         if self._copyDatabaseLock.acquire(blocking=False) == False:
             self._logger.warning(
@@ -1378,23 +1433,23 @@ class DatabaseManager:
         SQLite database into the configured external database.
 
         HAZARD: this rebinds the global MODELS. peewee's Model.bind writes the class-level
-        _meta.database, which every OctoPrint worker thread shares, so for the duration of the
-        copy a request running in another thread executes against whichever database is bound
-        here rather than the configured one. A print finishing mid-copy can therefore be
-        written to the wrong database.
+            _meta.database, which every OctoPrint worker thread shares, so for the
+            duration of the copy a request running in another thread executes against
+            whichever database is bound here rather than the configured one. A print
+            finishing mid-copy can therefore be written to the wrong database.
 
-        This is tolerated only because the copy is a manual, one-off migration step that an
-        admin triggers from the settings dialog. Do NOT copy this pattern:
+        This is tolerated only because the copy is a manual, one-off migration step that
+        an admin triggers from the settings dialog. Do NOT copy this pattern:
         loadDatabaseMetaInformations shows the right way, reading over a short-lived
         connection that is never bound.
 
         The print job ids are NOT preserved: on a shared database instance A's id 47 would
-        collide with instance B's. MySQL assigns new ids and the child rows are remapped onto
-        them.
+        collide with instance B's. MySQL assigns new ids and the child rows are remapped
+        onto them.
 
-        The copy is additive: the external database is never emptied, because it may already
-        hold the print jobs of other OctoPrint instances. Only the tables that do not exist
-        yet are created.
+        The copy is additive: the external database is never emptied, because it may
+        already hold the print jobs of other OctoPrint instances. Only the tables that do
+        not exist yet are created.
 
         Deliberately NOT wrapped in _connectionScope: this manages its own connections and
         swaps self._database while it runs, so a scope would capture and close the wrong
@@ -1467,9 +1522,9 @@ class DatabaseManager:
                 result["errorMessage"] = "Could not connect to the external database."
                 return result
 
-            # NOT _createDatabaseTables(): that drops the tables first, which would delete the
-            # print jobs of every other instance sharing this database. safe=True creates only
-            # what is missing and leaves existing data untouched.
+            # NOT _createDatabaseTables(): that drops the tables first, which would delete
+            # the print jobs of every other instance sharing this database. safe=True
+            # creates only what is missing and leaves existing data untouched.
             self._database.create_tables(MODELS, safe=True)
             if (
                 PluginMetaDataModel.get_or_none(
@@ -1483,8 +1538,8 @@ class DatabaseManager:
                     value=CURRENT_DATABASE_SCHEME_VERSION,
                 )
 
-            # Refuse a second copy from the same instance: the jobs carry no stable external id,
-            # so copying again would simply duplicate all of them.
+            # Refuse a second copy from the same instance: the jobs carry no stable
+            # external id, so copying again would simply duplicate all of them.
             existingOwnJobCount = (
                 PrintJobModel.select()
                 .where(PrintJobModel.instanceName == self._instanceName)
@@ -1497,12 +1552,13 @@ class DatabaseManager:
                     + " print job(s) for instance '"
                     + self._instanceName
                     + "'. Copying again would "
-                    "create duplicates. Delete those jobs first if you really want to copy again."
+                    "create duplicates. Delete those jobs first if you really want to "
+                    "copy again."
                 )
                 return result
 
-            # One transaction for the whole copy: InnoDB actually enforces the foreign keys,
-            # so a half-finished copy would leave orphaned child rows behind.
+            # One transaction for the whole copy: InnoDB actually enforces the foreign
+            # keys, so a half-finished copy would leave orphaned child rows behind.
             with self._database.atomic():
                 printJobIdMapping = {}
                 for jobDict in allJobs:
@@ -1522,7 +1578,8 @@ class DatabaseManager:
                         childRow.pop("databaseId", None)
                         oldPrintJobId = childRow.get("printJob")
                         if oldPrintJobId not in printJobIdMapping:
-                            # Orphaned row in the source database, nothing to attach it to.
+                            # Orphaned row in the source database, nothing to attach it
+                            # to.
                             continue
                         childRow["printJob"] = printJobIdMapping[oldPrintJobId]
                         remappedRows.append(childRow)
@@ -1611,7 +1668,8 @@ class DatabaseManager:
 
                 self.sendErrorMessageToClient(
                     "PJH-DatabaseManager",
-                    "Could not insert the printjob into the database. See OctoPrint.log for details!",
+                    "Could not insert the printjob into the database. See OctoPrint.log "
+                    "for details!",
                 )
             pass
 
@@ -1636,8 +1694,9 @@ class DatabaseManager:
                 for filamentModel in printJobModel.getFilamentModels():
                     filamentModel.save()
 
-                # - Temperature, only for the edit dialog: it is the one caller that changes
-                #   them. Leaving them out there silently dropped every temperature edit.
+                # - Temperature, only for the edit dialog: it is the one caller that
+                #   changes them. Leaving them out there silently dropped every
+                #   temperature edit.
                 if withTemperatures == True:
                     for temperatureModel in printJobModel.getTemperatureModels():
                         temperatureModel.printJob = printJobModel
@@ -1794,7 +1853,8 @@ class DatabaseManager:
             if len(startDate) > 0 and len(endDate) > 0:
                 # EndDay + 1
                 # startDateTime = datetime.datetime.strptime(startDate, "%d.%m.%Y")
-                # endDateTime = datetime.datetime.strptime(endDate, "%d.%m.%Y") + datetime.timedelta(days=1)
+                # endDateTime = datetime.datetime.strptime(endDate, "%d.%m.%Y") +
+                #     datetime.timedelta(days=1)
                 result = "Timeframe: " + startDate + " - " + endDate + ","
 
         if len(result) == 0:
@@ -1859,7 +1919,8 @@ class DatabaseManager:
         # sortOrder = tableQuery["sortOrder"]
         # filterName = tableQuery["filterName"]
 
-        # dont use join "Kartesischs-Produkt" myQuery = PrintJobModel.select().join(FilamentModel).offset(offset).limit(limit)
+        # dont use join "Kartesischs-Produkt" myQuery =
+        # PrintJobModel.select().join(FilamentModel).offset(offset).limit(limit)
         myQuery = PrintJobModel.select().offset(offset).limit(limit)
         myQuery = self._addTableQueryToSelect(myQuery, tableQuery)
         # if (filterName == "onlySuccess"):
@@ -1883,12 +1944,16 @@ class DatabaseManager:
         # 	if (len(startDate) > 0 and len(endDate) > 0):
         # 		# EndDay + 1
         # 		startDateTime = datetime.datetime.strptime(startDate, "%d.%m.%Y")
-        # 		endDateTime = datetime.datetime.strptime(endDate, "%d.%m.%Y") + datetime.timedelta(days=1)
+        # 		endDateTime = datetime.datetime.strptime(endDate, "%d.%m.%Y") +
+        # 		    datetime.timedelta(days=1)
         #
-        # 		# myQuery = myQuery.where( (( PrintJobModel.printStartDateTime == startDate) | ( PrintJobModel.printStartDateTime >  startDate))
+        # 		# myQuery = myQuery.where( (( PrintJobModel.printStartDateTime ==
+        # 		    startDate) | ( PrintJobModel.printStartDateTime >  startDate))
         # 		# 						 &
-        # 		# 						 ((PrintJobModel.printStartDateTime == endDate) | ( PrintJobModel.printStartDateTime <  startDate)) )
-        # 		myQuery = myQuery.where( ( ( PrintJobModel.printStartDateTime > startDateTime) & ( PrintJobModel.printStartDateTime < endDateTime))
+        # 		# 						 ((PrintJobModel.printStartDateTime == endDate) |
+        # 		    ( PrintJobModel.printStartDateTime <  startDate)) )
+        # 		myQuery = myQuery.where( ( ( PrintJobModel.printStartDateTime >
+        # 		    startDateTime) & ( PrintJobModel.printStartDateTime < endDateTime))
         # 								 )
 
         return self._executeWithRetry(
@@ -1929,9 +1994,12 @@ class DatabaseManager:
                     endDate, "%d.%m.%Y"
                 ) + datetime.timedelta(days=1)
 
-                # myQuery = myQuery.where( (( PrintJobModel.printStartDateTime == startDate) | ( PrintJobModel.printStartDateTime >  startDate))
+                # myQuery = myQuery.where( (( PrintJobModel.printStartDateTime ==
+                #     startDate) | ( PrintJobModel.printStartDateTime >  startDate))
                 # 						 &
-                # 						 ((PrintJobModel.printStartDateTime == endDate) | ( PrintJobModel.printStartDateTime <  startDate)) )
+                # 						 ((PrintJobModel.printStartDateTime == endDate) |
+                # 						     ( PrintJobModel.printStartDateTime <
+                # 						     startDate)) )
                 myQuery = myQuery.where(
                     (PrintJobModel.printStartDateTime >= startDateTime)
                     & (PrintJobModel.printStartDateTime < endDateTime)
@@ -1955,7 +2023,8 @@ class DatabaseManager:
         return myQuery
 
     def loadCalendarJobs(self, startDay, endDay, instanceName):
-        """Jobs started from startDay to endDay (both included) and their filament in grams.
+        """Jobs started from startDay to endDay (both included) and their filament in
+        grams.
 
         Only the columns the calendar shows, in two queries: the full models would pull
         filaments, temperatures and costs with three more queries per job.
@@ -2041,8 +2110,12 @@ class DatabaseManager:
             "loadAllPrintJobs",
         )
 
-        # return PrintJobModel.select().offset(offset).limit(limit).order_by(PrintJobModel.printStartDateTime.desc())
-        # all = PrintJobModel.select().join(FilamentModel).switch(PrintJobModel).join(TemperatureModel).order_by(PrintJobModel.printStartDateTime.desc())
+        # return PrintJobModel.select().offset(offset).limit(limit).order_by(
+        #     PrintJobModel.printStartDateTime.desc()
+        # )
+        # all = PrintJobModel.select().join(FilamentModel).switch(PrintJobModel).join(
+        #     TemperatureModel
+        # ).order_by(PrintJobModel.printStartDateTime.desc())
         # allDict = all.dicts()
         # result = prefetch(allJobsQuery, FilamentModel)
         # return result

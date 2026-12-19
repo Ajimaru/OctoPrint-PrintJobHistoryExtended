@@ -207,7 +207,8 @@ if __name__ == "__main__":
 # databaseName="rainbow_database"
 # username = "unicorn_user"
 # password = "magical_password"
-# result = databaseManager.testConnection(type, host, port, databaseName, username, password)
+# result = databaseManager.testConnection(type, host, port, databaseName, username,
+#     password)
 # print(result)
 
 

@@ -2,8 +2,8 @@
 Remembers the print job whose edit dialog is still to be shown after a print.
 
 Kept in a small file in the plugin data folder instead of config.yaml: every write there
-changes OctoPrint's config hash, and open browsers then ask for a page reload on their next
-reconnect.
+changes OctoPrint's config hash, and open browsers then ask for a page reload on their
+next reconnect.
 """
 
 import json

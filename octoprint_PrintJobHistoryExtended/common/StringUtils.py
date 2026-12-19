@@ -1,7 +1,7 @@
 import datetime
 import re
 
-# see https://www.safaribooksonline.com/library/view/python-cookbook-2nd/0596007973/ch01s19.html
+# see https://www.safaribooksonline.com/library/view/python-cookbook-2nd/0596007973/ch01s19.html  # noqa: E501
 
 
 def multiple_replace(text, adict):
@@ -13,7 +13,7 @@ def multiple_replace(text, adict):
     return rx.sub(one_xlat, text)
 
 
-# see https://stackoverflow.com/questions/4048651/python-function-to-convert-seconds-into-minutes-hours-and-days/4048773
+# see https://stackoverflow.com/questions/4048651/python-function-to-convert-seconds-into-minutes-hours-and-days/4048773  # noqa: E501
 def secondsToText(secs):
     result = ""
     days = int(secs // 86400)
@@ -262,10 +262,10 @@ def transformToIntOrNone(intValue):
     return intValue
 
 
-# Returns the text unchanged if its UTF-8 form fits into maxBytes. Otherwise keeps a third of
-# the budget from the beginning and two thirds from the end, cut at line breaks, and puts a
-# note in between; "{omitted}" in the note becomes the number of bytes left out. Meant for
-# logs: the beginning tells what ran, the end how it ended.
+# Returns the text unchanged if its UTF-8 form fits into maxBytes. Otherwise keeps a third
+# of the budget from the beginning and two thirds from the end, cut at line breaks, and
+# puts a note in between; "{omitted}" in the note becomes the number of bytes left out.
+# Meant for logs: the beginning tells what ran, the end how it ended.
 def shortenInTheMiddle(
     text, maxBytes, noteTemplate="[... {omitted} bytes left out ...]\n"
 ):
@@ -281,7 +281,8 @@ def shortenInTheMiddle(
     tailBytes = budget - headBytes
     head = encoded[:headBytes]
     tail = encoded[len(encoded) - tailBytes :]
-    # whole lines only: the head ends after its last line break, the tail starts after its first
+    # whole lines only: the head ends after its last line break, the tail starts after its
+    # first
     headCut = head.rfind(b"\n")
     if headCut != -1:
         head = head[: headCut + 1]
@@ -297,8 +298,9 @@ def shortenInTheMiddle(
 #################### START: copied from octorprint
 def get_formatted_size(num):
     """
-    Formats the given byte count as a human readable rounded size expressed in the most pressing unit among B(ytes),
-    K(ilo)B(ytes), M(ega)B(ytes), G(iga)B(ytes) and T(era)B(ytes), with one decimal place.
+    Formats the given byte count as a human readable rounded size expressed in the most
+    pressing unit among B(ytes), K(ilo)B(ytes), M(ega)B(ytes), G(iga)B(ytes) and
+    T(era)B(ytes), with one decimal place.
 
     Based on http://stackoverflow.com/a/1094933/2028598
 

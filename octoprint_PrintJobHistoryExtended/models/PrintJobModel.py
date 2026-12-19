@@ -8,7 +8,8 @@ from peewee import (
 from octoprint_PrintJobHistoryExtended.common import StringUtils
 from octoprint_PrintJobHistoryExtended.models.BaseModel import BaseModel
 
-# DO NOT IMPORT  from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
+# DO NOT IMPORT  from octoprint_PrintJobHistoryExtended.models.FilamentModel import
+# FilamentModel
 
 
 class PrintJobModel(BaseModel):
@@ -40,21 +41,22 @@ class PrintJobModel(BaseModel):
 
     allTemperatures = None
 
-    # {"bed": 90.0, "tool0": 215.0, ...}, per reported sensor the target held for most of the
-    # print. Not a database field: the temperatures are stored through TemperatureModel, this
-    # only carries the values from the tracking thread to the capture.
+    # {"bed": 90.0, "tool0": 215.0, ...}, per reported sensor the target held for most of
+    # the print. Not a database field: the temperatures are stored through
+    # TemperatureModel, this only carries the values from the tracking thread to the
+    # capture.
     printTemperatures = None
 
-    # What a printer-hosted file offered at the start of the print: the calculated filament
-    # per tool, the preview image bytes and the slicer settings text. The printer storage goes
-    # away with the connection, so a job that failed because of it is captured from these.
-    # Not database fields either.
+    # What a printer-hosted file offered at the start of the print: the calculated
+    # filament per tool, the preview image bytes and the slicer settings text. The printer
+    # storage goes away with the connection, so a job that failed because of it is
+    # captured from these. Not database fields either.
     calculatedFilamentAtStart = None
     previewImageAtStart = None
     slicerSettingsAtStart = None
 
-    # Time the running job spent paused, and since when it is paused now (monotonic clock).
-    # Not database fields: the capture takes them off the duration.
+    # Time the running job spent paused, and since when it is paused now (monotonic
+    # clock). Not database fields: the capture takes them off the duration.
     pausedSeconds = 0.0
     pausedSince = None
     # Since when the running job is being canceled (monotonic clock).

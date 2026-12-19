@@ -4,8 +4,8 @@ from octoprint.filemanager import FileDestinations
 
 from octoprint_PrintJobHistoryExtended.common import StringUtils
 
-# The path a printer reports when it has a job but will not say which file it is. The Bambu
-# connector sends it for a job that was already running when OctoPrint connected.
+# The path a printer reports when it has a job but will not say which file it is. The
+# Bambu connector sends it for a job that was already running when OctoPrint connected.
 PLACEHOLDER_FILE_PATH = "???"
 
 
@@ -15,8 +15,8 @@ def isPlaceholderFilePath(filePath):
 
 
 # The storage a job belongs to. A job without an origin is a csv import, and those are
-# assumed local - so whoever asks has to go through here instead of comparing the raw value,
-# or a missing origin would end up pointing at the printer.
+# assumed local - so whoever asks has to go through here instead of comparing the raw
+# value, or a missing origin would end up pointing at the printer.
 def fileOriginOrLocal(fileOrigin):
     return FileDestinations.LOCAL if fileOrigin == None else fileOrigin
 
@@ -91,9 +91,10 @@ def _resolveLocal(fileManager, filePath, logger):
     return resultOfLastCandidate
 
 
-# A job the printer stores itself (sd-card, and connectors like Bambu or Moonraker). The file
-# is not on this machine, so there is nothing to check - `path_on_disk` would only raise. The
-# job is offered for selection and a printer that will not take it says so when asked.
+# A job the printer stores itself (sd-card, and connectors like Bambu or Moonraker). The
+# file is not on this machine, so there is nothing to check - `path_on_disk` would only
+# raise. The job is offered for selection and a printer that will not take it says so when
+# asked.
 def _resolvePrinter(fileManager, fileOrigin, filePath, logger):
     storagePath = _storagePathOf(fileManager, fileOrigin, filePath, logger)
     return _buildResult(
@@ -106,7 +107,8 @@ def _buildResult(isRePrintable, storagePath, fullFileLocation, notReprintableRea
         "isRePrintable": isRePrintable,
         # relative to the storage, the only form the file manager accepts
         "storagePath": storagePath,
-        # for people to read: an error message, a tooltip. Never pass this to the file manager.
+        # for people to read: an error message, a tooltip. Never pass this to the file
+        # manager.
         "fullFileLocation": fullFileLocation,
         # why it is not reprintable: None, "placeholder", "notFound" or "unresolvable"
         "notReprintableReason": notReprintableReason,

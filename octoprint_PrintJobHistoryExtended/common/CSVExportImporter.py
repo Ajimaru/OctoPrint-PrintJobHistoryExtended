@@ -42,7 +42,7 @@ COLUMN_SPARE_PARTS_COSTS = "Spare Parts Cost"
 COLUMN_OTHER_COSTS = "Other Cost [label:value]"
 
 
-#############################################################################################################
+##########################################################################################
 class CSVColumn:
     fieldName = ""
     columnLabel = ""
@@ -92,7 +92,7 @@ class CSVColumn:
             )
 
 
-############################################################################################## ALL FORMATTOR AND PARSERS
+################################################################ ALL FORMATTOR AND PARSERS
 
 
 class DefaultCSVFormattorParser:
@@ -496,7 +496,7 @@ class CostsCSVFormattorParser:
         pass
 
 
-######################################################################################################################
+##########################################################################################
 ## CSV HEADER-ORDER
 ALL_COLUMNS_SORTED = [
     COLUMN_INSTANCE,
@@ -613,7 +613,7 @@ ALL_COLUMNS = {
 }
 
 
-####################################################################################################### -> EXPORT TO CSV
+######################################################################### -> EXPORT TO CSV
 
 
 def transform2CSV(allJobsDict):
@@ -647,7 +647,7 @@ def transform2CSV(allJobsDict):
     # return result
 
 
-########################################################################################################## -> IMPORT CSV
+############################################################################ -> IMPORT CSV
 mandatoryFieldNames = [
     ALL_COLUMNS[COLUMN_PRINT_RESULT].columnLabel,
     ALL_COLUMNS[COLUMN_FILE_NAME].columnLabel,
@@ -693,7 +693,8 @@ def parseCSV(
                     if len(mandatoryFieldAvaiable) != len(mandatoryFieldNames):
                         # if mandatoryFieldCount != len(mandatoryFieldNames):
                         # identify missing files
-                        # mandatoryFieldMissing = mandatoryFieldNames - mandatoryFieldAvaiable
+                        # mandatoryFieldMissing = mandatoryFieldNames -
+                        #     mandatoryFieldAvaiable
                         mandatoryFieldMissing = list(
                             set(mandatoryFieldNames) - set(mandatoryFieldAvaiable)
                         )
@@ -711,8 +712,8 @@ def parseCSV(
                             isEmptyLine = False
                             break
                     if isEmptyLine == True:
-                        # errorCollection.append("CSV Line: "+str(lineNumber)+" without values! <br/>")
-                        # just skip this line
+                        # errorCollection.append("CSV Line: "+str(lineNumber)+" without
+                        # values! <br/>") just skip this line
                         continue
                     printJobModel = PrintJobModel()
                     # parse line with header defined order

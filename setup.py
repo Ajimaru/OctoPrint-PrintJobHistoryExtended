@@ -1,4 +1,4 @@
-########################################################################################################################
+##########################################################################################
 ### Do not forget to adjust the following variables to your own plugin.
 
 # The plugin's identifier, has to be unique
@@ -7,67 +7,78 @@ plugin_identifier = "PrintJobHistoryExtended"
 # The plugin's python package, should be "octoprint_<plugin identifier>", has to be unique
 plugin_package = "octoprint_PrintJobHistoryExtended"
 
-# The plugin's human readable name. Can be overwritten within OctoPrint's internal data via __plugin_name__ in the
-# plugin module
+# The plugin's human readable name. Can be overwritten within OctoPrint's internal data
+# via __plugin_name__ in the plugin module
 plugin_name = "Print Job History Extended"
 
-# The plugin's version. Can be overwritten within OctoPrint's internal data via __plugin_version__ in the plugin module
+# The plugin's version. Can be overwritten within OctoPrint's internal data via
+# __plugin_version__ in the plugin module
 plugin_version = "2.0.0b1"
 
-# The plugin's description. Can be overwritten within OctoPrint's internal data via __plugin_description__ in the plugin
-# module
+# The plugin's description. Can be overwritten within OctoPrint's internal data via
+# __plugin_description__ in the plugin module
 plugin_description = """Collects all print jobs and stores the job data into a database"""
 
-# The plugin's author. Can be overwritten within OctoPrint's internal data via __plugin_author__ in the plugin module
+# The plugin's author. Can be overwritten within OctoPrint's internal data via
+# __plugin_author__ in the plugin module
 plugin_author = "Ajimaru, based on work of OllisGit and vojtakaniok"
 
 # The plugin's author's mail address.
 plugin_author_email = "ajimaru_gdr@pm.me"
 
-# The plugin's homepage URL. Can be overwritten within OctoPrint's internal data via __plugin_url__ in the plugin module
+# The plugin's homepage URL. Can be overwritten within OctoPrint's internal data via
+# __plugin_url__ in the plugin module
 plugin_url = "https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended"
 
-# The plugin's license. Can be overwritten within OctoPrint's internal data via __plugin_license__ in the plugin module
+# The plugin's license. Can be overwritten within OctoPrint's internal data via
+# __plugin_license__ in the plugin module
 plugin_license = "AGPLv3"
 
-# Any additional requirements besides OctoPrint should be listed here
-# since 7.0.0 no Python 2.7 Support, see https://github.com/python-pillow/Pillow/blob/master/CHANGES.rst
+# Any additional requirements besides OctoPrint should be listed here since 7.0.0 no
+# Python 2.7 Support, see https://github.com/python-pillow/Pillow/blob/master/CHANGES.rst
 #  >=6.2.0<7.0.0
 # OctoPrint itself is left out on purpose: pip would upgrade a 1.x core to 2.x instead of
 # refusing the install. __plugin_check__ declines to load the plugin on 1.x.
 plugin_requires = [
     "pillow>=11",
     "peewee>=3.17,<5",
-    "pymysql>=1.1.1",  # mysql driver, pure python so it needs no compiler on a Raspberry Pi; 1.1.1 fixes CVE-2024-36039
-    "cryptography>=44",  # needed by pymysql for MySQL 8's default caching_sha2_password auth
+    # mysql driver, pure python so it needs no compiler on a Raspberry Pi; 1.1.1 fixes
+    #     CVE-2024-36039
+    "pymysql>=1.1.1",
+    # needed by pymysql for MySQL 8's default caching_sha2_password auth
+    "cryptography>=44",
 ]
-### --------------------------------------------------------------------------------------------------------------------
+### --------------------------------------------------------------------------------------
 ### More advanced options that you usually shouldn't have to touch follow after this point
-### --------------------------------------------------------------------------------------------------------------------
+### --------------------------------------------------------------------------------------
 
-# Additional package data to install for this plugin. The subfolders "templates", "static" and "translations" will
-# already be installed automatically if they exist. Note that if you add something here you'll also need to update
-# MANIFEST.in to match to ensure that python setup.py sdist produces a source distribution that contains all your
-# files. This is sadly due to how python's setup.py works, see also http://stackoverflow.com/a/14159430/2028598
+# Additional package data to install for this plugin. The subfolders "templates", "static"
+# and "translations" will already be installed automatically if they exist. Note that if
+# you add something here you'll also need to update MANIFEST.in to match to ensure that
+# python setup.py sdist produces a source distribution that contains all your files. This
+# is sadly due to how python's setup.py works, see also
+# http://stackoverflow.com/a/14159430/2028598
 plugin_additional_data = []
 
-# Any additional python models you need to install with your plugin that are not contained in <plugin_package>.*
+# Any additional python models you need to install with your plugin that are not contained
+# in <plugin_package>.*
 plugin_additional_packages = []
 
 # Any python models within <plugin_package>.* you do NOT want to install with your plugin
 plugin_ignored_packages = []
 
-# Additional parameters for the call to setuptools.setup. If your plugin wants to register additional entry points,
-# define dependency links or other things like that, this is the place to go. Will be merged recursively with the
-# default setup parameters as provided by octoprint_setuptools.create_plugin_setup_parameters using
-# octoprint.util.dict_merge.
+# Additional parameters for the call to setuptools.setup. If your plugin wants to register
+# additional entry points, define dependency links or other things like that, this is the
+# place to go. Will be merged recursively with the default setup parameters as provided by
+# octoprint_setuptools.create_plugin_setup_parameters using octoprint.util.dict_merge.
 #
 # Example:
 #     plugin_requires = ["someDependency==dev"]
-#     additional_setup_parameters = {"dependency_links": ["https://github.com/someUser/someRepo/archive/master.zip#egg=someDependency-dev"]}
+#     additional_setup_parameters = {"dependency_links":
+#         ["https://github.com/someUser/someRepo/archive/master.zip#egg=someDependency-dev"]}
 additional_setup_parameters = {"python_requires": ">=3.9,<3.16"}
 
-########################################################################################################################
+##########################################################################################
 
 from setuptools import setup
 
@@ -75,7 +86,8 @@ try:
     import octoprint_setuptools
 except ImportError:
     print(
-        "Could not import OctoPrint's setuptools, are you sure you are running that under "
+        "Could not import OctoPrint's setuptools, are you sure you are running that "
+        "under "
         "the same python installation that OctoPrint is installed under?"
     )
     import sys

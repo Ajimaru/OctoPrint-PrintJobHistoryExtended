@@ -3,9 +3,10 @@ Tests that a failed "select for printing" does not hand the exception text to th
 
 Code-scanning alert #4 (py/stack-trace-exposure) flagged the selection route: it was the
 only one of the eleven that is reachable without SETTINGS rights - EDIT_JOB is enough - so
-an operator who is not an admin could read whatever the exception carried. In practice that
-is a filesystem path or a storage-backend internal, not a formatted traceback, but neither
-belongs in a popup. The detail stays in the log, where self._logger.exception already put it.
+an operator who is not an admin could read whatever the exception carried. In practice
+that is a filesystem path or a storage-backend internal, not a formatted traceback, but
+neither belongs in a popup. The detail stays in the log, where self._logger.exception
+already put it.
 
 The handler cannot be called without a running OctoPrint, so the two failure paths are
 checked on the source: the client message must not interpolate the exception, and the
@@ -54,7 +55,7 @@ class TestSelectionErrorDisclosure(unittest.TestCase):
         # between and into the next one's reason - that spans the logging lines and would
         # report a leak that is not there.
         calls = re.findall(
-            r"_selectionFailed\(([^()]*(?:\([^()]*\)[^()]*)*?),\s*\"?(\w+)\"?,\s*\d+,?\s*\)",
+            r"_selectionFailed\(([^()]*(?:\([^()]*\)[^()]*)*?),\s*\"?(\w+)\"?,\s*\d+,?\s*\)",  # noqa: E501
             self.handler,
             re.DOTALL,
         )

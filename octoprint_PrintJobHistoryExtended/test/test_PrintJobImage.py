@@ -297,8 +297,8 @@ class PreviewImageTest(unittest.TestCase):
         plugin._cameraManager.takePluginThumbnail.assert_not_called()
 
     def test_previewReadAtTheStartNeedsNoPrinter(self):
-        # A1 mini, 2026-10-06: the connection dropped, the failed job was captured without a
-        # printer storage to read the preview from
+        # A1 mini, 2026-10-06: the connection dropped, the failed job was captured without
+        # a printer storage to read the preview from
         fileManager = FakeFileManager(
             thumbnail=OSError("No storage configured for destination printer")
         )

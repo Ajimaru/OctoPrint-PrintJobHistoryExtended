@@ -14,7 +14,8 @@ class SettingsKeys:
         "minVersion": "2.0.0-a0",
         "displayVersion": "2.0.0",
     }
-    # Measured electricity data. Read straight from its SQLite file, so no version floor applies.
+    # Measured electricity data. Read straight from its SQLite file, so no version floor
+    # applies.
     PLUGIN_TASMOTA = {"key": "tasmota", "minVersion": None}
     # Optional extras: used when present, never nagged about.
     PLUGIN_DISPLAY_LAYER_PROGRESS = {
@@ -101,8 +102,9 @@ class SettingsKeys:
     KEY_IMAGE_SOURCE_CAMERA = "camera"
     KEY_IMAGE_SOURCE_THUMBNAIL = "thumbnail"
     KEY_IMAGE_SOURCE_NONE = "none"
-    # Only with the camera as source: take the snapshot when the printer asks for it, not at
-    # the end of the print. The key keeps its old (misspelled) name so stored values survive.
+    # Only with the camera as source: take the snapshot when the printer asks for it, not
+    # at the end of the print. The key keeps its old (misspelled) name so stored values
+    # survive.
     SETTINGS_KEY_TAKE_SNAPSHOT_ON_M118_COMMAND = "takeSnapshotOnM118Commnd"
 
     # Replaced by SETTINGS_KEY_IMAGE_SOURCE, only ever read to migrate old configs,
@@ -133,9 +135,9 @@ class SettingsKeys:
     SETTINGS_KEY_SNAPSHOT_PATH = "snapshotFileLocation"
 
     ## Database backend.
-    # These are deliberately flat keys instead of a nested dict: OctoPrint only returns the
-    # changed sub-keys of a nested settings dict on a partial save, which silently drops the
-    # rest of the values.
+    # These are deliberately flat keys instead of a nested dict: OctoPrint only returns
+    # the changed sub-keys of a nested settings dict on a partial save, which silently
+    # drops the rest of the values.
     SETTINGS_KEY_DATABASE_USE_EXTERNAL = "useExternal"
     SETTINGS_KEY_DATABASE_TYPE = "databaseType"
     SETTINGS_KEY_DATABASE_HOST = "databaseHost"

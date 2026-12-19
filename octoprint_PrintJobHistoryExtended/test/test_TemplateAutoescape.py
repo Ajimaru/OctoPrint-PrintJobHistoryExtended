@@ -3,8 +3,8 @@ Tests for declaring the plugin's templates as autoescaped.
 
 OctoPrint 2.0 logs a warning on every start for a plugin that does not override
 is_template_autoescaped(), and OctoPrint 2.1 enforces autoescaping for all plugins. The UI
-templates must render exactly the same with autoescaping on, otherwise the flag would change
-what the user sees.
+templates must render exactly the same with autoescaping on, otherwise the flag would
+change what the user sees.
 """
 
 import os
@@ -35,8 +35,8 @@ def renderUiTemplate(templateName, autoescape):
         autoescape=autoescape,
         extensions=["jinja2.ext.i18n"],
     )
-    # OctoPrint's helpers: _ is newstyle gettext (Markup under autoescape, always %-formatted),
-    # edq/esq escape double/single quotes
+    # OctoPrint's helpers: _ is newstyle gettext (Markup under autoescape, always
+    # %-formatted), edq/esq escape double/single quotes
     environment.install_null_translations(newstyle=True)
     environment.filters["edq"] = lambda text: re.sub(r'(?<!\\)"', '\\"', text)
     environment.filters["esq"] = lambda text: re.sub(r"(?<!\\)'", "\\'", text)
@@ -50,8 +50,9 @@ class TemplateAutoescapeTestCase(unittest.TestCase):
         self.assertIs(plugin.is_template_autoescaped(), True)
 
     def test_uiTemplatesRenderTheSameWithAutoescape(self):
-        # HTML comments are left out: the commented-out hints in the tab dialogs still hold {{ _() }}
-        # expressions with quotes and ampersands, which are escaped now but never shown
+        # HTML comments are left out: the commented-out hints in the tab dialogs still
+        # hold {{ _() }} expressions with quotes and ampersands, which are escaped now but
+        # never shown
         for templateName in UI_TEMPLATES:
             with self.subTest(template=templateName):
                 withoutAutoescape = re.sub(
@@ -69,7 +70,8 @@ class TemplateAutoescapeTestCase(unittest.TestCase):
                 self.assertEqual(withoutAutoescape, withAutoescape)
 
     def test_uiTemplatesHaveNoMarkupBypass(self):
-        # a "|safe" or {% autoescape false %} would silently undo the declaration for that spot
+        # a "|safe" or {% autoescape false %} would silently undo the declaration for that
+        # spot
         for templateName in UI_TEMPLATES:
             with self.subTest(template=templateName):
                 with open(

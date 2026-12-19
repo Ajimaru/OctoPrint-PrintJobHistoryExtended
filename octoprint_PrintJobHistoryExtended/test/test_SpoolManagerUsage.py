@@ -74,7 +74,7 @@ class DatabaseTestCase(unittest.TestCase):
         self.database.create_tables(MODELS)
 
         patcher = mock.patch(
-            "octoprint_PrintJobHistoryExtended.TransformPrintJob2JSON.transformPrintJobModel",
+            "octoprint_PrintJobHistoryExtended.TransformPrintJob2JSON.transformPrintJobModel",  # noqa: E501
             return_value={},
         )
         patcher.start()
@@ -486,8 +486,8 @@ class TemperatureTestCase(unittest.TestCase):
         self.assertEqual(result, {"bed": 60.0, "tool0": 54.0, "tool1": 250.0})
 
     def test_heaterTheConnectorHasNoNameForIsSkipped(self):
-        # the Moonraker connector reports "heater_generic panda_breath" under None; it used to
-        # fail the whole sample, bed and nozzle included
+        # the Moonraker connector reports "heater_generic panda_breath" under None; it
+        # used to fail the whole sample, bed and nozzle included
         plugin = createPlugin()
         result = self.printTemperatures(
             plugin,
@@ -500,8 +500,8 @@ class TemperatureTestCase(unittest.TestCase):
         self.assertEqual(result, {"bed": 60.0, "tool0": 32.0})
 
     def test_purgeBeforeThePrintIsNotThePrintTemperature(self):
-        # A1 mini, 2026-10-06: calibration at 140, filament purge at 250, PLA printed at 220,
-        # cool-down with the heaters off. It was stored as 250.
+        # A1 mini, 2026-10-06: calibration at 140, filament purge at 250, PLA printed at
+        # 220, cool-down with the heaters off. It was stored as 250.
         plugin = createPlugin()
         samples = (
             [{"bed": {"target": 65.0}, "tool0": {"target": 140.0}}] * 3
@@ -545,8 +545,9 @@ class TemperatureTestCase(unittest.TestCase):
         self.assertEqual(result, {"tool0": 220.0, "tool1": 51.5})
 
     def test_usedToolThePrinterDoesNotReportIsUnknown(self):
-        # A tool changer printing on its 4th head while the connector only reports the first:
-        # the parked head's 54 degrees must not be stored as the nozzle temperature.
+        # A tool changer printing on its 4th head while the connector only reports the
+        # first: the parked head's 54 degrees must not be stored as the nozzle
+        # temperature.
         plugin = createPlugin()
         printJob = self.createJob({"total": 42117.06, "tool3": 42117.06})
 

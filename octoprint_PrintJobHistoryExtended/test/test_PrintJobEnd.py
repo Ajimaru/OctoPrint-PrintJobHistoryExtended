@@ -1,6 +1,6 @@
 """
-Tests for the end of a print job when the end event is incomplete, and for saving a job the
-capture could not complete.
+Tests for the end of a print job when the end event is incomplete, and for saving a job
+the capture could not complete.
 
 K9 (Marlin), 2026-10-03: an emergency stop during a pause made OctoPrint 2.0.0rc5 fire
 PrintFailed with the payload of the Disconnected event ({"connector": "serial"}). The
@@ -589,7 +589,8 @@ class SaveEditedPrintJobTestCase(unittest.TestCase):
 
 
 class SdCardFileTestCase(unittest.TestCase):
-    """K9 run 3: a file on the Marlin printer's SD card has metadata, but its "analysis" is None."""
+    """K9 run 3: a file on the Marlin printer's SD card has metadata, but its
+    "analysis" is None."""
 
     def test_analysisWithoutValueIsNoAnalysis(self):
         plugin = createPlugin()
@@ -692,7 +693,8 @@ def createPluginWithSpoolManager(spoolManager, metadata=None):
 
 
 class ConnectorPrintJobTestCase(unittest.TestCase):
-    """Total test on all three printers, 2026-10-06: printer-hosted jobs on U1 (Moonraker) and A1 mini (Bambu)."""
+    """Total test on all three printers, 2026-10-06: printer-hosted jobs on U1
+    (Moonraker) and A1 mini (Bambu)."""
 
     WHITE_ON_T3 = [
         {
@@ -709,7 +711,8 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
     ]
 
     def test_odometerToolTheJobDoesNotUseGetsNoRow(self):
-        # U1 job printed on T3: the odometer reports 0 for all four heads, tool0 got an empty row
+        # U1 job printed on T3: the odometer reports 0 for all four heads, tool0 got an
+        # empty row
         plugin = createPluginWithSpoolManager(
             createSpoolManager(
                 jobFilamentUsage={"tool3": {"length": 407.39}},
@@ -747,7 +750,8 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
     ]
 
     def test_spoolOnAToolTheJobDoesNotUseGetsNoRow(self):
-        # U1 job 189 printed on T3 with the PETG spool still mounted on T2: empty tool2 row, total "PLA, PETG"
+        # U1 job 189 printed on T3 with the PETG spool still mounted on T2: empty tool2
+        # row, total "PLA, PETG"
         plugin = createPluginWithSpoolManager(
             createSpoolManager(
                 jobFilamentUsage={"tool3": {"length": 429.25}},
@@ -896,7 +900,8 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
         self.assertEqual(printJob.getFilamentModelByToolId("total").usedLength, 179.6)
 
     def test_odometerToolThatExtrudedKeepsItsRow(self):
-        # an unsliced file printed without a spool selected: the measured length is all there is
+        # an unsliced file printed without a spool selected: the measured length is all
+        # there is
         plugin = createPluginWithSpoolManager(
             createSpoolManager(extrusionAmount=[12.5, 0.0])
         )
@@ -996,7 +1001,7 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
         plugin._rememberFileDataAtStart(printJob, "printer", "rocket.gcode.3mf")
 
         self.assertEqual(printJob.calculatedFilamentAtStart, None)
-        plugin._spoolManagerPluginImplementation.api_getJobFilamentUsage.assert_not_called()
+        plugin._spoolManagerPluginImplementation.api_getJobFilamentUsage.assert_not_called()  # noqa: E501
         plugin._readFilePreviewImage.assert_not_called()
 
     def test_startReadOnlyForPrinterHostedFilesWithAName(self):

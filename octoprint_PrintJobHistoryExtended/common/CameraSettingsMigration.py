@@ -1,7 +1,8 @@
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 
-# The camera tab used to offer three snapshot triggers, a thumbnail switch and a preference
-# between camera and thumbnail. All of it collapses into SETTINGS_KEY_IMAGE_SOURCE.
+# The camera tab used to offer three snapshot triggers, a thumbnail switch and a
+# preference between camera and thumbnail. All of it collapses into
+# SETTINGS_KEY_IMAGE_SOURCE.
 #
 # OctoPrint only stores values that differ from the default, so a key missing from a
 # config means the user never touched it. It then counts with the default of the release
@@ -12,7 +13,9 @@ LEGACY_CAMERA_DEFAULTS = {
     SettingsKeys.SETTINGS_KEY_TAKE_SNAPSHOT_ON_M118_COMMAND: False,
     SettingsKeys.LEGACY_SETTINGS_KEY_TAKE_SNAPSHOT_ON_GCODE_COMMAND: False,
     SettingsKeys.LEGACY_SETTINGS_KEY_TAKE_SNAPSHOT_GCODE_COMMAND_PATTERN: "M117 Snap",
-    SettingsKeys.LEGACY_SETTINGS_KEY_PREFERED_IMAGE_SOURCE: SettingsKeys.KEY_IMAGE_SOURCE_THUMBNAIL,
+    SettingsKeys.LEGACY_SETTINGS_KEY_PREFERED_IMAGE_SOURCE: (
+        SettingsKeys.KEY_IMAGE_SOURCE_THUMBNAIL
+    ),
 }
 
 # Keys without any meaning once translated. The M118 switch is not among them: it lives on
@@ -26,7 +29,8 @@ OBSOLETE_CAMERA_KEYS = tuple(
 
 def translateCameraSettings(values):
     """
-    Returns the settings with the obsolete camera keys replaced by SETTINGS_KEY_IMAGE_SOURCE.
+    Returns the settings with the obsolete camera keys replaced by
+    SETTINGS_KEY_IMAGE_SOURCE.
 
     Settings without any obsolete key come back as the very same object, so callers can
     tell "nothing to do" from a translation. An image source that is already present wins
@@ -80,7 +84,8 @@ def translateCameraSettings(values):
     return translated
 
 
-# config.yaml holds real booleans, but a hand-edited file can hold "false" - which is truthy.
+# config.yaml holds real booleans, but a hand-edited file can hold "false" - which is
+# truthy.
 def _isTrue(value):
     if isinstance(value, str):
         return value.strip().lower() in ("true", "yes", "on", "1")

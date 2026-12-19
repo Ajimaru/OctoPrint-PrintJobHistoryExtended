@@ -1,10 +1,10 @@
 """
 Tests that the frontend only requests snapshot routes the plugin actually serves.
 
-"Take picture" used to point the video stream's img at /plugin/.../mysnapshot to freeze the
-picture during the shutter animation, but the UrlProxyHandler serving that route had never
-been enabled. Every click produced a 404 and no freeze, while the snapshot itself was taken
-correctly by the call right after - so nothing looked broken except the log.
+"Take picture" used to point the video stream's img at /plugin/.../mysnapshot to freeze
+the picture during the shutter animation, but the UrlProxyHandler serving that route had
+never been enabled. Every click produced a 404 and no freeze, while the snapshot itself
+was taken correctly by the call right after - so nothing looked broken except the log.
 """
 
 import os
