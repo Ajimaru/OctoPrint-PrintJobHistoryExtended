@@ -44,10 +44,21 @@ function PrintJobHistoryExtendedCalendarView(options) {
 
     var requestCounter = 0;
 
+    /**
+     * Return the first day of the week of the current locale.
+     *
+     * @returns {number} Weekday index.
+     */
     function firstDay() {
         return C.firstDayOfWeek(moment.localeData().firstDayOfWeek());
     }
 
+    /**
+     * Return the translated text of a print status.
+     *
+     * @param {string} status - Print status.
+     * @returns {string} Status text.
+     */
     function statusText(status) {
         if (status === "success") {
             return gettext("successful");
@@ -55,10 +66,22 @@ function PrintJobHistoryExtendedCalendarView(options) {
         return status === "canceled" ? gettext("canceled") : gettext("failed");
     }
 
+    /**
+     * Return the long title of a calendar day.
+     *
+     * @param {string} key - Day key.
+     * @returns {string} Title such as "Monday, June 1, 2026".
+     */
     function dayTitle(key) {
         return moment(C.keyDate(key)).format("dddd, LL");
     }
 
+    /**
+     * Return the translated number of prints.
+     *
+     * @param {number} count - Number of prints.
+     * @returns {string} Text such as "3 prints".
+     */
     function printsText(count) {
         return _.sprintf(ngettext("%(count)d print", "%(count)d prints", count), {
             count: count
@@ -96,6 +119,12 @@ function PrintJobHistoryExtendedCalendarView(options) {
         return items;
     }
 
+    /**
+     * Build the calendar chip of a print job.
+     *
+     * @param {Object} job - Print job of the calendar data.
+     * @returns {Object} Chip data.
+     */
     function chip(job) {
         return {
             databaseId: job.databaseId,
@@ -323,6 +352,11 @@ function PrintJobHistoryExtendedCalendarView(options) {
 
     // ~~ navigation
 
+    /**
+     * Move the calendar by a number of months or years, depending on the view.
+     *
+     * @param {number} step - Steps to move; negative goes back.
+     */
     self.move = function (step) {
         if (self.view() === "year") {
             self.year(self.year() + step);
@@ -336,14 +370,17 @@ function PrintJobHistoryExtendedCalendarView(options) {
         self.load();
     };
 
+    /** Show the previous month or year. */
     self.previous = function () {
         self.move(-1);
     };
 
+    /** Show the next month or year. */
     self.next = function () {
         self.move(1);
     };
 
+    /** Show the current month or year. */
     self.goToday = function () {
         var today = new Date();
         self.year(today.getFullYear());
@@ -353,6 +390,7 @@ function PrintJobHistoryExtendedCalendarView(options) {
         self.load();
     };
 
+    /** Switch the calendar to the month view. */
     self.showMonthView = function () {
         if (self.view() !== "month") {
             self.view("month");
@@ -361,6 +399,7 @@ function PrintJobHistoryExtendedCalendarView(options) {
         }
     };
 
+    /** Switch the calendar to the year view. */
     self.showYearView = function () {
         if (self.view() !== "year") {
             self.view("year");
@@ -379,6 +418,11 @@ function PrintJobHistoryExtendedCalendarView(options) {
 
     // ~~ jobs and the day dialog
 
+    /**
+     * Return the day dialog element.
+     *
+     * @returns {jQuery} Dialog.
+     */
     function dayDialog() {
         return $(options.dayDialogSelector);
     }
@@ -488,6 +532,7 @@ function PrintJobHistoryExtendedCalendarView(options) {
         });
     };
 
+    /** Close the day dialog. */
     self.closeDay = function () {
         dayDialog().modal("hide");
     };

@@ -17,6 +17,8 @@ FILE_NAME = "pending_print_job_dialog.json"
 
 
 class PendingDialogStore:
+    """Remember the print job whose dialog is still to be shown, across restarts."""
+
     def __init__(self, dataFolder, logger=None):
         self._path = os.path.join(dataFolder, FILE_NAME)
         self._logger = logger or logging.getLogger(__name__)
@@ -39,6 +41,7 @@ class PendingDialogStore:
             return None
 
     def set(self, databaseId):
+        """Store the id of the job whose dialog is pending."""
         with self._lock:
             try:
                 with atomic_write(self._path, mode="wt", encoding="utf-8") as file:
@@ -47,6 +50,7 @@ class PendingDialogStore:
                 self._logger.error("Could not write " + self._path + ": " + str(e))
 
     def clear(self):
+        """Forget the pending dialog."""
         with self._lock:
             try:
                 os.remove(self._path)

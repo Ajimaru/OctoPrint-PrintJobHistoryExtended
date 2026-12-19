@@ -1,3 +1,5 @@
+"""Read slicer settings from files stored on the printer, including 3MF archives."""
+
 import os
 import re
 import shutil
@@ -12,6 +14,7 @@ PLATE_GCODE_PATTERN = re.compile(r"^Metadata/plate_(\d+)\.gcode$", re.IGNORECASE
 # Maps the job path a connector reports onto a file that exists on printer storage.
 # Some connectors append ".gcode.3mf" to a job that was sent as plain ".gcode".
 def resolvePrinterFilePath(fileExists, path):
+    """Return the existing path of a printer file, trying 3MF suffixes too, or None."""
     if fileExists(path):
         return path
     for suffix in (".gcode.3mf", ".3mf"):
@@ -26,6 +29,7 @@ def resolvePrinterFilePath(fileExists, path):
 
 # The G-code member of a sliced 3MF for the given plate, or the only one there is
 def selectPlateGcode(memberNames, plate):
+    """Return the archive member with the G-code of a plate, or the only one, or None."""
     plateMembers = {}
     for name in memberNames:
         matched = PLATE_GCODE_PATTERN.match(name)
@@ -55,6 +59,7 @@ def _copyToTempFile(sourceStream):
 # The stream may not support seek(), so it is copied to a temporary file first.
 # Returns the settings as text, or None when the file has none.
 def readSlicerSettingsFromStream(stream, plate, slicerSettingsExpressions, logger):
+    """Return the slicer settings text of a G-code or 3MF stream, or None."""
     tempPaths = []
     try:
         try:

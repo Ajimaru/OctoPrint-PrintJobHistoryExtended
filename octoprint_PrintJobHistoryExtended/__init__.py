@@ -1,3 +1,9 @@
+"""OctoPrint-PrintJobHistoryExtended: record every print job with its details.
+
+Stores file, duration, filament, costs, temperatures, slicer settings and a
+snapshot per job, and offers statistics, a calendar, reports and exports.
+"""
+
 import datetime
 import json
 import logging.handlers
@@ -111,6 +117,8 @@ class PrintJobHistoryExtendedPlugin(
     octoprint.plugin.EventHandlerPlugin,
     octoprint.plugin.SimpleApiPlugin,
 ):
+    """OctoPrint plugin that records the print job history."""
+
     # How long after a print ended a filament-usage event is still accepted as belonging
     # to it. The measured gap is under a second; anything beyond this did not come from
     # that print and must not rewrite a job the user may already be editing.
@@ -121,6 +129,7 @@ class PrintJobHistoryExtendedPlugin(
     USAGE_REPORT_START_TOLERANCE_IN_SECONDS = 60
 
     def initialize(self):
+        """Open the database and set up the camera and dialog store after injection."""
         self._displayLayerProgressPluginImplementation = None
         self._displayLayerProgressPluginImplementationState = None
         self._spoolManagerPluginImplementation = None
@@ -3048,6 +3057,7 @@ class PrintJobHistoryExtendedPlugin(
     # from logging.handlers import QueueListener
 
     def on_after_startup(self):
+        """Clear the restart flag and look up the companion plugins after startup."""
         # the database was reopened as part of this startup, so whatever a migration
         # replaced is now actually in use - the restart it asked for has happened
         self._setRestartRequired(False)
@@ -3097,6 +3107,7 @@ class PrintJobHistoryExtendedPlugin(
     # front. Only printers that talk to OctoPrint directly (serial) send action commands.
     # Terminal: !!DEBUG:send //action:pjhTakeSnapshot
     def on_receivedActionHook(self, comm, line, action, *args, **kwargs):
+        """Action command hook: ``pjhTakeSnapshot`` takes a snapshot, if enabled."""
         if action != "pjhTakeSnapshot":
             return
         self._logger.info('Received "pjhTakeSnapshot" action from printer')
@@ -3140,6 +3151,7 @@ class PrintJobHistoryExtendedPlugin(
         )
 
     def additional_permissions_hook(self):
+        """Register the plugin's view, edit and delete permissions."""
         from octoprint.access import ADMIN_GROUP, USER_GROUP
 
         return [
@@ -3179,6 +3191,7 @@ class PrintJobHistoryExtendedPlugin(
 
     # Main Event-Handler
     def on_event(self, event, payload):
+        """Track the print job lifecycle and related events."""
 
         # print("****************************")
         # print(event)
@@ -3329,6 +3342,7 @@ class PrintJobHistoryExtendedPlugin(
         return instanceName
 
     def on_settings_save(self, data):
+        """Save the settings and reconnect when the database settings changed."""
         databaseSettingsBefore = str(self._buildDatabaseSettingsFromPluginSettings())
 
         # default save function
@@ -3358,6 +3372,7 @@ class PrintJobHistoryExtendedPlugin(
             )
 
     def get_settings_restricted_paths(self):
+        """Restrict the database password to admins."""
         # Without this the database password is part of the settings payload sent to every
         # logged-in browser session.
         return {"admin": [[SettingsKeys.SETTINGS_KEY_DATABASE_PASSWORD]]}
@@ -3365,6 +3380,7 @@ class PrintJobHistoryExtendedPlugin(
     # Declared explicitly: OctoPrint's default is going to switch from False to True, and
     # it warns on every start as long as a plugin relies on it.
     def is_api_protected(self):
+        """Restrict the simple API to logged-in users."""
         return True
 
     # Serves the defaults for the "Reset Settings" button in the settings dialog.
@@ -3372,6 +3388,9 @@ class PrintJobHistoryExtendedPlugin(
     # user saves. The former "resetSettings" action wrote the defaults on a plain GET,
     # database connection included.
     def on_api_get(self, request):
+        """Return the default settings for the reset button; requires settings
+        permission.
+        """
         if not Permissions.SETTINGS.can():
             flask.abort(403)
 
@@ -3415,6 +3434,7 @@ class PrintJobHistoryExtendedPlugin(
 
     ##~~ SettingsPlugin mixin
     def get_settings_defaults(self):
+        """Return the default plugin settings."""
         settings = dict(installed_version=self._plugin_version)
         ## General
         settings[SettingsKeys.SETTINGS_KEY_PLUGIN_DEPENDENCY_CHECK] = True
@@ -3515,11 +3535,13 @@ class PrintJobHistoryExtendedPlugin(
 
     # 1: the camera switches collapsed into one image source
     def get_settings_version(self):
+        """Return the current settings schema version."""
         return 1
 
     # Called by OctoPrint before the plugin's settings are used, also for installs that
     # never had a settings version (current is None then).
     def on_settings_migrate(self, target, current):
+        """Migrate the settings; version 1 moves the camera settings to the new keys."""
         if current == None or current < 1:
             self._migrateCameraSettings()
 
@@ -3551,6 +3573,7 @@ class PrintJobHistoryExtendedPlugin(
 
     ##~~ TemplatePlugin mixin
     def get_template_configs(self):
+        """Register the plugin's tab and settings templates."""
         return [
             # No data_bind on the tab config. OctoPrint merges it into the same data-bind
             # as allowBindings on the tab's outer div, and that pair decides whether
@@ -3566,6 +3589,7 @@ class PrintJobHistoryExtendedPlugin(
         ]
 
     def is_template_autoescaped(self):
+        """Enable autoescaping for the plugin's templates."""
         # Without this OctoPrint wraps the UI templates in "autoesc false" and logs a
         # warning on every start; OctoPrint 2.1 enforces autoescaping anyway. The UI
         # templates hold only plain-text _() strings, and the report templates go through
@@ -3573,6 +3597,7 @@ class PrintJobHistoryExtendedPlugin(
         return True
 
     def get_template_vars(self):
+        """Expose the legacy migration state and other values to the templates."""
         # the banner listens to legacyMigrationPending: something to migrate, not migrated
         # yet
         migrationAvailable = self._isLegacyMigrationAvailable()
@@ -3586,6 +3611,7 @@ class PrintJobHistoryExtendedPlugin(
 
     ##~~ AssetPlugin mixin
     def get_assets(self):
+        """Return the plugin's JavaScript and CSS assets."""
         # Define your plugin's asset files to automatically include in the
         # core UI here.
         return dict(
@@ -3618,6 +3644,7 @@ class PrintJobHistoryExtendedPlugin(
 
     ##~~ Softwareupdate hook
     def get_update_information(self):
+        """Provide the softwareupdate check configuration for this plugin."""
         # Define the configuration for your plugin to use with the Software Update Plugin
         # here. See https://github.com/foosel/OctoPrint/wiki/Plugin:-Software-Update for
         # details.
@@ -4228,6 +4255,7 @@ class PrintJobHistoryExtendedPlugin(
 
     # Increase upload-size (default 100kb) for uploading images
     def bodysize_hook(self, current_max_body_sizes, *args, **kwargs):
+        """Allow uploads of up to 20 MB on the plugin's upload routes."""
         return [("POST", r"/upload/", 20 * 1024 * 1024)]  # size in bytes
 
     # A commented-out route_hook registering a "mysnapshot" UrlProxyHandler used to sit
@@ -4309,12 +4337,15 @@ class MyHandler:
         self.technicalLog = ""
 
     def resetTechnicalLog(self):
+        """Clear the collected technical log."""
         self.technicalLog = ""
 
     def getTechnicalLog(self):
+        """Return the collected technical log."""
         return self.technicalLog
 
     def handle(self, record):
+        """Append the plugin's log records to the technical log."""
         # if record.name == "root":
         #     logger = logging.getLogger()
         # else:
@@ -4340,6 +4371,8 @@ class MyHandler:
 
 
 class MyQueueHandler(logging.handlers.QueueHandler):
+    """Queue handler that hands the records on unchanged."""
+
     def enqueue(self, record):
         """
         Enqueue a record.

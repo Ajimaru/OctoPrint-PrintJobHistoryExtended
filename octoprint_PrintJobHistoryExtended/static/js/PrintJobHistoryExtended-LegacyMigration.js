@@ -59,6 +59,12 @@ function PrintJobHistoryExtendedLegacyMigration() {
         pluginId = currentPluginId;
     };
 
+    /**
+     * Return the URL of a plugin route.
+     *
+     * @param {string} path - Route path.
+     * @returns {string} URL.
+     */
     var url = function (path) {
         return "./plugin/" + pluginId + "/" + path;
     };

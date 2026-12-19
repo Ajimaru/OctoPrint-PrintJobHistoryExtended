@@ -1,4 +1,7 @@
 # from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
+
+"""Database model of the costs of a print job."""
+
 from peewee import (
     BooleanField,
     CharField,
@@ -13,6 +16,8 @@ from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
 
 # Since V7
 class CostModel(BaseModel):
+    """Costs of a print job: filament, electricity, printer wear and other costs."""
+
     printJob = ForeignKeyField(
         PrintJobModel, backref="costs", on_delete="CASCADE", null=True, unique=True
     )

@@ -30,6 +30,12 @@ function PrintJobTableItemHelper(
 
     // "all" used to be turned into the current totalItemCount, which is still 0 when a
     // stored "all" gets applied during startup - the table then asked for zero rows.
+    /**
+     * Convert a page size choice to a number; "all" becomes 0.
+     *
+     * @param {string} selectedPageSize - Page size choice.
+     * @returns {number} Page size.
+     */
     function _toPageSize(selectedPageSize) {
         return "all" == selectedPageSize ? 0 : parseInt(selectedPageSize, 10);
     }
@@ -104,6 +110,7 @@ function PrintJobTableItemHelper(
     };
 
     // ############################################################################################### private functions
+    /** Load the current table page, unless loading is held. */
     self._loadItems = function () {
         if (self.isLoadHeld) {
             return;

@@ -1,4 +1,9 @@
+"""Keys of the plugin settings and their fixed values."""
+
+
 class SettingsKeys:
+    """Constants for the plugin's settings keys and values."""
+
     # Filament, spool assignment and material cost all come from this one plugin.
     # The floor is the whole 2.0.0 line, prereleases included: the job-usage API this
     # plugin relies on (api_getJobFilamentUsage, print_job_usage_booked) only exists

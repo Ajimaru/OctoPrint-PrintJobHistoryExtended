@@ -93,6 +93,7 @@ function CompareSlicerSettingsDialog() {
         self.loadSlicerSettingsCompareResult();
     };
 
+    /** Open the slicer settings compare dialog. */
     self._openDialog = function () {
         self.compareSlicerSettingsDialog
             .modal({

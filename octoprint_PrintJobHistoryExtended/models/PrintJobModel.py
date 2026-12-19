@@ -1,3 +1,5 @@
+"""Database model of a print job."""
+
 from peewee import (
     CharField,
     DateTimeField,
@@ -13,6 +15,11 @@ from octoprint_PrintJobHistoryExtended.models.BaseModel import BaseModel
 
 
 class PrintJobModel(BaseModel):
+    """A print job: file, user, times, status, notes, snapshot and settings.
+
+    Filament, costs and temperatures are separate models linked to it.
+    """
+
     userName = CharField(null=True)
     fileOrigin = CharField(null=True)  # new since db-scheme2
     fileName = CharField(null=True)
@@ -82,6 +89,7 @@ class PrintJobModel(BaseModel):
         return self.get_id() != None
 
     def getCosts(self):
+        """Return the cost model, loading it from the database if needed."""
         if self.costModel == None and self._isPersisted() == True:
             # load costs from database
             if self.costs != None and len(self.costs) > 0:
@@ -89,10 +97,12 @@ class PrintJobModel(BaseModel):
         return self.costModel
 
     def setCosts(self, costModel):
+        """Link a cost model to this print job."""
         costModel.printJob = self
         self.costModel = costModel
 
     def addFilamentModel(self, filamentModel):
+        """Link a filament model to this print job, keyed by its tool id."""
         #  check preconditions
         if filamentModel == None:
             return
@@ -107,6 +117,7 @@ class PrintJobModel(BaseModel):
         pass
 
     def getFilamentModels(self, withoutTotal=False):
+        """Return the filament models; with ``withoutTotal`` without the total."""
         if self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0:
             self._loadFilamentModels()
         allFilamentModels = self.filamentModelsByToolId.values()
@@ -120,6 +131,7 @@ class PrintJobModel(BaseModel):
         return allFilamentModels
 
     def getFilamentModelByToolId(self, toolId):
+        """Return the filament model of a tool id, or None."""
         # load and init dict
         if self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0:
             self._loadFilamentModels()
@@ -144,6 +156,7 @@ class PrintJobModel(BaseModel):
 
     # Because I don't know how to add relation-models to peewee I use a temp-array
     def addTemperatureModel(self, temperatureModel):
+        """Link a temperature model to this print job."""
         if self.allTemperatures == None:
             self.allTemperatures = []
         temperatureModel.printJob = self
@@ -151,6 +164,7 @@ class PrintJobModel(BaseModel):
         pass
 
     def getTemperatureModels(self):
+        """Return the temperature models, loaded once from the database."""
         # Memoised, because this used to append the database rows again on EVERY call:
         # reading the temperatures twice returned each of them twice. Priming the cache
         # before the connection is handed back (see DatabaseManager) calls this a second

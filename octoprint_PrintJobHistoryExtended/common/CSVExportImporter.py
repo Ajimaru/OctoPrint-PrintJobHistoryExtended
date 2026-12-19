@@ -1,3 +1,9 @@
+"""Export print jobs to CSV and import them back.
+
+Each column has a formatter/parser that turns a model field into CSV text and
+parses it back into the model.
+"""
+
 import csv
 import datetime
 import os
@@ -44,6 +50,8 @@ COLUMN_OTHER_COSTS = "Other Cost [label:value]"
 
 ##########################################################################################
 class CSVColumn:
+    """A CSV column: model field, label, description and its formatter/parser."""
+
     fieldName = ""
     columnLabel = ""
     description = ""
@@ -56,6 +64,7 @@ class CSVColumn:
         self.formattorParser = formattorParser
 
     def getCSV(self, printJobModel):
+        """Return the column value of a print job as CSV text."""
         columnValue = self.formattorParser.formatValue(printJobModel, self.fieldName)
 
         columnValue = StringUtils.to_native_str(columnValue)
@@ -65,6 +74,9 @@ class CSVColumn:
     def parseAndAssignFieldValue(
         self, fieldValue, printJobModel, errorCollection, lineNumber
     ):
+        """Parse a CSV value and assign it to the print job; errors go to the
+        collection.
+        """
         try:
             self.formattorParser.parseAndAssignFieldValue(
                 self.columnLabel,
@@ -96,7 +108,10 @@ class CSVColumn:
 
 
 class DefaultCSVFormattorParser:
+    """Formatter/parser for plain text and number fields."""
+
     def formatValue(self, printJob, fieldName):
+        """Return the field of a print job as CSV text, or "-" if it is missing."""
         if hasattr(printJob, fieldName) == False:
             return "-"
         valueToFormat = getattr(printJob, fieldName)
@@ -123,6 +138,10 @@ class DefaultCSVFormattorParser:
         errorCollection,
         lineNumber,
     ):
+        """Parse a CSV value and set the field of the print job.
+
+        Parse errors are added to ``errorCollection`` with the line number.
+        """
         if "" == fieldValue or "-" == fieldValue or fieldValue == None:
             # check if mandatory
             return
@@ -130,7 +149,10 @@ class DefaultCSVFormattorParser:
 
 
 class PrintStatusCSVFormattorParser:
+    """Formatter/parser for the print status field."""
+
     def formatValue(self, printJob, fieldName):
+        """Return the field of a print job as CSV text, or "-" if it is missing."""
         if hasattr(printJob, fieldName) == False:
             return "-"
         valueToFormat = getattr(printJob, fieldName)
@@ -152,6 +174,10 @@ class PrintStatusCSVFormattorParser:
         errorCollection,
         lineNumber,
     ):
+        """Parse a CSV value and set the field of the print job.
+
+        Parse errors are added to ``errorCollection`` with the line number.
+        """
         if "" == fieldValue or "-" == fieldValue or fieldValue == None:
             # check if mandatory
             return
@@ -185,7 +211,10 @@ class PrintStatusCSVFormattorParser:
 
 
 class DateTimeCSVFormattorParser:
+    """Formatter/parser for date and time fields."""
+
     def formatValue(self, printJob, fieldName):
+        """Return the field of a print job as CSV text, or "-" if it is missing."""
         if hasattr(printJob, fieldName) == False:
             return "-"
         valueToFormat = getattr(printJob, fieldName)
@@ -205,6 +234,10 @@ class DateTimeCSVFormattorParser:
         errorCollection,
         lineNumber,
     ):
+        """Parse a CSV value and set the field of the print job.
+
+        Parse errors are added to ``errorCollection`` with the line number.
+        """
         if "" == fieldValue or "-" == fieldValue or fieldValue == None:
             # check if mandatory
             return
@@ -221,7 +254,10 @@ class DateTimeCSVFormattorParser:
 
 
 class DurationCSVFormattorParser:
+    """Formatter/parser for durations."""
+
     def formatValue(self, printJob, fieldName):
+        """Return the field of a print job as CSV text, or "-" if it is missing."""
         if hasattr(printJob, fieldName) == False:
             return "-"
         valueToFormat = getattr(printJob, fieldName)
@@ -240,6 +276,10 @@ class DurationCSVFormattorParser:
         errorCollection,
         lineNumber,
     ):
+        """Parse a CSV value and set the field of the print job.
+
+        Parse errors are added to ``errorCollection`` with the line number.
+        """
         if "" == fieldValue or "-" == fieldValue or fieldValue == None:
             # check if mandatory
             return
@@ -271,6 +311,8 @@ class DurationCSVFormattorParser:
 
 
 class TemperaturCSVFormattorParser:
+    """Formatter/parser for the bed and tool temperatures (``sensor:value`` pairs)."""
+
     # One "sensor:value" pair per sensor, as the export writes them: any number, in any
     # order, "-" for a temperature the printer did not report.
     tempPairPattern = re.compile(
@@ -278,6 +320,7 @@ class TemperaturCSVFormattorParser:
     )
 
     def formatValue(self, printJob, fieldName):
+        """Return the field of a print job as CSV text, or "-" if it is missing."""
         if hasattr(printJob, fieldName) == False:
             return "-"
 
@@ -305,6 +348,10 @@ class TemperaturCSVFormattorParser:
         errorCollection,
         lineNumber,
     ):
+        """Parse a CSV value and set the field of the print job.
+
+        Parse errors are added to ``errorCollection`` with the line number.
+        """
 
         if "" == fieldValue or "-" == fieldValue or fieldValue == None:
             # check if mandatory
@@ -337,7 +384,10 @@ class TemperaturCSVFormattorParser:
 
 
 class FilamentCSVFormattorParser:
+    """Formatter/parser for filament fields of the total filament model."""
+
     def formatValue(self, printJob, fieldName):
+        """Return the field of a print job as CSV text, or "-" if it is missing."""
 
         # only support for total model
         totalFilamentModel = printJob.getFilamentModelByToolId("total")
@@ -371,6 +421,10 @@ class FilamentCSVFormattorParser:
         errorCollection,
         lineNumber,
     ):
+        """Parse a CSV value and set the field of the print job.
+
+        Parse errors are added to ``errorCollection`` with the line number.
+        """
         if "" == fieldValue or "-" == fieldValue or fieldValue == None:
             # check if mandatory
             return
@@ -411,7 +465,10 @@ class FilamentCSVFormattorParser:
 
 
 class CostsCSVFormattorParser:
+    """Formatter/parser for cost fields."""
+
     def formatValue(self, printJob, fieldName):
+        """Return the field of a print job as CSV text, or "-" if it is missing."""
 
         costModel = printJob.getCosts()
         if costModel == None:
@@ -453,6 +510,10 @@ class CostsCSVFormattorParser:
         errorCollection,
         lineNumber,
     ):
+        """Parse a CSV value and set the field of the print job.
+
+        Parse errors are added to ``errorCollection`` with the line number.
+        """
         if "" == fieldValue or "-" == fieldValue or fieldValue == None:
             # check if mandatory
             return
@@ -617,6 +678,7 @@ ALL_COLUMNS = {
 
 
 def transform2CSV(allJobsDict):
+    """Return the given print jobs as CSV text, header line first."""
 
     #  Write HEADER
     headerList = list()
@@ -663,6 +725,15 @@ columnOrderInFile = dict()
 def parseCSV(
     csvFile4Import, updateParsingStatus, errorCollection, logger, deleteAfterParsing=True
 ):
+    """Parse a CSV file into print job models.
+
+    Args:
+        csvFile4Import: Path of the CSV file.
+        updateParsingStatus: Callback that reports the progress.
+        errorCollection: List that collects parse errors.
+        logger: Logger.
+        deleteAfterParsing: Delete the file when done.
+    """
 
     result = list()  # List with printJobModels
     lineNumber = 0

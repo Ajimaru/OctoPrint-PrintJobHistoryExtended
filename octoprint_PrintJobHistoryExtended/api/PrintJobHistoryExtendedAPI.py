@@ -1,3 +1,10 @@
+"""Blueprint API mixin: print jobs, statistics, calendar, snapshots, database,
+CSV import/export, reports and the legacy migration.
+
+Read routes need the view permission, changes the edit, delete or settings
+permission.
+"""
+
 import json
 import os
 import shutil
@@ -56,7 +63,10 @@ def resolvedInside(path, folder):
 
 
 class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
+    """Blueprint routes of the plugin, mixed into the plugin class."""
+
     def is_blueprint_csrf_protected(self):
+        """Enable CSRF protection for the blueprint routes."""
         return True
 
     def get_blueprint(self):
@@ -437,6 +447,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/confirmMessageDialog", methods=["PUT"])
     @no_firstrun_access
     def put_confirmMessageDialog(self):
+        """Clear the pending message dialog so it is not shown again."""
         if not self._canViewHistory():
             return "Insufficient rights", 403
 
@@ -451,6 +462,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/confirmPrintJobDialog", methods=["PUT"])
     @no_firstrun_access
     def put_confirmPrintJobDialog(self):
+        """Clear the pending print job dialog so it is not shown again on the next page
+        load.
+        """
         if not self._canViewHistory():
             return "Insufficient rights", 403
 
@@ -462,6 +476,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/deactivatePluginCheck", methods=["PUT"])
     @no_firstrun_access
     def put_pluginDependencyCheck(self):
+        """Turn off the plugin dependency check; requires the settings permission."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         self._settings.setBoolean(
@@ -475,6 +490,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/loadStatisticByQuery", methods=["GET"])
     @no_firstrun_access
     def get_statisticByQuery(self):
+        """Return the statistics of the print jobs matching the query parameters."""
 
         if not self._canViewHistory():
             return "Insufficient rights", 403
@@ -488,6 +504,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/compareSlicerSettings/", methods=["GET"])
     @no_firstrun_access
     def get_compareSlicerSettings(self):
+        """Compare the slicer settings of the given print jobs."""
 
         if not self._canViewHistory():
             return "Insufficient rights", 403
@@ -533,6 +550,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def get_printjobhistoryextendedByQuery(self):
+        """Return a page of print jobs matching the filter and sort query parameters."""
 
         if not self._canViewHistory():
             return "Insufficient rights", 403
@@ -556,6 +574,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/loadPrintCalendar", methods=["GET"])
     @no_firstrun_access
     def get_printCalendar(self):
+        """Return the print calendar data of the requested period."""
         if not self._canViewHistory():
             return "Insufficient rights", 403
 
@@ -599,6 +618,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def get_printJob(self, databaseId):
+        """Return one print job as JSON.
+
+        Args:
+            databaseId: Id of the print job.
+        """
         if not self._canViewHistory():
             return "Insufficient rights", 403
 
@@ -619,6 +643,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def get_printjob_reprintable(self, databaseId):
+        """Return whether the print job's file still exists and can be printed again.
+
+        Args:
+            databaseId: Id of the print job.
+        """
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
 
@@ -675,6 +704,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def put_select_printjob(self, databaseId):
+        """Select the print job's file for printing; 404 if the job is gone.
+
+        Args:
+            databaseId: Id of the print job.
+        """
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
 
@@ -780,6 +814,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def delete_printjob(self, databaseId):
+        """Delete a print job with its snapshot; requires the delete permission.
+
+        Args:
+            databaseId: Id of the print job.
+        """
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB.can():
             return "Insufficient rights", 403
 
@@ -809,6 +848,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def put_printjob(self, databaseId):
+        """Update a print job from the request body; requires the edit permission.
+
+        Args:
+            databaseId: Id of the print job.
+        """
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
         jsonData = request.json
@@ -896,6 +940,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/forceCloseEditDialog", methods=["PUT"])
     @no_firstrun_access
     def put_forceCloseEditDialog(self):
+        """Tell all browsers to close the print job edit dialog."""
 
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
@@ -911,6 +956,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def get_snapshot(self, snapshotFilename):
+        """Return a snapshot image.
+
+        Args:
+            snapshotFilename: Name of the snapshot.
+        """
         if not self._canViewHistory():
             return "Insufficient rights", 403
 
@@ -925,6 +975,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def put_snapshot(self, snapshotFilename):
+        """Take a new snapshot with the camera.
+
+        Args:
+            snapshotFilename: Name of the snapshot.
+        """
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
         self._cameraManager.takeSnapshot(snapshotFilename, self._sendErrorMessageToClient)
@@ -936,6 +991,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def post_snapshot(self, snapshotFilename):
+        """Store an uploaded image as snapshot.
+
+        Args:
+            snapshotFilename: Name of the snapshot.
+        """
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
 
@@ -960,6 +1020,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def delete_snapshot(self, snapshotFilename):
+        """Delete a snapshot image; requires the delete permission.
+
+        Args:
+            snapshotFilename: Name of the snapshot.
+        """
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB.can():
             return "Insufficient rights", 403
 
@@ -971,6 +1036,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabase", methods=["GET"])
     @no_firstrun_access
     def get_download_database(self):
+        """Download the local SQLite database file; requires the settings permission."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         # There is no local database file to hand out when an external database is in use.
@@ -997,6 +1063,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/deleteDatabase", methods=["DELETE"])
     @no_firstrun_access
     def delete_database(self):
+        """Delete and recreate the database; requires the settings permission."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -1008,6 +1075,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/testDatabaseConnection", methods=["PUT"])
     @no_firstrun_access
     def put_test_database_connection(self):
+        """Test the given external database connection settings."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         jsonData = request.json
@@ -1028,6 +1096,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/loadDatabaseMetaData", methods=["GET"])
     @no_firstrun_access
     def get_database_metadata(self):
+        """Return the database metadata; requires the settings permission."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         return flask.jsonify(
@@ -1038,6 +1107,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/copyDatabase", methods=["POST"])
     @no_firstrun_access
     def post_copy_database(self):
+        """Copy the print job data to the external database given in the request."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         jsonData = request.json
@@ -1052,6 +1122,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/upgradeDatabaseScheme", methods=["PUT"])
     @no_firstrun_access
     def put_upgrade_database_scheme(self):
+        """Upgrade the database schema to the current version."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         return flask.jsonify({"metadata": self._databaseManager.upgradeDatabaseScheme()})
@@ -1062,6 +1133,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/createDatabaseBackup", methods=["PUT"])
     @no_firstrun_access
     def put_create_database_backup(self):
+        """Create a backup of the local database."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         return flask.jsonify(self._databaseManager.createLocalDatabaseBackup())
@@ -1072,6 +1144,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def get_download_database_backup(self, backupFileName):
+        """Download a database backup file; the name may not leave the backup folder.
+
+        Args:
+            backupFileName: Name of the backup file.
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         # The name comes back from the client, so it must not be able to walk out of the
@@ -1098,6 +1175,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/exportDatabaseDump", methods=["GET"])
     @no_firstrun_access
     def get_export_database_dump(self):
+        """Download a dump of the external MySQL database."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         exportResult = self._databaseManager.exportMySQLDatabaseDump()
@@ -1119,6 +1197,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/loadKnownInstances", methods=["GET"])
     @no_firstrun_access
     def get_known_instances(self):
+        """Return the instance names in the database and the current instance's name."""
         if not self._canViewHistory():
             return "Insufficient rights", 403
 
@@ -1171,6 +1250,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def get_exportPrintJobHistoryData(self, exportType):
+        """Export the print jobs matching the query as file.
+
+        Args:
+            exportType: Export format such as CSV.
+        """
 
         if not self._canViewHistory():
             return "Insufficient rights", 403
@@ -1217,6 +1301,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/sampleCSV", methods=["GET"])
     @no_firstrun_access
     def get_sampleCSV(self):
+        """Download a sample CSV file for the import."""
 
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
@@ -1338,6 +1423,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/importCSV", methods=["POST"])
     @no_firstrun_access
     def post_csvUpload(self):
+        """Import print jobs from an uploaded CSV file."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -1384,6 +1470,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     ################################################### EXPORT of PrintHistory.db - Plugin
     # @octoprint.plugin.BlueprintPlugin.route("/exportPrintHistory", methods=["GET"])
     def exportPrintHistoryData(self):
+        """Read the jobs of the old PrintHistory plugin's database (route disabled)."""
 
         allJobsModels = list()
 
@@ -1472,6 +1559,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def get_createSinglePrintJobReport(self, databaseId):
+        """Render the report of one print job from the report template.
+
+        Args:
+            databaseId: Id of the print job.
+        """
 
         if not self._canViewHistory():
             return "Insufficient rights", 403
@@ -1525,6 +1617,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/multiPrintJobReport", methods=["GET"])
     @no_firstrun_access
     def get_createMultiPrintJobReport(self):
+        """Render the report of several print jobs from the report template."""
 
         if not self._canViewHistory():
             return "Insufficient rights", 403
@@ -1599,6 +1692,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def post_uploadPrintJobReportTemplate(self, reportType):
+        """Upload a custom report template.
+
+        Args:
+            reportType: Report kind (single or multi job).
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -1755,6 +1853,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def put_resetPrintJobReportTemplate(self, reportType):
+        """Reset a report template to the default.
+
+        Args:
+            reportType: Report kind (single or multi job).
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         defaultReportTemplateName = ""
@@ -1787,6 +1890,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/legacyMigrationStatus", methods=["GET"])
     @no_firstrun_access
     def get_legacyMigrationStatus(self):
+        """Return the state of the migration from the legacy PrintJobHistory plugin."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -1805,6 +1909,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/legacyDatabasePreview", methods=["GET"])
     @no_firstrun_access
     def get_legacyDatabasePreview(self):
+        """Return a preview of the legacy plugin's database."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -1817,6 +1922,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/legacySettingsComparison", methods=["GET"])
     @no_firstrun_access
     def get_legacySettingsComparison(self):
+        """Compare the legacy plugin's settings with the current ones."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
@@ -1825,6 +1931,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/migrateFromLegacy", methods=["PUT"])
     @no_firstrun_access
     def put_migrateFromLegacy(self):
+        """Migrate the data from the legacy plugin's database."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         jsonData = request.json if request.is_json else {}
@@ -1841,6 +1948,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/applyLegacySettings", methods=["PUT"])
     @no_firstrun_access
     def put_applyLegacySettings(self):
+        """Apply the selected settings of the legacy plugin."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         jsonData = request.json if request.is_json else {}
@@ -1853,6 +1961,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def put_undoLegacyMigration(self, undoKind):
+        """Undo the legacy migration of the database or the settings.
+
+        Args:
+            undoKind: ``database`` or ``settings``.
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         if undoKind not in ("database", "settings"):

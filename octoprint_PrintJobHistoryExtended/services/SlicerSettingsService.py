@@ -1,8 +1,12 @@
+"""Compare the slicer settings of print jobs."""
+
 import logging
 import re
 
 
 class SlicerSettingsService:
+    """Compare the slicer settings of several print jobs and mark the differences."""
+
     class SlicerSettingsJob:
         databaseId = 0
         fileName = ""
@@ -22,6 +26,7 @@ class SlicerSettingsService:
         self._allSlicerPatterns = []
 
     def compareSlicerSettings(self, slicerSettingsJobList, slicerSettingsExpressions):
+        """Compare the slicer settings of the given jobs, limited to the expressions."""
 
         self._parseSlicerExpressions(slicerSettingsExpressions)
 
@@ -37,6 +42,7 @@ class SlicerSettingsService:
         return compareResult
 
     def parseKeyValues(self, jobSettings, allKeys):
+        """Parse ``key = value`` lines of a job's settings and collect all keys."""
         keyValueSettings = {}
         if jobSettings != None:
             settingsLines = jobSettings.splitlines(False)
@@ -68,6 +74,7 @@ class SlicerSettingsService:
         return keyValueSettings
 
     def markDiff(self, allKeys, slicerSettingsJobList):
+        """Build the compare result: every key with the values per job and a diff flag."""
 
         compareResult = SlicerSettingsService.SlicerSettingsCompareResult()
         compareResult.allKeys = allKeys

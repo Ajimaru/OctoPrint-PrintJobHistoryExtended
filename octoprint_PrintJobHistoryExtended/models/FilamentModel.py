@@ -1,4 +1,7 @@
 # from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
+
+"""Database model of the filament use of a print job."""
+
 from peewee import (
     CharField,
     FloatField,
@@ -10,6 +13,8 @@ from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
 
 
 class FilamentModel(BaseModel):
+    """Filament used by one tool of a print job, or the total (tool id ``total``)."""
+
     printJob = ForeignKeyField(PrintJobModel, backref="filaments", on_delete="CASCADE")
 
     vendor = CharField(null=True)

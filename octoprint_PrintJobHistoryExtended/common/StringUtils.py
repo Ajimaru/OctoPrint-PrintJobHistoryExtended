@@ -1,3 +1,5 @@
+"""String, number and duration conversion helpers."""
+
 import datetime
 import re
 
@@ -5,6 +7,7 @@ import re
 
 
 def multiple_replace(text, adict):
+    """Replace every key of ``adict`` found in ``text`` with its value in one pass."""
     rx = re.compile("|".join(map(re.escape, adict)))
 
     def one_xlat(match):
@@ -15,6 +18,7 @@ def multiple_replace(text, adict):
 
 # see https://stackoverflow.com/questions/4048651/python-function-to-convert-seconds-into-minutes-hours-and-days/4048773  # noqa: E501
 def secondsToText(secs):
+    """Return a number of seconds as compact text such as ``1d2h3m4s``."""
     result = ""
     days = int(secs // 86400)
     hours = int((secs - days * 86400) // 3600)
@@ -49,6 +53,9 @@ secondPattern = re.compile("([0-9]*)s")
 
 
 def durationToSeconds(duration):
+    """Parse a duration such as ``1d2h3m4s`` into seconds, or None if it does not
+    match.
+    """
     result = None
 
     matchedDay = dayPattern.match(duration)
@@ -92,6 +99,11 @@ from string import Formatter
 
 # see https://stackoverflow.com/questions/538666/python-format-timedelta-to-string
 def formatTimeDelta(tdelta, fmt="{D:02}d {H:02}h {M:02}m {S:02}s", inputtype="timedelta"):
+    """Format a timedelta with the ``{D}``, ``{H}``, ``{M}`` and ``{S}`` fields of
+    ``fmt``.
+
+    Returns an empty string if ``tdelta`` is not a timedelta.
+    """
     if type(tdelta) is not timedelta:
         return ""
     """Convert a datetime.timedelta object or a regular number to a custom-
@@ -142,6 +154,10 @@ def formatTimeDelta(tdelta, fmt="{D:02}d {H:02}h {M:02}m {S:02}s", inputtype="ti
 
 
 def compactTimeDeltaFormatter(tdelta, inputtype="timedelta"):
+    """Format a timedelta compactly, leaving out leading zero units.
+
+    Returns an empty string if ``tdelta`` is not a timedelta.
+    """
     if type(tdelta) is not timedelta:
         return ""
     # Convert tdelta to integer seconds.
@@ -195,6 +211,7 @@ def compactTimeDeltaFormatter(tdelta, inputtype="timedelta"):
 
 # format: 12.03.2012 or 12.03.2013 14:45
 def transformToDateTimeOrNone(dateTimeString):
+    """Parse ``dd.mm.yyyy`` or ``dd.mm.yyyy HH:MM`` into a datetime, or None if empty."""
     if dateTimeString != None and len(dateTimeString) != 0:
         index = dateTimeString.find(" ")
         if index != -1:
@@ -207,6 +224,7 @@ FLOAT_DEFAULT_FORMAT = "{:.02f}"
 
 
 def formatFloatSave(pattern, value, defaultString):
+    """Format a float with ``pattern``; ``defaultString`` for anything else."""
     if value == None or not isinstance(value, float):
         return defaultString
     floatValue = float(value)
@@ -214,6 +232,7 @@ def formatFloatSave(pattern, value, defaultString):
 
 
 def isEmpty(value):
+    """Return whether a value is None or only whitespace."""
     value = to_native_str(value)
     if value == None or len(str(value).strip()) == 0:
         return True
@@ -221,10 +240,12 @@ def isEmpty(value):
 
 
 def isNotEmpty(value):
+    """Return whether a value has non-whitespace content."""
     return isEmpty(value) == False
 
 
 def transformToFloatOrNone(floatValue):
+    """Return the value as float, or None if it is empty or not a number."""
     if floatValue != None:
         if isNotEmpty(floatValue):
             try:
@@ -237,6 +258,7 @@ def transformToFloatOrNone(floatValue):
 
 
 def transformToFloatOrZero(floatValue):
+    """Return the value as float, or 0.0 if it is empty or not a number."""
     if floatValue != None:
         if isNotEmpty(floatValue):
             try:
@@ -251,6 +273,7 @@ def transformToFloatOrZero(floatValue):
 
 
 def transformToIntOrNone(intValue):
+    """Return the value as int, or None if it is empty or not a number."""
     if intValue != None:
         if isNotEmpty(intValue):
             try:
@@ -269,6 +292,10 @@ def transformToIntOrNone(intValue):
 def shortenInTheMiddle(
     text, maxBytes, noteTemplate="[... {omitted} bytes left out ...]\n"
 ):
+    """Cut a text to at most ``maxBytes`` UTF-8 bytes by leaving out its middle.
+
+    The left-out part is replaced by ``noteTemplate`` with the number of bytes.
+    """
     if text == None:
         return None
     encoded = text.encode("utf-8")
@@ -363,6 +390,7 @@ def to_native_str(s_or_u):
 
 
 def printMethodeFromClass(myclass):
+    """Print the names of the methods of a class (debugging aid)."""
     import inspect
 
     method_list = [

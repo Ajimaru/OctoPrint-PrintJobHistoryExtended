@@ -1,3 +1,5 @@
+"""Take, store and manage the snapshot images of print jobs."""
+
 import datetime
 import io
 import logging
@@ -15,6 +17,8 @@ SNAPSHOT_BACKUP_FILENAME = "snapshots-backup-{timestamp}.zip"
 
 
 class CameraManager:
+    """Take snapshots from the webcam or a plugin thumbnail and manage the image files."""
+
     def __init__(self, parentLogger):
         self._logger = logging.getLogger(
             parentLogger.name + "." + self.__class__.__name__
@@ -24,10 +28,12 @@ class CameraManager:
 
     @staticmethod
     def buildSnapshotFilename(startDateTime):
+        """Return the snapshot file name of a print start time."""
         dateTimeThumb = startDateTime.strftime("%Y%m%d-%H%M%S") + ".jpg"
         return dateTimeThumb
 
     def initCamera(self, pluginDataBaseFolder, pluginBaseFolder):
+        """Create the snapshot folder in the plugin data folder."""
         self._logger.info("Init CameraManager")
 
         snapshotStoragePath = pluginDataBaseFolder + "/snapshots"
@@ -42,14 +48,19 @@ class CameraManager:
         self._logger.info("Done CameraMenager")
 
     def getSnapshotFileLocation(self):
+        """Return the snapshot folder."""
         return self._snapshotStoragePath
 
     def isSnapshotPresent(self, snapshotFilename):
+        """Return whether a snapshot file exists."""
         imageLocation = self.buildSnapshotFilenameLocation(snapshotFilename, False)
         result = os.path.exists(imageLocation)
         return result
 
     def buildSnapshotFilenameLocation(self, snapshotFilename, returnDefaultImage=True):
+        """Return the path of a snapshot; with ``returnDefaultImage`` the placeholder if
+        missing.
+        """
         if str(snapshotFilename).endswith(".png"):
             imageLocation = self._snapshotStoragePath + "/" + snapshotFilename
         else:
@@ -77,6 +88,7 @@ class CameraManager:
         return imageLocation
 
     def renameSnapshotFilename(self, oldStartDateTime, newStartDateTime):
+        """Rename a snapshot after the print start time changed."""
         oldFilename = CameraManager.buildSnapshotFilename(oldStartDateTime)
         oldFilenameLocation = self.buildSnapshotFilenameLocation(oldFilename, False)
         newFilename = CameraManager.buildSnapshotFilename(newStartDateTime)
@@ -88,6 +100,7 @@ class CameraManager:
             shutil.move(oldFilenameLocation, newFilenameLocation)
 
     def deleteSnapshot(self, snapshotFilename):
+        """Delete a snapshot file, if it exists."""
         imageLocation = self.buildSnapshotFilenameLocation(snapshotFilename, False)
 
         if os.path.isfile(imageLocation):
@@ -95,6 +108,7 @@ class CameraManager:
         self._logger.info("Snapshot '" + imageLocation + "' deleted")
 
     def backupAllSnapshots(self, targetBackupFolder):
+        """Copy all snapshots into a dated folder below ``targetBackupFolder``."""
 
         now = datetime.datetime.now()
         currentDate = now.strftime("%Y%m%d-%H%M")
@@ -106,6 +120,7 @@ class CameraManager:
         return backupZipFilePath
 
     def reCreateSnapshotFolder(self):
+        """Delete the snapshot folder with all images and create it again."""
         # delete current folder and recreate the folder
 
         shutil.rmtree(self._snapshotStoragePath)
@@ -216,6 +231,7 @@ class CameraManager:
         sendErrorMessageToClientFunction=None,
         callbackFunction=None,
     ):
+        """Take a webcam snapshot in a background thread."""
         thread = threading.Thread(
             name="TakeSnapshot",
             target=self.takeSnapshot,
@@ -273,6 +289,7 @@ class CameraManager:
     # Preview images stored by a thumbnail plugin, referenced from the file's metadata as
     # "plugin/{plugin_folder}/thumbnail/{image_path}"
     def takePluginThumbnail(self, snapshotFilename, thumbnailLocation):
+        """Store the slicer thumbnail of the print file as snapshot."""
         # clear timestamp in path
         thumbnailLocation = thumbnailLocation.split("?", 1)[0]
 
