@@ -613,19 +613,20 @@ M300 S440 P100 ;Playing a beep
                                 <li>{{ _("You need a header row and value rows") }}</li>
                                 <li>{{ _("The order of the columns doesn't matter") }}</li>
                                 <li>{{ _("Use allowed header names for importing values (see below). Other column names will be skipped") }}</li>
+                                <li>{{ _("Dates are ISO 8601 (yyyy-mm-dd hh:mm). Files with the older dd.mm.yyyy dates and headers can still be imported") }}</li>
                             </ul>
                             {{ _("Mandatory column names:") }}
                             <ul>
                                 <li><code>Print result [success canceled failed]</code></li>
                                 <li><code>File Name</code></li>
-                                <li><code>Start Datetime [dd.mm.yyyy hh:mm]</code></li>
+                                <li><code>Start Datetime [yyyy-mm-dd hh:mm]</code></li>
                                 <li><code>Duration</code></li>
                             </ul>
                             <br>
                             {{ _("Other column names:") }}
                             <ul>
                                 <li><code>User</code></li>
-                                <li><code>End Datetime [dd.mm.yyyy hh:mm]</code></li>
+                                <li><code>End Datetime [yyyy-mm-dd hh:mm]</code></li>
                                 <li><code>File Path</code></li>
                                 <li><code>File Size [bytes]</code></li>
                                 <li><code>Note</code></li>

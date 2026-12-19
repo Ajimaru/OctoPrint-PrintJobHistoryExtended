@@ -15,14 +15,18 @@ from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
 from octoprint_PrintJobHistoryExtended.models.TemperatureModel import TemperatureModel
 
-FORMAT_DATETIME = "%d.%m.%Y %H:%M"
-FORMAT_DATE = "%d.%m.%Y"
+# Export writes ISO 8601, which spreadsheets read the same way in every locale.
+FORMAT_DATETIME = "%Y-%m-%d %H:%M"
+# Exports before ISO 8601 used dd.mm.yyyy; the import still reads them.
+FORMAT_LEGACY_DATETIME = "%d.%m.%Y %H:%M"
+FORMAT_LEGACY_DATE = "%d.%m.%Y"
+ISO_DATE_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 COLUMN_INSTANCE = "Instance"
 COLUMN_USER = "User"
 COLUMN_PRINT_RESULT = "Print result [success canceled failed]"
-COLUMN_START_DATETIME = "Start Datetime [dd.mm.yyyy hh:mm]"
-COLUMN_END_DATETIME = "End Datetime [dd.mm.yyyy hh:mm]"
+COLUMN_START_DATETIME = "Start Datetime [yyyy-mm-dd hh:mm]"
+COLUMN_END_DATETIME = "End Datetime [yyyy-mm-dd hh:mm]"
 COLUMN_DURATION = "Duration"
 COLUMN_FILE_NAME = "File Name"
 COLUMN_FILE_PATH = "File Path"
@@ -210,6 +214,20 @@ class PrintStatusCSVFormattorParser:
         pass
 
 
+def parseCSVDateTime(text):
+    """Parse a CSV date or timestamp into a datetime.
+
+    Reads ISO 8601 (``2019-12-19 10:07``, also with ``T`` or seconds) and the
+    older ``19.12.2019 10:07`` / ``19.12.2019``. A date alone means midnight.
+    """
+    text = text.strip()
+    if ISO_DATE_PREFIX.match(text):
+        return datetime.datetime.fromisoformat(text)
+    if ":" in text:
+        return datetime.datetime.strptime(text, FORMAT_LEGACY_DATETIME)
+    return datetime.datetime.strptime(text, FORMAT_LEGACY_DATE)
+
+
 class DateTimeCSVFormattorParser:
     """Formatter/parser for date and time fields."""
 
@@ -241,16 +259,7 @@ class DateTimeCSVFormattorParser:
         if "" == fieldValue or "-" == fieldValue or fieldValue == None:
             # check if mandatory
             return
-        if ":" in fieldValue:
-            # looks like timestamp in format 19.12.2019 10:07
-            fieldDateTime = datetime.datetime.strptime(fieldValue, FORMAT_DATETIME)
-            setattr(printJobModel, fieldName, fieldDateTime)
-            pass
-        else:
-            fieldDateTime = datetime.datetime.strptime(fieldValue, FORMAT_DATE)
-            setattr(printJobModel, fieldName, fieldDateTime)
-            pass
-        pass
+        setattr(printJobModel, fieldName, parseCSVDateTime(fieldValue))
 
 
 class DurationCSVFormattorParser:
@@ -674,6 +683,13 @@ ALL_COLUMNS = {
 }
 
 
+## OLD HEADER NAMES THE IMPORT STILL ACCEPTS
+LEGACY_COLUMN_NAMES = {
+    "Start Datetime [dd.mm.yyyy hh:mm]": COLUMN_START_DATETIME,
+    "End Datetime [dd.mm.yyyy hh:mm]": COLUMN_END_DATETIME,
+}
+
+
 ######################################################################### -> EXPORT TO CSV
 
 
@@ -755,6 +771,7 @@ def parseCSV(
                     columnIndex = 0
                     for column in row:
                         column = column.strip()
+                        column = LEGACY_COLUMN_NAMES.get(column, column)
                         if column in ALL_COLUMNS:
                             columnOrderInFile[columnIndex] = ALL_COLUMNS[column]
                             if column in mandatoryFieldNames:

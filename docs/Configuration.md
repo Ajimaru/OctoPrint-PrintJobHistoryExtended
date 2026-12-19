@@ -105,7 +105,10 @@ Reports are rendered from Jinja templates, one for a single print job and one fo
 
 The delimiter is a comma, a header row is required and the column order doesn't matter.
 Mandatory columns are `Print result [success canceled failed]`, `File Name`,
-`Start Datetime [dd.mm.yyyy hh:mm]` and `Duration`; columns with other names are skipped.
+`Start Datetime [yyyy-mm-dd hh:mm]` and `Duration`; columns with other names are skipped.
+Dates are written as ISO 8601 (`2026-12-19 14:05`), so spreadsheets read them the same way
+in every language. Files from older versions, with `dd.mm.yyyy` dates and the
+`[dd.mm.yyyy hh:mm]` headers, can still be imported.
 The **sample csv** link downloads a file with every column.
 
 ## Storage
