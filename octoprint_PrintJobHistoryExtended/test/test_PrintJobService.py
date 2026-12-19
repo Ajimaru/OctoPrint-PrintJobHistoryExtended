@@ -33,9 +33,7 @@ class PrintJobServiceTestCase(unittest.TestCase):
         self.databaseManager = DatabaseManager(testLogger, False)
         self.databaseManager.initDatabase(self.databaselocation, self._clientOutput)
 
-    def _test_createPrintJob(self):
-        self.databaseManager.deletePrintJob(1011)
-
+    def test_createPrintJob(self):
         newPrintJob = self.printJobService.createWithDefaults()
         # check
         # - databaseId
@@ -149,4 +147,3 @@ class PrintJobServiceTestCase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-    print("TEST FINISHED")

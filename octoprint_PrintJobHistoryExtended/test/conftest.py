@@ -1,0 +1,189 @@
+"""A real plugin instance on a throw-away database, for tests of the API and the plugin."""
+
+# pylint: disable=protected-access,redefined-outer-name
+
+import inspect
+import json
+import logging
+import os
+from unittest import mock
+
+import flask
+import pytest
+
+from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin
+from octoprint_PrintJobHistoryExtended.common import StringUtils
+from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
+from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
+from octoprint_PrintJobHistoryExtended.models.TemperatureModel import TemperatureModel
+
+PACKAGE_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class FakeSettings:
+    """Dict-backed stand-in for OctoPrint's plugin settings, nested paths included."""
+
+    def __init__(self, defaults, global_values, base_folder):
+        self.values = dict(defaults)
+        self.global_values = global_values
+        self.base_folder = base_folder
+        self.saved = 0
+
+    @staticmethod
+    def _walk(node, path):
+        for key in path:
+            if not isinstance(node, dict) or key not in node:
+                return None
+            node = node[key]
+        return node
+
+    def get(self, path, *args, **kwargs):
+        return self._walk(self.values, path)
+
+    def set(self, path, value, *args, **kwargs):
+        node = self.values
+        for key in path[:-1]:
+            node = node.setdefault(key, {})
+        node[path[-1]] = value
+
+    def get_boolean(self, path, *args, **kwargs):
+        return bool(self.get(path))
+
+    def get_int(self, path, *args, **kwargs):
+        value = self.get(path)
+        return None if value in (None, "") else int(value)
+
+    def set_boolean(self, path, value, *args, **kwargs):
+        self.set(path, bool(value))
+
+    setBoolean = set_boolean
+
+    def remove(self, path, *args, **kwargs):
+        node = self._walk(self.values, path[:-1]) if len(path) > 1 else self.values
+        if isinstance(node, dict):
+            node.pop(path[-1], None)
+
+    def save(self, *args, **kwargs):
+        self.saved += 1
+
+    def global_get(self, path, *args, **kwargs):
+        return self._walk(self.global_values, path)
+
+    def getBaseFolder(self, name, *args, **kwargs):
+        folder = os.path.join(self.base_folder, name)
+        os.makedirs(folder, exist_ok=True)
+        return folder
+
+
+@pytest.fixture
+def plugin(tmp_path):
+    instance = PrintJobHistoryExtendedPlugin()
+    instance._identifier = "PrintJobHistoryExtended"
+    instance._plugin_version = "1.0.0"
+    instance._plugin_name = "PrintJobHistoryExtended"
+    instance._logger = logging.getLogger("test.PrintJobHistoryExtended")
+    instance._settings = FakeSettings(
+        instance.get_settings_defaults(),
+        {
+            "appearance": {"name": "Workshop"},
+            "server": {"uploads": {"pathSuffix": "path", "nameSuffix": "name"}},
+        },
+        str(tmp_path / "octoprint"),
+    )
+    instance._data_folder = str(tmp_path / "data")
+    os.makedirs(instance._data_folder)
+    instance._basefolder = PACKAGE_FOLDER
+    instance._plugin_manager = mock.Mock(plugins={})
+    instance._plugin_manager.get_plugin_info.return_value = None
+    instance._file_manager = mock.Mock()
+    instance._printer = mock.Mock()
+    instance.initialize()
+    yield instance
+    instance._databaseManager.closeDatabase()
+
+
+@pytest.fixture
+def request_context():
+    """Run route handlers inside a Flask request built from method, path, query and json."""
+    app = flask.Flask(__name__)
+    # The report templates link the job snapshots through the plugin's blueprint.
+    app.add_url_rule(
+        "/plugin/PrintJobHistoryExtended/printJobSnapshot/<snapshotFilename>",
+        endpoint="plugin.PrintJobHistoryExtended.get_snapshot",
+        view_func=lambda snapshotFilename: "",
+    )
+
+    def enter(method="GET", query=None, json_body=None, data=None, path="/"):
+        return app.test_request_context(
+            path, method=method, query_string=query, json=json_body, data=data
+        )
+
+    return enter
+
+
+def route(handler):
+    """The handler without its permission decorators."""
+    return inspect.unwrap(handler)
+
+
+def response_json(response):
+    if isinstance(response, tuple):
+        response = response[0]
+    return json.loads(response.get_data(as_text=True))
+
+
+@pytest.fixture
+def store_job(plugin):
+    """Store a print job in the plugin's database; returns its id."""
+
+    def store(**kwargs):
+        return store_print_job(plugin, **kwargs)
+
+    return store
+
+
+def store_print_job(
+    plugin,
+    fileName="Benchy.gcode",
+    start="12.03.2024 14:45",
+    end="12.03.2024 16:15",
+    status="success",
+    tools=("tool0",),
+    temperatures=(("bed", 60.0),),
+):
+    """Persist a print job with a total and per-tool filament entry; returns its id."""
+    printJob = PrintJobModel()
+    printJob.fileName = fileName
+    printJob.filePathName = fileName
+    printJob.fileOrigin = "local"
+    printJob.fileSize = 1234
+    printJob.userName = "tester"
+    printJob.printStartDateTime = StringUtils.transformToDateTimeOrNone(start)
+    printJob.printEndDateTime = StringUtils.transformToDateTimeOrNone(end)
+    printJob.duration = int(
+        (printJob.printEndDateTime - printJob.printStartDateTime).total_seconds()
+    )
+    printJob.printStatusResult = status
+    printJob.noteText = "note for " + fileName
+    printJob.noteHtml = "<p>note for %s</p>" % fileName
+    total = FilamentModel()
+    total.toolId = "total"
+    total.usedLength = 1000.0 * len(tools)
+    total.usedWeight = 3.0 * len(tools)
+    printJob.addFilamentModel(total)
+    for toolId in tools:
+        filament = FilamentModel()
+        filament.toolId = toolId
+        filament.spoolName = "Spool " + toolId
+        filament.material = "PLA"
+        filament.usedLength = 1000.0
+        filament.usedWeight = 3.0
+        filament.spoolCost = 20.0
+        filament.spoolCostUnit = "€"
+        printJob.addFilamentModel(filament)
+    for sensorName, value in temperatures:
+        temperature = TemperatureModel()
+        temperature.sensorName = sensorName
+        temperature.sensorValue = value
+        printJob.addTemperatureModel(temperature)
+    return plugin._databaseManager.insertPrintJob(printJob)

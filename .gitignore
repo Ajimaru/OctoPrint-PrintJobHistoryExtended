@@ -9,3 +9,8 @@ dist
 .venv
 backups/
 *.egg-info/
+
+# Coverage artefacts
+.coverage
+.coverage.*
+coverage.xml
