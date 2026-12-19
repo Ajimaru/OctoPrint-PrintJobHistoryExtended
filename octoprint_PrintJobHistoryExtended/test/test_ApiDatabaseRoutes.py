@@ -198,7 +198,8 @@ def test_known_instances(plugin, request_context, allowed, store_job):
     assert "Workshop" in result["instanceNames"]
 
 
-# --- CSV export and import ---------------------------------------------------------------
+# --- CSV export and import
+# ---------------------------------------------------------------
 
 
 def test_csv_export_variants(plugin, request_context, allowed, store_job):
@@ -377,7 +378,8 @@ def test_csv_import_stops_on_parse_errors(plugin, tmp_path):
     assert plugin._databaseManager.loadAllPrintJobs() == []
 
 
-# --- reports and report templates ----------------------------------------------------------
+# --- reports and report templates
+# ----------------------------------------------------------
 
 
 def test_single_report(plugin, request_context, allowed, store_job):
@@ -476,7 +478,8 @@ def test_missing_custom_template_falls_back_to_a_hint(plugin, request_context, a
     assert "Something was wrong" in content
 
 
-# --- statistic -----------------------------------------------------------------------------
+# --- statistic
+# -----------------------------------------------------------------------------
 
 STATISTIC_QUERY = {"filterName": "all", "startDate": "", "endDate": ""}
 

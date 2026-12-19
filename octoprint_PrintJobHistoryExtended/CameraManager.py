@@ -68,7 +68,8 @@ class CameraManager:
                 return imageLocation
 
         if returnDefaultImage:
-            # defaultImageSnapshotName = self._pluginBaseFolder + "/static/images/no-photo-icon.jpg"
+            # defaultImageSnapshotName = self._pluginBaseFolder +
+            #     "/static/images/no-photo-icon.jpg"
             defaultImageSnapshotName = (
                 self._pluginBaseFolder + "/static/images/no-image-icon-big.png"
             )
@@ -111,8 +112,8 @@ class CameraManager:
         os.makedirs(self._snapshotStoragePath)
 
     def _createZipFile(self, zipname, path):
-        # function to create a zip file
-        # Parameters: zipname - name of the zip file; path - name of folder/file to be put in zip file
+        # function to create a zip file Parameters: zipname - name of the zip file; path -
+        # name of folder/file to be put in zip file
 
         zipf = zipfile.ZipFile(zipname, "w", zipfile.ZIP_DEFLATED)
         zipf.setpassword(b"password")  # if you want to set password to zipfile
@@ -126,16 +127,17 @@ class CameraManager:
             zipf.write(os.path.join(path), path)
         zipf.close()
 
-    #######################################################################################   WEBCAM
+    #############################################################################   WEBCAM
 
     def getSnapshotWebcam(self):
         """
         The webcam OctoPrint takes snapshots with ("Webcam & Timelapse" settings), or None
         when none of the configured webcams can take one.
 
-        Deliberately OctoPrint's webcam system and not the global "webcam.snapshot" URL: that
-        one is only a deprecated compatibility view of the default webcam since OctoPrint 1.9.
-        It lacks the orientation, ignores the chosen snapshot webcam and is going away.
+        Deliberately OctoPrint's webcam system and not the global "webcam.snapshot" URL:
+        that one is only a deprecated compatibility view of the default webcam since
+        OctoPrint 1.9. It lacks the orientation, ignores the chosen snapshot webcam and is
+        going away.
         """
         try:
             webcam = get_snapshot_webcam()
@@ -153,8 +155,8 @@ class CameraManager:
         callbackFunction=None,
     ):
         """
-        Stores a snapshot of the snapshot webcam as the image of a print job. Returns whether
-        an image was stored, and hands the same answer to callbackFunction.
+        Stores a snapshot of the snapshot webcam as the image of a print job. Returns
+        whether an image was stored, and hands the same answer to callbackFunction.
         """
         snapshotLocation = self._buildImageLocation(snapshotFilename)
         success = False
@@ -227,8 +229,8 @@ class CameraManager:
         thread.start()
 
     # Webcam images arrive the way the camera sees them. OctoPrint only turns them in the
-    # browser and when rendering a timelapse, so a stored snapshot has to be turned here, in
-    # the timelapse's order: flip horizontally, flip vertically, rotate 90 degrees
+    # browser and when rendering a timelapse, so a stored snapshot has to be turned here,
+    # in the timelapse's order: flip horizontally, flip vertically, rotate 90 degrees
     # counter-clockwise.
     def _applyWebcamOrientation(self, imageData, webcamConfig):
         if len(imageData) == 0:
@@ -236,7 +238,8 @@ class CameraManager:
 
         # without this, the truncated frames some webcams deliver fail to load
         ImageFile.LOAD_TRUNCATED_IMAGES = True
-        # parses the header, so an error page delivered instead of an image fails right here
+        # parses the header, so an error page delivered instead of an image fails right
+        # here
         image = Image.open(io.BytesIO(imageData))
 
         flipH = webcamConfig.flipH == True
@@ -256,10 +259,11 @@ class CameraManager:
         image.convert("RGB").save(output, format="JPEG", quality=90)
         return output.getvalue()
 
-    #######################################################################################   PREVIEW IMAGE
+    ######################################################################   PREVIEW IMAGE
 
     def storeThumbnail(self, snapshotFilename, imageData):
-        """Stores a slicer preview image (bytes of any format PIL reads) as the image of a print job."""
+        """Stores a slicer preview image (bytes of any format PIL reads) as the image
+        of a print job."""
         snapshotLocation = self._buildImageLocation(snapshotFilename)
         with Image.open(io.BytesIO(imageData)) as image:
             self._writeImageFile(snapshotLocation, self._toThumbnailPng(image))
@@ -312,10 +316,11 @@ class CameraManager:
         background.save(output, format="PNG")
         return output.getvalue()
 
-    #######################################################################################   IMAGE FILES
+    ########################################################################   IMAGE FILES
 
-    # The name comes from buildSnapshotFilename and ends in ".jpg", the stored file has always
-    # carried ".png" on top. Kept like that, otherwise the existing images would not be found.
+    # The name comes from buildSnapshotFilename and ends in ".jpg", the stored file has
+    # always carried ".png" on top. Kept like that, otherwise the existing images would
+    # not be found.
     def _buildImageLocation(self, snapshotFilename):
         if str(snapshotFilename).endswith(".png"):
             return self._snapshotStoragePath + "/" + snapshotFilename

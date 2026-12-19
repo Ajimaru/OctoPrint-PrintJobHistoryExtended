@@ -1,4 +1,5 @@
-"""A real plugin instance on a throw-away database, for tests of the API and the plugin."""
+"""A real plugin instance on a throw-away database, for tests of the API and the
+plugin."""
 
 # pylint: disable=protected-access,redefined-outer-name
 
@@ -104,7 +105,8 @@ def plugin(tmp_path):
 
 @pytest.fixture
 def request_context():
-    """Run route handlers inside a Flask request built from method, path, query and json."""
+    """Run route handlers inside a Flask request built from method, path, query and
+    json."""
     app = flask.Flask(__name__)
     # The report templates link the job snapshots through the plugin's blueprint.
     app.add_url_rule(

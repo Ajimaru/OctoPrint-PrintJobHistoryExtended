@@ -1,9 +1,9 @@
 """
 Tests for the print job whose edit dialog is still to be shown after a print.
 
-Its id used to live in config.yaml, written after every print and cleared again through the
-settings API when the dialog was closed. Each write changed OctoPrint's config hash, so open
-browsers asked for a page reload on their next reconnect (OllisGit #200).
+Its id used to live in config.yaml, written after every print and cleared again through
+the settings API when the dialog was closed. Each write changed OctoPrint's config hash,
+so open browsers asked for a page reload on their next reconnect (OllisGit #200).
 """
 
 import logging
@@ -115,7 +115,7 @@ class DialogModeTestCase(TempFolderTestCase):
         )
         printJob = mock.Mock(printStatusResult=status)
         with mock.patch(
-            "octoprint_PrintJobHistoryExtended.TransformPrintJob2JSON.transformPrintJobModel",
+            "octoprint_PrintJobHistoryExtended.TransformPrintJob2JSON.transformPrintJobModel",  # noqa: E501
             return_value={"databaseId": 1},
         ):
             return plugin._printJobItemForDialogAfterPrint(printJob)

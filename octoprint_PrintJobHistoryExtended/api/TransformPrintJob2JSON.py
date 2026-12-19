@@ -7,7 +7,8 @@ from octoprint_PrintJobHistoryExtended.common.NoteSanitizer import sanitizeNoteH
 # it, and churning them all is not worth it inside a bug fix.
 def transformPrintJobModel(job, fileManager, deleteDateTimeFromDict=True):
     jobAsDict = job.__data__
-    # Notes stored before cleaning existed (or imported from other databases) are cleaned here.
+    # Notes stored before cleaning existed (or imported from other databases) are cleaned
+    # here.
     if "noteHtml" in jobAsDict:
         jobAsDict["noteHtml"] = sanitizeNoteHtml(jobAsDict["noteHtml"])
 
@@ -85,9 +86,9 @@ def transformPrintJobModel(job, fileManager, deleteDateTimeFromDict=True):
         del jobAsDict["printEndDateTime"]
         del jobAsDict["created"]
 
-    # Whether the file can still be selected for printing is deliberately NOT answered here:
-    # it touches the disk, and this runs for every row of the table. The edit dialog asks for
-    # the one job it shows (see the printJobReprintable route).
+    # Whether the file can still be selected for printing is deliberately NOT answered
+    # here: it touches the disk, and this runs for every row of the table. The edit dialog
+    # asks for the one job it shows (see the printJobReprintable route).
 
     return jobAsDict
 

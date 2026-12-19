@@ -41,7 +41,8 @@ def checkSpan(startDay, endDay, maxDays):
 
 
 def normalizeStatus(status):
-    """Success and canceled as they are, anything else counts as failed (like the table)."""
+    """Success and canceled as they are, anything else counts as failed (like the
+    table)."""
     if status in ("success", "canceled"):
         return status
     return "failed"

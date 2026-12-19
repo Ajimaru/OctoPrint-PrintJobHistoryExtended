@@ -1,10 +1,10 @@
 """
 Tests for the default print job report templates.
 
-2026-10-06: the multi-job report returned HTTP 500 on every instance, because it always loads
-all jobs and K9 job 146 had been stored without any filament row ("'dict object' has no
-attribute 'total'"). The single report failed the same way for that job, and for every job
-that did not print on tool0 (U1 jobs on T2/T3 have no tool0 row).
+2026-10-06: the multi-job report returned HTTP 500 on every instance, because it always
+loads all jobs and K9 job 146 had been stored without any filament row ("'dict object' has
+no attribute 'total'"). The single report failed the same way for that job, and for every
+job that did not print on tool0 (U1 jobs on T2/T3 have no tool0 row).
 """
 
 import datetime

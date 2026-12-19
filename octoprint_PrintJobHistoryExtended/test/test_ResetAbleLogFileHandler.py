@@ -51,7 +51,8 @@ class ResetAbleLogFileHandlerTest(unittest.TestCase):
         return self._handler.readLogContent()
 
     def test_everyPrintJobOfASessionIsLogged(self):
-        # the reported symptom was that only the first job of a session had a technical log
+        # the reported symptom was that only the first job of a session had a technical
+        # log
         for jobNumber in range(1, 4):
             message = "PrintJob %d started!" % jobNumber
             technicalLog = self._runPrintJob(message)

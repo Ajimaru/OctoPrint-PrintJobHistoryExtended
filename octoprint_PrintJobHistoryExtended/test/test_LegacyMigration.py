@@ -79,7 +79,8 @@ def createDatabase(path, jobCount):
     )
     for i in range(jobCount):
         connection.execute(
-            "INSERT INTO pjh_printjobmodel (fileName, printStartDateTime, printStatusResult) "
+            "INSERT INTO pjh_printjobmodel (fileName, printStartDateTime, "
+            "printStatusResult) "
             "VALUES (?, ?, ?)",
             ("job%d.gcode" % i, "2026-01-%02d 10:00:00" % (i + 1), "success"),
         )
@@ -286,7 +287,8 @@ class LegacyMigrationTest(unittest.TestCase):
         self.assertIsNone(self.plugin._settings.get(["preferedImageSource"]))
 
     def test_settingsVersionOfThePreviousInstallIsNotCopied(self):
-        # it describes the other plugin's settings format, and would skip our own migrations
+        # it describes the other plugin's settings format, and would skip our own
+        # migrations
         self.plugin._settings = FakeSettings(
             self.baseFolder, {"_config_version": 3, "currencySymbol": "GBP"}
         )
@@ -341,9 +343,9 @@ class LegacyMigrationTest(unittest.TestCase):
 
     def test_secondMigrationIsRefusedAfterTheFirstOne(self):
         """
-        Without this the second run copies over the already migrated database. The conflict
-        guard below cannot catch it: the plugin holds its database open until it restarts,
-        so the freshly copied jobs are not visible to it yet.
+        Without this the second run copies over the already migrated database. The
+        conflict guard below cannot catch it: the plugin holds its database open until it
+        restarts, so the freshly copied jobs are not visible to it yet.
         """
         self.legacyDatabase(jobCount=3)
         first = self.plugin._performLegacyMigration()
@@ -357,9 +359,9 @@ class LegacyMigrationTest(unittest.TestCase):
 
     def test_undoLiftsTheAlreadyMigratedBlock(self):
         """
-        After an undo the "already migrated" block is gone. What may still stand in the way
-        is the ordinary conflict guard - if the undo left a database holding jobs behind,
-        replacing it stays the user's decision.
+        After an undo the "already migrated" block is gone. What may still stand in the
+        way is the ordinary conflict guard - if the undo left a database holding jobs
+        behind, replacing it stays the user's decision.
         """
         self.legacyDatabase(jobCount=3)
         self.plugin._performLegacyMigration()

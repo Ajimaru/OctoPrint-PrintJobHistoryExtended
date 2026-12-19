@@ -68,9 +68,10 @@ LEGACY_RESTART_REQUIRED_FILE_NAME = "legacy-migration-restart-required"
 
 # Everything this plugin logs while a print runs, stored with the job afterwards.
 TECHNICAL_LOG_FILE_NAME = "plugin_PrintJobHistoryExtended_singlePrintJob.log"
-# MySQL keeps the technical log in a TEXT column, which holds 65,535 bytes. A long print can log
-# more - 77 KB in 2.5 hours once a warning repeated every 15 seconds - and then the whole update
-# failed: the log was lost and the user got an error popup. Some headroom below the limit.
+# MySQL keeps the technical log in a TEXT column, which holds 65,535 bytes. A long print
+# can log more - 77 KB in 2.5 hours once a warning repeated every 15 seconds - and then
+# the whole update failed: the log was lost and the user got an error popup. Some headroom
+# below the limit.
 TECHNICAL_LOG_MAX_BYTES = 60000
 
 # How long after PRINT_STARTED a printer-hosted file is read for the fallback the capture
@@ -110,12 +111,13 @@ class PrintJobHistoryExtendedPlugin(
     octoprint.plugin.EventHandlerPlugin,
     octoprint.plugin.SimpleApiPlugin,
 ):
-    # How long after a print ended a filament-usage event is still accepted as belonging to
-    # it. The measured gap is under a second; anything beyond this did not come from that
-    # print and must not rewrite a job the user may already be editing.
+    # How long after a print ended a filament-usage event is still accepted as belonging
+    # to it. The measured gap is under a second; anything beyond this did not come from
+    # that print and must not rewrite a job the user may already be editing.
     BACKFILL_MAX_AGE_IN_SECONDS = 120
     # Both plugins take the print start from their own PRINT_STARTED handler, a moment
-    # apart. Two different prints of the same file are always much further apart than this.
+    # apart. Two different prints of the same file are always much further apart than
+    # this.
     USAGE_REPORT_START_TOLERANCE_IN_SECONDS = 60
 
     def initialize(self):
@@ -132,9 +134,10 @@ class PrintJobHistoryExtendedPlugin(
         self._tasmotaPluginImplementation = None
         self._tasmotaPluginImplementationState = None
         # SpoolManagerExtended books the filament of a finished job a moment AFTER our own
-        # PRINT_DONE handler stored it, so the usage arrives later, by event. These remember
-        # which job is waiting for it. In memory only: after a restart no print is pending,
-        # and guessing which stored job a late event belongs to is worse than skipping it.
+        # PRINT_DONE handler stored it, so the usage arrives later, by event. These
+        # remember which job is waiting for it. In memory only: after a restart no print
+        # is pending, and guessing which stored job a late event belongs to is worse than
+        # skipping it.
         self._backfillTargetDatabaseId = None
         self._backfillTargetPrintEndDateTime = None
         self._backfillLock = threading.Lock()
@@ -145,9 +148,9 @@ class PrintJobHistoryExtendedPlugin(
         self._logger.info("Start initializing")
         # self.myInfoLogger("Start initializing")
 
-        # Drop the settings dict of an abandoned Postgres attempt. Changing the defaults does
-        # not remove it from an existing config.yaml, and it shipped hardcoded credentials that
-        # were served to every logged-in client through the settings API.
+        # Drop the settings dict of an abandoned Postgres attempt. Changing the defaults
+        # does not remove it from an existing config.yaml, and it shipped hardcoded
+        # credentials that were served to every logged-in client through the settings API.
         try:
             self._settings.remove(["datbaseSettings"])
         except Exception as e:
@@ -208,7 +211,7 @@ class PrintJobHistoryExtendedPlugin(
         # Dump the message + the name of this function to the log.
         self._logger.info("%s:%i - %s" % (func.co_name, func.co_flags, message))
 
-    ################################################################################################## private functions
+    #################################################################### private functions
     def _sendDataToClient(self, payloadDict):
         self._plugin_manager.send_plugin_message(self._identifier, payloadDict)
 
@@ -336,18 +339,21 @@ class PrintJobHistoryExtendedPlugin(
 
                 if self._spoolManagerPluginImplementation == None:
                     missingMessage = (
-                        missingMessage
-                        + "<li><a target='_newTab' href='https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended'>SpoolManagerExtended ("
+                        missingMessage + "<li><a target='_newTab' "
+                        "href='https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended'>"  # noqa: E501
+                        "SpoolManagerExtended ("
                         + str(spoolManagerRequiredVersion)
                         + "+)</a> (<b>"
                         + self._spoolManagerPluginImplementationState
-                        + "</b>)<br/>needed for filament usage, spool assignment and material cost</li>"
+                        + "</b>)<br/>needed for filament usage, spool assignment and "
+                        "material cost</li>"
                     )
 
                 if self._tasmotaPluginImplementation == None:
                     missingMessage = (
-                        missingMessage
-                        + "<li><a target='_newTab' href='https://plugins.octoprint.org/plugins/tasmota/'>Tasmota</a> (<b>"
+                        missingMessage + "<li><a target='_newTab' "
+                        "href='https://plugins.octoprint.org/plugins/tasmota/'>"
+                        "Tasmota</a> (<b>"
                         + self._tasmotaPluginImplementationState
                         + "</b>)<br/>needed for measured electricity cost</li>"
                     )
@@ -360,8 +366,8 @@ class PrintJobHistoryExtendedPlugin(
 
     def _checkForMissingFilamentTracking(self):
         # Filament tracking used to be a choice between three plugins. It is now simply on
-        # whenever SpoolManagerExtended is present, so the stored value is only ever migrated
-        # forward and then left alone.
+        # whenever SpoolManagerExtended is present, so the stored value is only ever
+        # migrated forward and then left alone.
         currentFilamentTrackingPlugin = self._settings.get(
             [SettingsKeys.SETTINGS_KEY_SELECTED_FILAMENTTRACKER_PLUGIN]
         )
@@ -404,13 +410,14 @@ class PrintJobHistoryExtendedPlugin(
         notifyUser = (
             self._settings.get_boolean(
                 [
-                    SettingsKeys.SETTINGS_KEY_NO_NOTIFICATION_FILAMENTTRACKERING_PLUGIN_SELECTION
+                    SettingsKeys.SETTINGS_KEY_NO_NOTIFICATION_FILAMENTTRACKERING_PLUGIN_SELECTION  # noqa: E501
                 ]
             )
             == False
         )
 
-        # Users of a dropped tracker would otherwise just see their filament data stop appearing.
+        # Users of a dropped tracker would otherwise just see their filament data stop
+        # appearing.
         if droppedTrackerName != None:
             self._logger.warning(
                 "Filament tracker '" + droppedTrackerName + "' is no longer supported"
@@ -419,11 +426,13 @@ class PrintJobHistoryExtendedPlugin(
                 self._sendMessageToClient(
                     "notice",
                     droppedTrackerName + " is no longer supported",
-                    "Filament data now comes from SpoolManagerExtended. Install it to keep tracking filament usage and cost.",
+                    "Filament data now comes from SpoolManagerExtended. Install it to "
+                    "keep tracking filament usage and cost.",
                 )
         elif self._isSpoolManagerInstalledAndEnabled() == False:
             self._logger.warning(
-                "Filamenttracking not possible, SpoolManagerExtended is not installed/enabled"
+                "Filamenttracking not possible, SpoolManagerExtended is not "
+                "installed/enabled"
             )
             if notifyUser:
                 self._sendMessageToClient(
@@ -577,23 +586,25 @@ class PrintJobHistoryExtendedPlugin(
 
         # - grab calculated data for each tool
         # - grab measured data for each tool
-        # SpoolManagerExtended knows the printer's PHYSICAL tools; OctoPrint's own analysis
-        # files a connector job under tool0 whichever head actually prints it.
+        # SpoolManagerExtended knows the printer's PHYSICAL tools; OctoPrint's own
+        # analysis files a connector job under tool0 whichever head actually prints it.
         filamentCalculatedDict = self._readJobFilamentUsageFromPeer(
             payload.get("origin"), filePath
         )
         if filamentCalculatedDict == None:
             filamentCalculatedDict = self._readCalculatedFilamentMetaData(fileData)
-        # The printer storage is gone when the connection dropped (see _rememberFileDataAtStart)
+        # The printer storage is gone when the connection dropped (see
+        # _rememberFileDataAtStart)
         if filamentCalculatedDict == None and printJob.calculatedFilamentAtStart != None:
             self._logger.info(
                 "Taking the calculated filament read at the start of the print: "
                 + str(printJob.calculatedFilamentAtStart)
             )
             filamentCalculatedDict = printJob.calculatedFilamentAtStart
-        # Preferred source: usage SpoolManagerExtended captured while booking the finished job.
-        # It survives the odometer reset and covers printer-storage prints - but only once
-        # the peer has actually booked, which is why the reader verifies the snapshot age.
+        # Preferred source: usage SpoolManagerExtended captured while booking the finished
+        # job. It survives the odometer reset and covers printer-storage prints - but only
+        # once the peer has actually booked, which is why the reader verifies the snapshot
+        # age.
         lastPrintJobUsage = self._readLastPrintJobUsage(printJob.printStartDateTime)
         filamentExtrusionArray = None
         if lastPrintJobUsage == None:
@@ -634,8 +645,8 @@ class PrintJobHistoryExtendedPlugin(
                     calculatedTotalLength = calculatedTotalLength + calculatedLength
 
             # Assign SpoolData (e.g. Name), no longer gated on calculatedLength > 0: a
-            # printer-hosted print has no calculated length at all, and an unknown length is
-            # no reason to forget which spool was mounted.
+            # printer-hosted print has no calculated length at all, and an unknown length
+            # is no reason to forget which spool was mounted.
             self._assignSelectedSpool(filamentModel, selectedSpoolDataDict)
 
         totalFilamentModel.calculatedLength = calculatedTotalLength
@@ -704,14 +715,15 @@ class PrintJobHistoryExtendedPlugin(
                 toolId = "tool" + str(toolIndex)
                 filamentModel = printJob.getFilamentModelByToolId(toolId)
                 if filamentModel == None:
-                    # The odometer reports every tool of the printer profile, and 0 for a job
-                    # the printer hosts itself. A tool with no calculated length, no spool and
-                    # nothing extruded is not part of this job: a U1 job printed on T3 used
-                    # to get an empty tool0 row next to its tool3 row.
+                    # The odometer reports every tool of the printer profile, and 0 for a
+                    # job the printer hosts itself. A tool with no calculated length, no
+                    # spool and nothing extruded is not part of this job: a U1 job printed
+                    # on T3 used to get an empty tool0 row next to its tool3 row.
                     if StringUtils.transformToFloatOrZero(usedLength) == 0:
                         continue
-                    # Extruded outside the calculated tools (manual extrusion during a pause, a
-                    # purge on another head): the spool mounted there is what it came from
+                    # Extruded outside the calculated tools (manual extrusion during a
+                    # pause, a purge on another head): the spool mounted there is what it
+                    # came from
                     filamentModel = FilamentModel()
                     filamentModel.toolId = toolId
                     printJob.addFilamentModel(filamentModel)
@@ -747,15 +759,18 @@ class PrintJobHistoryExtendedPlugin(
                     + "'"
                 )
 
-            # The odometer reads zero for a job the printer streams itself (it never passes
-            # through OctoPrint), and also when SpoolManagerExtended booked - and reset - before
-            # us. Either way its own report of the job is what fills this in afterwards.
+            # The odometer reads zero for a job the printer streams itself (it never
+            # passes through OctoPrint), and also when SpoolManagerExtended booked - and
+            # reset - before us. Either way its own report of the job is what fills this
+            # in afterwards.
             if usedTotalLength == 0.0 and calculatedTotalLength > 0:
                 self._logger.info(
                     "The odometer measured no filament although the file needs "
                     + str(calculatedTotalLength)
-                    + "mm (printer-hosted job, or SpoolManagerExtended booked this job first). "
-                    "Taking the usage over from SpoolManagerExtended's report once it has booked the job."
+                    + "mm (printer-hosted job, or SpoolManagerExtended booked this job "
+                    "first). "
+                    "Taking the usage over from SpoolManagerExtended's report once it "
+                    "has booked the job."
                 )
 
         if usedTotalLength != None:
@@ -773,7 +788,8 @@ class PrintJobHistoryExtendedPlugin(
                 + "'"
             )
 
-        # - assign all spool information to total, also of a tool only the measurement found
+        # - assign all spool information to total, also of a tool only the measurement
+        #   found
         allSpoolNames = ""
         allVendors = ""
         allMaterials = ""
@@ -808,15 +824,15 @@ class PrintJobHistoryExtendedPlugin(
 
     # The tools that get a row at the capture. A tool is worth recording when the slicer
     # calculated something for it OR when a spool is selected on it: printer-hosted prints
-    # (Bambu and other connectors) have no file meta data at all, so only the calculated dict
-    # is missing - the spool data is there and used to be thrown away, which left the whole
-    # dialog blank.
-    # Once the calculation names the tools the job uses (length > 0), every other tool is
-    # not part of it, whether a spool is merely mounted there or the slicer listed it with
-    # nothing: U1 job 189 printed on T3 got an empty tool2 row for the PETG spool on T2, and
-    # its total row read "PLA, PETG". All tools still count without such a calculation, or
-    # when the selected spools sit only on other tools - OctoPrint's own analysis files a
-    # connector job under tool0 whichever head prints it, so it cannot tell which one is right.
+    # (Bambu and other connectors) have no file meta data at all, so only the calculated
+    # dict is missing - the spool data is there and used to be thrown away, which left the
+    # whole dialog blank. Once the calculation names the tools the job uses (length > 0),
+    # every other tool is not part of it, whether a spool is merely mounted there or the
+    # slicer listed it with nothing: U1 job 189 printed on T3 got an empty tool2 row for
+    # the PETG spool on T2, and its total row read "PLA, PETG". All tools still count
+    # without such a calculation, or when the selected spools sit only on other tools -
+    # OctoPrint's own analysis files a connector job under tool0 whichever head prints it,
+    # so it cannot tell which one is right.
     def _collectToolIdsOfPrintJob(self, filamentCalculatedDict, selectedSpoolDataDict):
         allCalculatedToolIds = []
         allUsedToolIds = []
@@ -862,7 +878,8 @@ class PrintJobHistoryExtendedPlugin(
     def _readMeasuredFilament(self):
         if self._isSpoolManagerInstalledAndEnabled() == False:
             self._logger.info(
-                "There is no plugin for filament tracking available. Installed and Enabled?"
+                "There is no plugin for filament tracking available. Installed and "
+                "Enabled?"
             )
             return None
 
@@ -900,7 +917,8 @@ class PrintJobHistoryExtendedPlugin(
             return None
         if usage.get("apiVersion", 0) < 1:
             self._logger.warning(
-                "SpoolManagerExtended reports an unsupported usage apiVersion, ignoring it"
+                "SpoolManagerExtended reports an unsupported usage apiVersion, ignoring "
+                "it"
             )
             return None
         if self._isUsageFromThisPrintJob(usage, printStartDateTime) == False:
@@ -908,10 +926,11 @@ class PrintJobHistoryExtendedPlugin(
         return usage
 
     # The snapshot only becomes this job's once SpoolManagerExtended has booked it, and
-    # OctoPrint guarantees no order between two plugins' PRINT_DONE handlers. Running first
-    # means reading the PREVIOUS job's snapshot, which would silently overwrite good values
-    # with stale ones - worse than having no snapshot at all, because the fallback path is
-    # then skipped. A snapshot captured before this print even started cannot be ours.
+    # OctoPrint guarantees no order between two plugins' PRINT_DONE handlers. Running
+    # first means reading the PREVIOUS job's snapshot, which would silently overwrite good
+    # values with stale ones - worse than having no snapshot at all, because the fallback
+    # path is then skipped. A snapshot captured before this print even started cannot be
+    # ours.
     def _isUsageFromThisPrintJob(self, usage, printStartDateTime):
         if printStartDateTime == None:
             return True
@@ -919,7 +938,8 @@ class PrintJobHistoryExtendedPlugin(
         capturedAt = usage.get("capturedAt")
         if StringUtils.isEmpty(capturedAt) == True:
             self._logger.warning(
-                "SpoolManagerExtended usage has no 'capturedAt', cannot tell whether it belongs to this print job. Falling back to the odometer."
+                "SpoolManagerExtended usage has no 'capturedAt', cannot tell whether it "
+                "belongs to this print job. Falling back to the odometer."
             )
             return False
 
@@ -945,13 +965,14 @@ class PrintJobHistoryExtendedPlugin(
 
     # dict of this
     # {u'tool4': {u'volume': 185.20129656279946, u'length': 76997.75167999369},
-    #  u'tool3': {u'volume': 0.0, u'length': 0.0}, u'tool2': {u'volume': 0.0, u'length': 0.0},
-    #  u'tool1': {u'volume': 0.0, u'length': 0.0}, u'tool0': {u'volume': 0.0, u'length': 0.0}}
+    #  u'tool3': {u'volume': 0.0, u'length': 0.0}, u'tool2': {u'volume': 0.0, u'length':
+    #  0.0}, u'tool1': {u'volume': 0.0, u'length': 0.0}, u'tool0': {u'volume': 0.0,
+    #  u'length': 0.0}}
 
-    # The sliced usage per PHYSICAL tool, as SpoolManagerExtended resolves it - same shape as
-    # OctoPrint's analysis["filament"]. Returns None when the peer does not offer it (older
-    # version, not installed) or knows nothing about the job; the caller then falls back to
-    # OctoPrint's analysis.
+    # The sliced usage per PHYSICAL tool, as SpoolManagerExtended resolves it - same shape
+    # as OctoPrint's analysis["filament"]. Returns None when the peer does not offer it
+    # (older version, not installed) or knows nothing about the job; the caller then falls
+    # back to OctoPrint's analysis.
     def _readJobFilamentUsageFromPeer(self, origin, path):
         if self._isSpoolManagerInstalledAndEnabled() == False:
             return None
@@ -983,7 +1004,8 @@ class PrintJobHistoryExtendedPlugin(
         filamentAnalyseDict = None
         # No meta data at all (printer-hosted file) is not the same as meta data without a
         # filament analysis - both end up without a calculated length, though. A file on a
-        # Marlin printer's SD card carries the key with None as its value (K9, 2026-10-03).
+        # Marlin printer's SD card carries the key with None as its value (K9,
+        # 2026-10-03).
         analysis = fileData.get("analysis") if isinstance(fileData, dict) else None
         if isinstance(analysis, dict) and isinstance(analysis.get("filament"), dict):
             filamentAnalyseDict = analysis["filament"]
@@ -993,7 +1015,9 @@ class PrintJobHistoryExtendedPlugin(
 
     # read the selected tools
     # return  {
-    # 'tool0': {'databaseId': 4711, 'spoolName': 'NewSpool', 'weight': 2000.0, 'spoolCost': 123.2, 'material': 'PLA', 'vendor: 'MaterMost', 'density': 4.25, 'diameter': 1.75, },
+    # 'tool0': {'databaseId': 4711, 'spoolName': 'NewSpool', 'weight': 2000.0,
+    #     'spoolCost': 123.2, 'material': 'PLA', 'vendor: 'MaterMost', 'density': 4.25,
+    #     'diameter': 1.75, },
     # 'tool1': {}
     # },
     def _getSelectedSpools(self):
@@ -1045,7 +1069,8 @@ class PrintJobHistoryExtendedPlugin(
             )
         return result
 
-    # The "total" row lists every distinct spool / vendor / material of the job as one string.
+    # The "total" row lists every distinct spool / vendor / material of the job as one
+    # string.
     def _appendUniqueToCommaList(self, currentList, value):
         if value == None or value == "":
             return currentList
@@ -1064,8 +1089,8 @@ class PrintJobHistoryExtendedPlugin(
         return result
 
     def _updatePrintJobModelWithLayerHeightInfos(self, dlpPayload):
-        # DisplayLayerProgress reports the height while no print is running as well, e.g. when
-        # the Z axis is jogged by hand. There is no job to attribute it to then.
+        # DisplayLayerProgress reports the height while no print is running as well, e.g.
+        # when the Z axis is jogged by hand. There is no job to attribute it to then.
         if self._currentPrintJobModel == None:
             return
         totalLayers = dlpPayload["totalLayer"]
@@ -1079,8 +1104,8 @@ class PrintJobHistoryExtendedPlugin(
     def _createPrintJobModel(self, payload):
         self._currentPrintJobModel = PrintJobModel()
         self._currentPrintJobModel.printStartDateTime = datetime.datetime.now()
-        # Per instance, because the attribute is declared on the class - a leftover from the
-        # previous job would otherwise be attributed to this one.
+        # Per instance, because the attribute is declared on the class - a leftover from
+        # the previous job would otherwise be attributed to this one.
         self._currentPrintJobModel.printTemperatures = None
         self._currentPrintJobModel.calculatedFilamentAtStart = None
         self._currentPrintJobModel.previewImageAtStart = None
@@ -1105,20 +1130,21 @@ class PrintJobHistoryExtendedPlugin(
         )
         self._currentPrintJobModel.fileSize = payload["size"]
 
-        # readTemperatureFromPrinter
-        # because temperature is 0 at the beginning, we need to wait a couple of seconds (maybe 3)
+        # readTemperatureFromPrinter because temperature is 0 at the beginning, we need to
+        # wait a couple of seconds (maybe 3)
         self._readAndAssignCurrentTemperatureDelayed(self._currentPrintJobModel)
 
-    # Reading the temperature once, a fixed delay after the start, is a guess about how long
-    # the printer needs. A Bambu calibrates first and ramps its target up in steps, so after
-    # 60 seconds the nozzle target was still 140 instead of the 220 it printed with.
-    # The highest target of the print is no better: the A1 mini purges its nozzle at 250
-    # before printing PLA at 220, and the job was stored with 250. So every sample counts
-    # the target it saw, and the target held for most of the print is the print temperature
-    # (see _resolvePrintTemperatures). Works the same on Marlin, Klipper and connector printers.
+    # Reading the temperature once, a fixed delay after the start, is a guess about how
+    # long the printer needs. A Bambu calibrates first and ramps its target up in steps,
+    # so after 60 seconds the nozzle target was still 140 instead of the 220 it printed
+    # with. The highest target of the print is no better: the A1 mini purges its nozzle at
+    # 250 before printing PLA at 220, and the job was stored with 250. So every sample
+    # counts the target it saw, and the target held for most of the print is the print
+    # temperature (see _resolvePrintTemperatures). Works the same on Marlin, Klipper and
+    # connector printers.
     #
-    # Every tool the printer reports is tracked, not just one: which tools the job actually
-    # used is only known at the end (see _resolveTemperatureToolIds).
+    # Every tool the printer reports is tracked, not just one: which tools the job
+    # actually used is only known at the end (see _resolveTemperatureToolIds).
     def _trackPrintTemperaturesAsync(
         self, printer, printJobModel, delayInSeconds, intervalInSeconds
     ):
@@ -1134,8 +1160,9 @@ class PrintJobHistoryExtendedPlugin(
                 self._logger.warning("Could not read the current temperature: " + str(e))
 
             # Publish after every sample, not just at the end: PRINT_DONE can arrive while
-            # this thread sleeps, and a job stored in that window would get no temperature.
-            # A fresh dict, so the capture never sees one this thread is still changing.
+            # this thread sleeps, and a job stored in that window would get no
+            # temperature. A fresh dict, so the capture never sees one this thread is
+            # still changing.
             if len(samplesBySensor) > 0:
                 printJobModel.printTemperatures = self._resolvePrintTemperatures(
                     samplesBySensor
@@ -1145,22 +1172,24 @@ class PrintJobHistoryExtendedPlugin(
                 break
             time.sleep(intervalInSeconds)
 
-        # Park the result on the model instead of writing it: temperatures are only persisted
-        # by insertPrintJob, and this thread can still be running when the job is stored.
-        # _capturePrintJobData picks it up at the one moment where it is guaranteed to count.
+        # Park the result on the model instead of writing it: temperatures are only
+        # persisted by insertPrintJob, and this thread can still be running when the job
+        # is stored. _capturePrintJobData picks it up at the one moment where it is
+        # guaranteed to count.
         printTemperatures = self._resolvePrintTemperatures(samplesBySensor)
         self._logger.info(
             "Print temperatures (the target held longest): " + str(printTemperatures)
         )
         printJobModel.printTemperatures = printTemperatures
 
-    # samplesBySensor: {"tool0": {"count": 12, "targets": {220.0: (10, 12), 250.0: (2, 2)},
-    # "highestActual": 221.4}, ...} - per target how many samples saw it, and the number of
-    # the last sample that did.
+    # samplesBySensor: {"tool0": {"count": 12, "targets": {220.0: (10, 12), 250.0: (2,
+    # 2)}, "highestActual": 221.4}, ...} - per target how many samples saw it, and the
+    # number of the last sample that did.
     def _collectTemperatureSample(self, samplesBySensor, currentTemps):
         for sensorName in currentTemps:
-            # The Moonraker connector files every Klipper heater it has no name for under None,
-            # bed included, and logged a warning every 15 s - enough to overflow the technical log.
+            # The Moonraker connector files every Klipper heater it has no name for under
+            # None, bed included, and logged a warning every 15 s - enough to overflow the
+            # technical log.
             if isinstance(sensorName, str) == False:
                 continue
             if (sensorName == "bed" or sensorName.startswith("tool")) == False:
@@ -1170,9 +1199,10 @@ class PrintJobHistoryExtendedPlugin(
                 sensorName, {"count": 0, "targets": {}, "highestActual": None}
             )
             samples["count"] = samples["count"] + 1
-            # The target is what the job asked for; actual only reaches it, and overshoots.
-            # A target of 0 is a heater that is off - a parked head, the cool-down after the
-            # last layer - and says nothing about the print temperature.
+            # The target is what the job asked for; actual only reaches it, and
+            # overshoots. A target of 0 is a heater that is off - a parked head, the
+            # cool-down after the last layer - and says nothing about the print
+            # temperature.
             target = currentTemps[sensorName].get("target")
             if target != None and target != 0:
                 seenCount = samples["targets"].get(target, (0, 0))[0]
@@ -1200,8 +1230,8 @@ class PrintJobHistoryExtendedPlugin(
         return printTemperatures
 
     def _readAndAssignCurrentTemperatureDelayed(self, printJobModel):
-        # The delay setting keeps its meaning: nothing is sampled before it has passed, so a
-        # printer that reports garbage right after the start is still skipped.
+        # The delay setting keeps its meaning: nothing is sampled before it has passed, so
+        # a printer that reports garbage right after the start is still skipped.
         delayInSeconds = self._settings.get_int(
             [SettingsKeys.SETTINGS_KEY_DELAY_READING_TEMPERATURE_FROM_PRINTER]
         )
@@ -1221,8 +1251,9 @@ class PrintJobHistoryExtendedPlugin(
 
     # The tools whose temperature belongs to this job: the ones it has a calculated length
     # for. A parked head on a tool changer is heated too, and recording that one as "the"
-    # nozzle temperature is wrong. Without any calculated data (unsliced file, no analysis)
-    # there is nothing to go by, so the configured default tool is used as before.
+    # nozzle temperature is wrong. Without any calculated data (unsliced file, no
+    # analysis) there is nothing to go by, so the configured default tool is used as
+    # before.
     def _resolveTemperatureToolIds(self, printJobModel):
         toolIds = []
         for filamentModel in printJobModel.getFilamentModels(withoutTotal=True):
@@ -1237,11 +1268,11 @@ class PrintJobHistoryExtendedPlugin(
             )  # "tool0"
         return sorted(toolIds)
 
-    # One bed and ONE nozzle row: the dialog shows and edits a single nozzle temperature and
-    # writes it back to every tool row. Of the tools the job used, the hottest reported one
-    # is the nozzle temperature of the job. "-" when the printer reported none of them -
-    # some connectors only report their first extruder, and an honest "unknown" beats
-    # another head's value.
+    # One bed and ONE nozzle row: the dialog shows and edits a single nozzle temperature
+    # and writes it back to every tool row. Of the tools the job used, the hottest
+    # reported one is the nozzle temperature of the job. "-" when the printer reported
+    # none of them - some connectors only report their first extruder, and an honest
+    # "unknown" beats another head's value.
     def _addTemperaturesToPrintModel(self, printJobModel, printTemperatures, toolIds):
         nozzleToolId = toolIds[0]
         nozzleTemperature = None
@@ -1269,18 +1300,18 @@ class PrintJobHistoryExtendedPlugin(
             tempModel.sensorValue = temperature if temperature != None else "-"
             printJobModel.addTemperatureModel(tempModel)
 
-    # SpoolManagerExtended books the per-tool usage of a finished job a moment AFTER our own
-    # PRINT_DONE handler has stored it, so the stored usedLength is 0 on printers whose
-    # extrusion the odometer never sees. This event carries the booked numbers.
+    # SpoolManagerExtended books the per-tool usage of a finished job a moment AFTER our
+    # own PRINT_DONE handler has stored it, so the stored usedLength is 0 on printers
+    # whose extrusion the odometer never sees. This event carries the booked numbers.
     def _onSpoolUsageBookedByPeer(self, payload):
         if payload == None:
             return
 
-        # A SpoolManagerExtended that reports the whole job (print_job_usage_booked, shipped
-        # together with api_getJobFilamentUsage) makes this event redundant, and wrong for a
-        # job that was paused: it only carries what was booked since the last pause, while
-        # the report adds up the whole job. Applied after the report it would replace the
-        # job's total with that last part.
+        # A SpoolManagerExtended that reports the whole job (print_job_usage_booked,
+        # shipped together with api_getJobFilamentUsage) makes this event redundant, and
+        # wrong for a job that was paused: it only carries what was booked since the last
+        # pause, while the report adds up the whole job. Applied after the report it would
+        # replace the job's total with that last part.
         if self._doesPeerReportWholePrintJobs() == True:
             self._logger.info(
                 "Ignoring spool usage event for tool '"
@@ -1299,12 +1330,13 @@ class PrintJobHistoryExtendedPlugin(
         printStatus = payload.get("printStatus")
         if printStatus == None:
             self._logger.info(
-                "Ignoring spool usage event without printStatus (spool change during a print, or a SpoolManagerExtended that does not report per-job usage yet)"
+                "Ignoring spool usage event without printStatus (spool change during a "
+                "print, or a SpoolManagerExtended that does not report per-job usage yet)"
             )
             return
 
-        # A selected tool the job never used reports 0.0, not None, and fires an event like
-        # any other. Storing that would add empty tool rows to a multi-tool job.
+        # A selected tool the job never used reports 0.0, not None, and fires an event
+        # like any other. Storing that would add empty tool rows to a multi-tool job.
         usedLength = StringUtils.transformToFloatOrNone(payload.get("usedLength"))
         if usedLength == None or usedLength == 0.0:
             self._logger.info(
@@ -1331,16 +1363,18 @@ class PrintJobHistoryExtendedPlugin(
             )
 
     # SpoolManagerExtended's report of a whole job end, sent once it has booked the job -
-    # whichever of the two PRINT_DONE handlers ran first. It carries every tool at once plus
-    # the job it belongs to, so it neither depends on the handler order nor on timing to be
-    # attributed. The per-tool event above still arrives too (and from older versions only
-    # that one); both assign the same values, so the order they come in does not matter.
+    # whichever of the two PRINT_DONE handlers ran first. It carries every tool at once
+    # plus the job it belongs to, so it neither depends on the handler order nor on timing
+    # to be attributed. The per-tool event above still arrives too (and from older
+    # versions only that one); both assign the same values, so the order they come in does
+    # not matter.
     def _onPrintJobUsageBookedByPeer(self, payload):
         if payload == None:
             return
         if payload.get("apiVersion", 0) < 1:
             self._logger.warning(
-                "SpoolManagerExtended reports an unsupported usage apiVersion, ignoring its print job report"
+                "SpoolManagerExtended reports an unsupported usage apiVersion, ignoring "
+                "its print job report"
             )
             return
 
@@ -1385,7 +1419,8 @@ class PrintJobHistoryExtendedPlugin(
             return
         if payload.get("apiVersion", 0) < 1:
             self._logger.warning(
-                "MaintenanceManagerProPlus reports an unsupported apiVersion, ignoring its maintenance report"
+                "MaintenanceManagerProPlus reports an unsupported apiVersion, ignoring "
+                "its maintenance report"
             )
             return
 
@@ -1426,7 +1461,8 @@ class PrintJobHistoryExtendedPlugin(
         self._sendDataToClient(message)
 
     # The spare parts cost of a maintenance report goes to the job's costs. A report
-    # without one (no priced parts, older MaintenanceManagerProPlus) leaves them as they are.
+    # without one (no priced parts, older MaintenanceManagerProPlus) leaves them as they
+    # are.
     def _applySparePartsCost(self, printJobModel, payload):
         partsCost = payload.get("partsCost")
         if (
@@ -1447,8 +1483,8 @@ class PrintJobHistoryExtendedPlugin(
         )
         return True
 
-    # The job still waiting for its usage, or None when there is none or the report came too
-    # late to belong to it.
+    # The job still waiting for its usage, or None when there is none or the report came
+    # too late to belong to it.
     def _readBackfillTarget(self, whatArrived):
         with self._backfillLock:
             databaseId = self._backfillTargetDatabaseId
@@ -1468,7 +1504,8 @@ class PrintJobHistoryExtendedPlugin(
                     + whatArrived
                     + " '"
                     + str(ageInSeconds)
-                    + "' seconds after the print ended, too late to belong to it. Ignoring it."
+                    + "' seconds after the print ended, too late to belong to it. "
+                    "Ignoring it."
                 )
                 return None
         return databaseId
@@ -1574,8 +1611,8 @@ class PrintJobHistoryExtendedPlugin(
         self._storeBackfilledPrintJob(databaseId, printJobModel)
 
     # One event per tool, so this patches exactly one tool and then re-derives everything
-    # that depends on all of them. Values are assigned, never accumulated, so receiving the
-    # same event twice changes nothing.
+    # that depends on all of them. Values are assigned, never accumulated, so receiving
+    # the same event twice changes nothing.
     def _backfillFilamentUsage(self, databaseId, payload):
         toolId = "tool" + str(payload.get("toolId"))
 
@@ -1609,8 +1646,8 @@ class PrintJobHistoryExtendedPlugin(
 
     # Assigns one tool's booked usage (usedLength, usedWeight, usedCost) to the job.
     def _assignToolUsage(self, printJobModel, toolId, usage):
-        # Always through getFilamentModelByToolId: it forces the per-instance model dict to
-        # be loaded before anything is changed.
+        # Always through getFilamentModelByToolId: it forces the per-instance model dict
+        # to be loaded before anything is changed.
         filamentModel = printJobModel.getFilamentModelByToolId(toolId)
         if filamentModel == None:
             filamentModel = FilamentModel()
@@ -1625,10 +1662,11 @@ class PrintJobHistoryExtendedPlugin(
         )
         filamentModel.usedCost = StringUtils.transformToFloatOrNone(usage.get("usedCost"))
 
-        # usedWeight stays None when the spool carries no diameter/density. We may still be
-        # able to derive it from the spool data we captured before the peer booked - but only
-        # when both are known: _calculateFilamentWeightForLength returns 0.0 for a missing
-        # one, and storing 0.0 would claim "used nothing" where the truth is "unknown".
+        # usedWeight stays None when the spool carries no diameter/density. We may still
+        # be able to derive it from the spool data we captured before the peer booked -
+        # but only when both are known: _calculateFilamentWeightForLength returns 0.0 for
+        # a missing one, and storing 0.0 would claim "used nothing" where the truth is
+        # "unknown".
         if (
             filamentModel.usedWeight == None
             and filamentModel.usedLength != None
@@ -1641,9 +1679,9 @@ class PrintJobHistoryExtendedPlugin(
 
         return filamentModel
 
-    # The spool(s) the report booked the tool's usage on. Several when the spool was changed
-    # during the job: the row then names all of them, in the order they were used. A row the
-    # capture could not fill takes the spool from the report.
+    # The spool(s) the report booked the tool's usage on. Several when the spool was
+    # changed during the job: the row then names all of them, in the order they were used.
+    # A row the capture could not fill takes the spool from the report.
     def _assignToolSpools(self, filamentModel, toolUsage):
         allSpools = [spool for spool in (toolUsage.get("spools") or []) if spool != None]
         if len(allSpools) > 1:
@@ -1714,7 +1752,8 @@ class PrintJobHistoryExtendedPlugin(
         totalFilamentModel = printJobModel.getFilamentModelByToolId("total")
         if totalFilamentModel == None:
             # A capture that failed half way stored the job without its "total" row - the
-            # only one the table and the dialog show. The usage would be invisible without it.
+            # only one the table and the dialog show. The usage would be invisible without
+            # it.
             totalFilamentModel = FilamentModel()
             totalFilamentModel.toolId = "total"
             printJobModel.addFilamentModel(totalFilamentModel)
@@ -1752,17 +1791,19 @@ class PrintJobHistoryExtendedPlugin(
             totalFilamentModel.usedWeight = usedTotalWeight
             totalFilamentModel.usedCost = usedTotalCost
 
-        # Like the capture: the "total" row lists every spool of the job. A report may have
-        # named another spool (changed during the job) or filled a row the capture left empty.
+        # Like the capture: the "total" row lists every spool of the job. A report may
+        # have named another spool (changed during the job) or filled a row the capture
+        # left empty.
         if allSpoolNames != "":
             totalFilamentModel.spoolName = allSpoolNames
             totalFilamentModel.vendor = allVendors
             totalFilamentModel.material = allMaterials
 
     # _addCostsToPrintModel() cannot be reused for a backfill: it always builds a NEW
-    # CostModel, and CostModel.printJob is unique, so the second row would fail and roll the
-    # whole transaction back - losing the usage as well. Printer and electricity cost are
-    # pure functions of the unchanged print window and duration and come out identical.
+    # CostModel, and CostModel.printJob is unique, so the second row would fail and roll
+    # the whole transaction back - losing the usage as well. Printer and electricity cost
+    # are pure functions of the unchanged print window and duration and come out
+    # identical.
     def _recalculateCostsInPlace(self, printJobModel):
         printTimeInSeconds = self._printTimeInSeconds(printJobModel)
         allFilamentModels = printJobModel.getFilamentModels(withoutTotal=True)
@@ -1862,11 +1903,12 @@ class PrintJobHistoryExtendedPlugin(
         self._sendMessageToClient(
             "info",
             "Cost settings imported",
-            "Printer cost settings were taken over from the CostEstimation plugin. This plugin no longer needs it.",
+            "Printer cost settings were taken over from the CostEstimation plugin. This "
+            "plugin no longer needs it.",
         )
 
-    # Tasmota has no notion of "this plug powers the printer", so the user has to pick one.
-    # Its plugs are identified by the pair (ip, idx); the label is only for display.
+    # Tasmota has no notion of "this plug powers the printer", so the user has to pick
+    # one. Its plugs are identified by the pair (ip, idx); the label is only for display.
     def _readTasmotaPlugs(self):
         if self._isTasmotaInstalledAndEnabled() == False:
             return []
@@ -1908,23 +1950,25 @@ class PrintJobHistoryExtendedPlugin(
             return
 
         # The plug is stored by its address and does not follow a change in Tasmota's own
-        # list. The settings then show "None" while the old address is still asked for, and
-        # every print ends without electricity cost and without a hint why (K9, 2026-10-03).
+        # list. The settings then show "None" while the old address is still asked for,
+        # and every print ends without electricity cost and without a hint why (K9,
+        # 2026-10-03).
         allPlugIps = [plug["ip"] for plug in self._readTasmotaPlugs()]
         if (plugIp in allPlugIps) == False:
             self._logger.warning(
                 "The Tasmota plug '"
                 + str(plugIp)
-                + "' selected for electricity measurement is not configured in the Tasmota plugin (configured: "
-                + str(allPlugIps)
-                + ")"
+                + "' selected for electricity measurement is not configured in the "
+                "Tasmota plugin (configured: " + str(allPlugIps) + ")"
             )
             self._sendMessageToClient(
                 "notice",
                 "Tasmota plug not found",
                 "The plug "
                 + str(plugIp)
-                + " selected for measuring electricity is no longer configured in the Tasmota plugin. Select the printer's plug again in the Print Job History Extended settings.",
+                + " selected for measuring electricity is no longer configured in the "
+                "Tasmota plugin. Select the printer's plug again in the Print Job "
+                "History Extended settings.",
             )
             return
 
@@ -1951,7 +1995,8 @@ class PrintJobHistoryExtendedPlugin(
             self._sendMessageToClient(
                 "notice",
                 "Tasmota polling is disabled",
-                "Enable polling in the Tasmota plugin settings, otherwise no electricity cost can be recorded.",
+                "Enable polling in the Tasmota plugin settings, otherwise no electricity "
+                "cost can be recorded.",
             )
         elif StringUtils.transformToFloatOrZero(pollingInterval) > 1:
             self._logger.info(
@@ -1964,14 +2009,16 @@ class PrintJobHistoryExtendedPlugin(
                 "Tasmota polling interval is coarse",
                 "Polling every "
                 + str(pollingInterval)
-                + " minutes means short prints record too few samples. A 1 minute interval is recommended.",
+                + " minutes means short prints record too few samples. A 1 minute "
+                "interval is recommended.",
             )
 
-    # Energy consumed during the print window, in kWh, or None when it cannot be determined.
+    # Energy consumed during the print window, in kWh, or None when it cannot be
+    # determined.
     #
-    # The Tasmota plugin exposes no helper API, so its energy database is read directly. Its
-    # 'total' column is the plug's cumulative kWh counter, which makes the consumption of any
-    # window the difference between the last and the first sample inside it.
+    # The Tasmota plugin exposes no helper API, so its energy database is read directly.
+    # Its 'total' column is the plug's cumulative kWh counter, which makes the consumption
+    # of any window the difference between the last and the first sample inside it.
     def _readMeasuredEnergyKwh(self, printStartDateTime, printEndDateTime):
         if printStartDateTime is None or printEndDateTime is None:
             return None
@@ -1995,8 +2042,8 @@ class PrintJobHistoryExtendedPlugin(
             )
             return None
 
-        # Tasmota timestamps are naive local time, and so are our print timestamps, so they
-        # compare directly. Converting either side would break across a DST change.
+        # Tasmota timestamps are naive local time, and so are our print timestamps, so
+        # they compare directly. Converting either side would break across a DST change.
         fromTimestamp = printStartDateTime.strftime("%Y-%m-%d %H:%M:%S.%f")
         toTimestamp = printEndDateTime.strftime("%Y-%m-%d %H:%M:%S.%f")
 
@@ -2035,15 +2082,18 @@ class PrintJobHistoryExtendedPlugin(
             self._logger.info(
                 "Only "
                 + str(sampleCount)
-                + " Tasmota energy sample(s) during the print, too few to measure. Lower the Tasmota polling interval."
+                + " Tasmota energy sample(s) during the print, too few to measure. Lower "
+                "the Tasmota polling interval."
             )
             return None
 
         consumedKwh = row[1] - row[0]
-        # The plug's counter restarts at zero when it is reset, which makes the window meaningless.
+        # The plug's counter restarts at zero when it is reset, which makes the window
+        # meaningless.
         if consumedKwh < 0:
             self._logger.warning(
-                "Tasmota energy counter decreased during the print, ignoring the measurement"
+                "Tasmota energy counter decreased during the print, ignoring the "
+                "measurement"
             )
             return None
 
@@ -2076,8 +2126,8 @@ class PrintJobHistoryExtendedPlugin(
         withDefaultSpoolValues = False
         printTimeInHours = printTimeInSeconds / 3600
 
-        # calc: electricityCost, from energy the Tasmota plugin actually measured.
-        # No estimation fallback on purpose: a guessed number is worse than an empty field.
+        # calc: electricityCost, from energy the Tasmota plugin actually measured. No
+        # estimation fallback on purpose: a guessed number is worse than an empty field.
         electricityCost = None
         electricityKwh = None
         costSource = "none"
@@ -2134,7 +2184,8 @@ class PrintJobHistoryExtendedPlugin(
         ):
             # Empty by default: printer cost is opt-in.
             self._logger.info(
-                "Purchase price, lifespan or maintenance per hour not set, printer cost stays empty"
+                "Purchase price, lifespan or maintenance per hour not set, printer cost "
+                "stays empty"
             )
         else:
             # 	value_when_true if condition else value_when_false
@@ -2164,11 +2215,13 @@ class PrintJobHistoryExtendedPlugin(
         filamentCost = None
         if allFilamentModels == None:
             self._logger.error(
-                "No measured/needed filament present. FilamentCost calculation not possible. Maybe metadata not assigned in json file."
+                "No measured/needed filament present. FilamentCost calculation not "
+                "possible. Maybe metadata not assigned in json file."
             )
         else:
-            # Material cost per tool comes from SpoolManagerExtended, which knows the spool
-            # price and the weight consumed. usedCost is already per-job; only sum it here.
+            # Material cost per tool comes from SpoolManagerExtended, which knows the
+            # spool price and the weight consumed. usedCost is already per-job; only sum
+            # it here.
             for filamentModel in allFilamentModels:
                 toolId = filamentModel.toolId  # tool0
 
@@ -2186,7 +2239,8 @@ class PrintJobHistoryExtendedPlugin(
                     )
                     continue
 
-                # No spool cost booked - fall back to the spool price and the weight we measured.
+                # No spool cost booked - fall back to the spool price and the weight we
+                # measured.
                 usedLength = filamentModel.usedLength
                 if usedLength == None or usedLength == 0.0:
                     self._logger.info(
@@ -2245,10 +2299,10 @@ class PrintJobHistoryExtendedPlugin(
         )
         return costData
 
-    # OctoPrint's state tells about a pause on every connector, PrintPaused and PrintResumed
-    # do not: some connectors never send them. The same ones report no end for a print that is
-    # canceled during a pause, its printer just turns operational. Every other connector goes
-    # through CANCELLING and reports the end before that.
+    # OctoPrint's state tells about a pause on every connector, PrintPaused and
+    # PrintResumed do not: some connectors never send them. The same ones report no end
+    # for a print that is canceled during a pause, its printer just turns operational.
+    # Every other connector goes through CANCELLING and reports the end before that.
     def _trackPrinterState(self, stateId):
         printJobModel = self._currentPrintJobModel
         if printJobModel == None:
@@ -2289,9 +2343,9 @@ class PrintJobHistoryExtendedPlugin(
         printJobModel.pausedSeconds += time.monotonic() - printJobModel.pausedSince
         printJobModel.pausedSince = None
 
-    # Some connectors report a resumed print as started again, and everything twice while a
-    # lost connection lingers. Without the printer being idle in between it is the same job.
-    # One started at the printer may have begun without its file.
+    # Some connectors report a resumed print as started again, and everything twice while
+    # a lost connection lingers. Without the printer being idle in between it is the same
+    # job. One started at the printer may have begun without its file.
     def _isCurrentPrintJobStartedAgain(self, payload):
         printJobModel = self._currentPrintJobModel
         if printJobModel == None or printJobModel.printerWasIdle:
@@ -2304,8 +2358,8 @@ class PrintJobHistoryExtendedPlugin(
             "origin"
         ) and printJobModel.filePathName == payload.get("path")
 
-    # The time spent printing: the stored duration leaves pauses out, the time between start
-    # and end does not.
+    # The time spent printing: the stored duration leaves pauses out, the time between
+    # start and end does not.
     def _printTimeInSeconds(self, printJobModel):
         if printJobModel.duration != None:
             return printJobModel.duration
@@ -2342,16 +2396,16 @@ class PrintJobHistoryExtendedPlugin(
 
         self._rememberFileDataAtStartAsync(self._currentPrintJobModel)
 
-    # A printer-hosted file can only be read while the printer is connected. A job that fails
-    # BECAUSE the connection dropped is captured after its printer storage is gone: A1 mini,
-    # 2026-10-06, stored without its calculated 310 mm and without a preview. So both are read
-    # once at the start as well, and the capture falls back to them. In a thread of its own:
-    # the preview of a file on a Bambu printer means downloading the whole 3MF first.
-    # A local file stays readable, and a job the connector adopted without knowing its file
-    # ("???") has nothing to read yet.
-    # Not right at the start: SpoolManagerExtended downloads and parses a Bambu 3MF it has
-    # not seen yet in its own PrintStarted handler, and a second download of the same file at
-    # the same moment could fail on the printer's FTPS. Once it is done, this is a cache hit.
+    # A printer-hosted file can only be read while the printer is connected. A job that
+    # fails BECAUSE the connection dropped is captured after its printer storage is gone:
+    # A1 mini, 2026-10-06, stored without its calculated 310 mm and without a preview. So
+    # both are read once at the start as well, and the capture falls back to them. In a
+    # thread of its own: the preview of a file on a Bambu printer means downloading the
+    # whole 3MF first. A local file stays readable, and a job the connector adopted
+    # without knowing its file ("???") has nothing to read yet. Not right at the start:
+    # SpoolManagerExtended downloads and parses a Bambu 3MF it has not seen yet in its own
+    # PrintStarted handler, and a second download of the same file at the same moment
+    # could fail on the printer's FTPS. Once it is done, this is a cache hit.
     def _rememberFileDataAtStartAsync(self, printJobModel):
         if (
             printJobModel.fileOrigin == FileDestinations.LOCAL
@@ -2480,8 +2534,8 @@ class PrintJobHistoryExtendedPlugin(
     def _printJobFinished(self, printStatus, payload):
         self._logger.info("PrintJob finished!")
 
-        # Without a start there is no job to complete: OctoPrint restarted during the print,
-        # or a connector reported the end of the same job a second time.
+        # Without a start there is no job to complete: OctoPrint restarted during the
+        # print, or a connector reported the end of the same job a second time.
         if self._currentPrintJobModel == None:
             self._logger.warning(
                 "Print job ended with status '"
@@ -2494,23 +2548,24 @@ class PrintJobHistoryExtendedPlugin(
         payload = self._completePayloadFromJobStart(payload)
 
         # Start the capture without a connection left over on this thread (a stale one
-        # fails with "server has gone away" before the retry in insertPrintJob is reached),
-        # and do not leave one behind for the next print either.
+        # fails with "server has gone away" before the retry in insertPrintJob is
+        # reached), and do not leave one behind for the next print either.
         self._databaseManager.releaseThreadConnection()
         try:
             self._capturePrintJobData(printStatus, payload)
         finally:
             self._databaseManager.releaseThreadConnection()
-            # The job is over, whatever the capture made of it. Anything still arriving for
-            # it (a repeated end event, the layer reports of a hand-jogged Z axis) must not
-            # land on it, nor be stored as another job.
+            # The job is over, whatever the capture made of it. Anything still arriving
+            # for it (a repeated end event, the layer reports of a hand-jogged Z axis)
+            # must not land on it, nor be stored as another job.
             self._currentPrintJobModel = None
 
     # The opposite case: the start knew no file, the end does. After a reconnect the Bambu
     # connector found the printer still printing and fired PrintStarted for "???"; by the
-    # end it had learned the real file from the printer (A1 mini, 2026-10-06). The job then
-    # takes the file over from the end event instead of being stored as "???".
-    # A start reported again, after a pause, may name it earlier. Returns whether it was taken.
+    # end it had learned the real file from the printer (A1 mini, 2026-10-06). The job
+    # then takes the file over from the end event instead of being stored as "???". A
+    # start reported again, after a pause, may name it earlier. Returns whether it was
+    # taken.
     def _adoptFileFromPayload(self, payload):
         printJobModel = self._currentPrintJobModel
         if (
@@ -2592,8 +2647,8 @@ class PrintJobHistoryExtendedPlugin(
                 captureThePrint = True
 
         # Acknowledging an error on the printer makes some connectors report a start and a
-        # done within a few seconds. That is indistinguishable from a real print here, so it
-        # used to be stored as a successful one - complete with the after-print dialog.
+        # done within a few seconds. That is indistinguishable from a real print here, so
+        # it used to be stored as a successful one - complete with the after-print dialog.
         # Filtering on duration is the only signal that separates the two.
         if captureThePrint == True:
             minimumDuration = StringUtils.transformToFloatOrNone(
@@ -2653,8 +2708,8 @@ class PrintJobHistoryExtendedPlugin(
                 )
             self._currentPrintJobModel.printStatusResult = printStatus
 
-            # Everything between here and insertPrintJob is enrichment: each step may fail on
-            # its own, the print job record itself must always be stored.
+            # Everything between here and insertPrintJob is enrichment: each step may fail
+            # on its own, the print job record itself must always be stored.
 
             # - Slicer Settings
             try:
@@ -2683,11 +2738,12 @@ class PrintJobHistoryExtendedPlugin(
                 self._createAndAssignFilamentModel(self._currentPrintJobModel, payload)
             except Exception as e:
                 self._logger.exception(
-                    "Could not read filament information, storing the print job without them: "
-                    + str(e)
+                    "Could not read filament information, storing the print job without "
+                    "them: " + str(e)
                 )
 
-            # - Temperatures, the targets held while printing (see _trackPrintTemperaturesAsync)
+            # - Temperatures, the targets held while printing (see
+            #   _trackPrintTemperaturesAsync)
             # After the filament: which tools the job used comes from there.
             try:
                 printTemperatures = self._currentPrintJobModel.printTemperatures
@@ -2735,19 +2791,21 @@ class PrintJobHistoryExtendedPlugin(
                 # inform client to show job edit dialog
                 printJobModel = self._databaseManager.loadPrintJob(databaseId)
                 printJobItem = self._printJobItemForDialogAfterPrint(printJobModel)
-                # Remember it for browsers that open later; a job the mode skips is not kept
+                # Remember it for browsers that open later; a job the mode skips is not
+                # kept
                 if printJobItem != None:
                     self._pendingDialogStore.set(databaseId)
                 else:
                     self._pendingDialogStore.clear()
 
-            # inform client for a reload (and show dialog)
-            # SpoolManagerExtended books the filament a moment after us, so the job is stored
-            # without it. Tell the client to expect it, otherwise the dialog just shows zeros
-            # with no hint that anything is still coming.
+            # inform client for a reload (and show dialog) SpoolManagerExtended books the
+            # filament a moment after us, so the job is stored without it. Tell the client
+            # to expect it, otherwise the dialog just shows zeros with no hint that
+            # anything is still coming.
             payLoadForClient = {
                 "action": "printFinished",
-                "printJobItem": printJobItem,  # if present then the editor dialog is shown
+                # if present then the editor dialog is shown
+                "printJobItem": printJobItem,
                 "filamentUsagePending": self._isFilamentUsageStillExpected(),
             }
             # self._sendDataToClient(payLoadForClient)
@@ -2801,8 +2859,8 @@ class PrintJobHistoryExtendedPlugin(
             self._logger.info("No image should be taken")
             return
 
-        # The printer asked for this snapshot while printing, at the moment the gcode chose
-        # for it. A snapshot from the end of the print would only be a worse one.
+        # The printer asked for this snapshot while printing, at the moment the gcode
+        # chose for it. A snapshot from the end of the print would only be a worse one.
         if (
             imageSource == SettingsKeys.KEY_IMAGE_SOURCE_CAMERA
             and self._m118SnapshotTaken == True
@@ -2872,10 +2930,10 @@ class PrintJobHistoryExtendedPlugin(
 
     # The preview the slicer embedded into the print file. Since 2.0 OctoPrint extracts it
     # itself, and for a printer-hosted file the connector fetches it from the printer
-    # (Moonraker, Bambu). Local files uploaded before, and UFP packages, only have the one a
-    # thumbnail plugin stored - hence that one as the second choice.
-    # A preview read at the start of the print is the same image, and comes first: it needs
-    # no second download from the printer, and it is there even when the printer is not.
+    # (Moonraker, Bambu). Local files uploaded before, and UFP packages, only have the one
+    # a thumbnail plugin stored - hence that one as the second choice. A preview read at
+    # the start of the print is the same image, and comes first: it needs no second
+    # download from the printer, and it is there even when the printer is not.
     def _takePreviewImage(
         self, snapshotFilename, fileOrigin, filePath, previewImageAtStart=None
     ):
@@ -2964,8 +3022,8 @@ class PrintJobHistoryExtendedPlugin(
             )
             return None
 
-    # The preview a thumbnail plugin (Slicer Thumbnails, Cura Thumbnails) stored for the file
-    # and referenced in its metadata
+    # The preview a thumbnail plugin (Slicer Thumbnails, Cura Thumbnails) stored for the
+    # file and referenced in its metadata
     def _takePluginThumbnailImage(self, snapshotFilename, fileOrigin, filePath):
         metadata = self._readFileMetaData(fileOrigin, filePath)
         if metadata == None or not metadata.get("thumbnail"):
@@ -2983,7 +3041,7 @@ class PrintJobHistoryExtendedPlugin(
             )
             return False
 
-    #######################################################################################   OP - HOOKs
+    #########################################################################   OP - HOOKs
     from queue import Queue
 
     # from logging.handlers import QueueHandler
@@ -3024,7 +3082,9 @@ class PrintJobHistoryExtendedPlugin(
             logFilename, "octoprint.plugins.PrintJobHistoryExtended"
         )
         self._resetableFileLogHandler.setFormatter(formatter)
-        # self._resetableFileLogHandler.assignLoggerNameToCapture("octoprint.plugins.PrintJobHistoryExtended")
+        # self._resetableFileLogHandler.assignLoggerNameToCapture(
+        #     "octoprint.plugins.PrintJobHistoryExtended"
+        # )
         # add to current plugin logger
         pluginLogger = logging.getLogger(self._logger.name)
         pluginLogger.addHandler(self._resetableFileLogHandler)
@@ -3032,9 +3092,9 @@ class PrintJobHistoryExtendedPlugin(
         self._logger.info("on after startup done")
         pass
 
-    # Receiving commands from the printer: "M118 //action:pjhTakeSnapshot" in the gcode lets
-    # the print decide when the snapshot is taken, e.g. once the bed has moved to the front.
-    # Only printers that talk to OctoPrint directly (serial) send action commands.
+    # Receiving commands from the printer: "M118 //action:pjhTakeSnapshot" in the gcode
+    # lets the print decide when the snapshot is taken, e.g. once the bed has moved to the
+    # front. Only printers that talk to OctoPrint directly (serial) send action commands.
     # Terminal: !!DEBUG:send //action:pjhTakeSnapshot
     def on_receivedActionHook(self, comm, line, action, *args, **kwargs):
         if action != "pjhTakeSnapshot":
@@ -3090,15 +3150,16 @@ class PrintJobHistoryExtendedPlugin(
                 "snapshots, reports and CSV exports",
                 "default_groups": [ADMIN_GROUP, USER_GROUP],
                 # Exactly one role. OctoPrint's allows() demands *every* need a permission
-                # carries, so listing a second role would AND the two together: verified on the
-                # running instance, a holder of either role alone then satisfies neither. That
-                # also rules out expressing "EDIT implies VIEW" through roles or a "permissions"
-                # key - it would only widen EDIT_JOB's own need set. The read routes therefore
-                # accept VIEW *or* a write permission, see _canViewHistory in the API mixin.
+                # carries, so listing a second role would AND the two together: verified
+                # on the running instance, a holder of either role alone then satisfies
+                # neither. That also rules out expressing "EDIT implies VIEW" through
+                # roles or a "permissions" key - it would only widen EDIT_JOB's own need
+                # set. The read routes therefore accept VIEW *or* a write permission, see
+                # _canViewHistory in the API mixin.
                 "roles": ["view_job"],
-                # Deliberately not dangerous. OctoPrint strips dangerous permissions from the
-                # guests group, which would block the read-only sharing this permission exists
-                # for (OllisGit #220).
+                # Deliberately not dangerous. OctoPrint strips dangerous permissions from
+                # the guests group, which would block the read-only sharing this
+                # permission exists for (OllisGit #220).
             },
             {
                 "key": "DELETE_JOB",
@@ -3147,7 +3208,7 @@ class PrintJobHistoryExtendedPlugin(
                         action="initalData",
                         databaseFileLocation=databaseFileLocation,
                         snapshotFileLocation=snapshotFileLocation,
-                        isPrintHistoryPluginAvailable=self._printHistoryPluginImplementation
+                        isPrintHistoryPluginAvailable=self._printHistoryPluginImplementation  # noqa: E501
                         != None,
                         isSpoolManagerInstalled=self._isSpoolManagerInstalledAndEnabled(),
                         isTasmotaInstalled=self._isTasmotaInstalledAndEnabled(),
@@ -3175,9 +3236,10 @@ class PrintJobHistoryExtendedPlugin(
                         # deleted meanwhile, or the mode was changed
                         self._pendingDialogStore.clear()
 
-            # The setting holds the dict built by _sendMessageConfirmToClient, so it is indexed,
-            # not attribute-accessed. Nothing writes this setting yet; the pending-message path
-            # is here for a producer that stores a message to be confirmed after a restart.
+            # The setting holds the dict built by _sendMessageConfirmToClient, so it is
+            # indexed, not attribute-accessed. Nothing writes this setting yet; the
+            # pending-message path is here for a producer that stores a message to be
+            # confirmed after a restart.
             messageConfirmData = self._settings.get(
                 [SettingsKeys.SETTINGS_KEY_MESSAGE_CONFIRM_DATA]
             )
@@ -3300,15 +3362,15 @@ class PrintJobHistoryExtendedPlugin(
         # logged-in browser session.
         return {"admin": [[SettingsKeys.SETTINGS_KEY_DATABASE_PASSWORD]]}
 
-    # Declared explicitly: OctoPrint's default is going to switch from False to True, and it
-    # warns on every start as long as a plugin relies on it.
+    # Declared explicitly: OctoPrint's default is going to switch from False to True, and
+    # it warns on every start as long as a plugin relies on it.
     def is_api_protected(self):
         return True
 
-    # Serves the defaults for the "Reset Settings" button in the settings dialog. Read-only
-    # on purpose: the reset happens in the dialog and only takes effect once the user saves.
-    # The former "resetSettings" action wrote the defaults on a plain GET, database
-    # connection included.
+    # Serves the defaults for the "Reset Settings" button in the settings dialog.
+    # Read-only on purpose: the reset happens in the dialog and only takes effect once the
+    # user saves. The former "resetSettings" action wrote the defaults on a plain GET,
+    # database connection included.
     def on_api_get(self, request):
         if not Permissions.SETTINGS.can():
             flask.abort(403)
@@ -3320,7 +3382,8 @@ class PrintJobHistoryExtendedPlugin(
         flask.abort(400, description="Unknown action: " + str(action))
 
     def _movePendingDialogOutOfSettings(self):
-        # Older versions kept the pending job id in config.yaml; move it to the data folder.
+        # Older versions kept the pending job id in config.yaml; move it to the data
+        # folder.
         key = [SettingsKeys.SETTINGS_KEY_SHOW_PRINTJOB_DIALOG_AFTER_PRINT_JOB_ID]
         try:
             legacyId = StringUtils.transformToIntOrNone(self._settings.get(key))
@@ -3363,7 +3426,8 @@ class PrintJobHistoryExtendedPlugin(
             SettingsKeys.KEY_CAPTURE_PRINTJOBHISTORY_MODE_SUCCESSFUL
         )
         settings[SettingsKeys.SETTINGS_KEY_MINIMUM_PRINT_DURATION_IN_SECONDS] = 30
-        # settings[SettingsKeys.SETTINGS_KEY_SELECTED_FILAMENTTRACKER_PLUGIN] = SettingsKeys.KEY_SELECTED_SPOOLMANAGER_PLUGIN
+        # settings[SettingsKeys.SETTINGS_KEY_SELECTED_FILAMENTTRACKER_PLUGIN] =
+        # SettingsKeys.KEY_SELECTED_SPOOLMANAGER_PLUGIN
         settings[SettingsKeys.SETTINGS_KEY_SELECTED_FILAMENTTRACKER_PLUGIN] = (
             SettingsKeys.KEY_SELECTED_NONE_PLUGIN
         )
@@ -3400,7 +3464,8 @@ class PrintJobHistoryExtendedPlugin(
         settings[SettingsKeys.SETTINGS_KEY_NO_NOTIFICATION_TASMOTA_POLLING] = False
 
         ## Camera
-        # The preview needs no hardware, and the webcam still stands in for files without one
+        # The preview needs no hardware, and the webcam still stands in for files without
+        # one
         settings[SettingsKeys.SETTINGS_KEY_IMAGE_SOURCE] = (
             SettingsKeys.KEY_IMAGE_SOURCE_THUMBNAIL
         )
@@ -3420,8 +3485,8 @@ class PrintJobHistoryExtendedPlugin(
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_TYPE] = (
             SettingsKeys.KEY_DATABASE_TYPE_SQLITE
         )
-        # No defaults for host/port/name: a pre-filled value looks like a working configuration
-        # and hides which fields the user still has to supply.
+        # No defaults for host/port/name: a pre-filled value looks like a working
+        # configuration and hides which fields the user still has to supply.
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_HOST] = ""
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_PORT] = ""
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_NAME] = ""
@@ -3438,8 +3503,10 @@ class PrintJobHistoryExtendedPlugin(
 
         # ## Storage
         # if (hasattr(self,"_databaseManager") == True):
-        # 	settings[SettingsKeys.SETTINGS_KEY_DATABASE_PATH] = self._databaseManager.getDatabaseFileLocation()
-        # 	settings[SettingsKeys.SETTINGS_KEY_SNAPSHOT_PATH] = self._cameraManager.getSnapshotFileLocation()
+        # 	settings[SettingsKeys.SETTINGS_KEY_DATABASE_PATH] =
+        # 	    self._databaseManager.getDatabaseFileLocation()
+        # 	settings[SettingsKeys.SETTINGS_KEY_SNAPSHOT_PATH] =
+        # 	    self._cameraManager.getSnapshotFileLocation()
         # else:
         # 	settings[SettingsKeys.SETTINGS_KEY_DATABASE_PATH] = ""
         # 	settings[SettingsKeys.SETTINGS_KEY_SNAPSHOT_PATH] = ""
@@ -3485,12 +3552,13 @@ class PrintJobHistoryExtendedPlugin(
     ##~~ TemplatePlugin mixin
     def get_template_configs(self):
         return [
-            # No data_bind on the tab config. OctoPrint merges it into the same data-bind as
-            # allowBindings on the tab's outer div, and that pair decides whether knockout
-            # descends into the subtree at all - adding "visible" there left the dialogs in
-            # modal-dialogs-printJobHistoryExtended unbound, so every permission binding and
-            # every click handler inside them silently stopped working (ko.dataFor returned
-            # null). The tab gates itself from inside its own template instead.
+            # No data_bind on the tab config. OctoPrint merges it into the same data-bind
+            # as allowBindings on the tab's outer div, and that pair decides whether
+            # knockout descends into the subtree at all - adding "visible" there left the
+            # dialogs in modal-dialogs-printJobHistoryExtended unbound, so every
+            # permission binding and every click handler inside them silently stopped
+            # working (ko.dataFor returned null). The tab gates itself from inside its own
+            # template instead.
             dict(type="tab", name="Print Job History Extended"),
             dict(
                 type="settings", custom_bindings=True, name="Print Job History Extended"
@@ -3498,14 +3566,15 @@ class PrintJobHistoryExtendedPlugin(
         ]
 
     def is_template_autoescaped(self):
-        # Without this OctoPrint wraps the UI templates in "autoesc false" and logs a warning
-        # on every start; OctoPrint 2.1 enforces autoescaping anyway. The UI templates hold only
-        # plain-text _() strings, and the report templates go through render_template_string,
-        # which is autoescaped by the app regardless of this flag.
+        # Without this OctoPrint wraps the UI templates in "autoesc false" and logs a
+        # warning on every start; OctoPrint 2.1 enforces autoescaping anyway. The UI
+        # templates hold only plain-text _() strings, and the report templates go through
+        # render_template_string, which is autoescaped by the app regardless of this flag.
         return True
 
     def get_template_vars(self):
-        # the banner listens to legacyMigrationPending: something to migrate, not migrated yet
+        # the banner listens to legacyMigrationPending: something to migrate, not migrated
+        # yet
         migrationAvailable = self._isLegacyMigrationAvailable()
         return dict(
             legacyMigrationAvailable=migrationAvailable,
@@ -3549,9 +3618,9 @@ class PrintJobHistoryExtendedPlugin(
 
     ##~~ Softwareupdate hook
     def get_update_information(self):
-        # Define the configuration for your plugin to use with the Software Update
-        # Plugin here. See https://github.com/foosel/OctoPrint/wiki/Plugin:-Software-Update
-        # for details.
+        # Define the configuration for your plugin to use with the Software Update Plugin
+        # here. See https://github.com/foosel/OctoPrint/wiki/Plugin:-Software-Update for
+        # details.
         return dict(
             PrintJobHistoryExtended=dict(
                 displayName="Print Job History Extended",
@@ -3561,10 +3630,11 @@ class PrintJobHistoryExtendedPlugin(
                 user="Ajimaru",
                 repo="OctoPrint-PrintJobHistoryExtended",
                 current=self._plugin_version,
-                # Note the key is "commitish", not "comittish": a misspelled key is silently  # codespell:ignore comittish
-                # ignored, which makes the branch restriction have no effect at all.
-                # Pre-releases are offered only on the pre-release channel; its key must
-                # differ from the stable branch, or OctoPrint treats the channel as stable.
+                # Note the key is spelled "commitish" (double m, single t): a misspelled
+                # key is silently ignored, which makes the branch restriction have no
+                # effect at all. Pre-releases are offered only on the pre-release channel;
+                # its key must differ from the stable branch, or OctoPrint treats the
+                # channel as stable.
                 stable_branch=dict(name="Stable", branch="main", commitish=["main"]),
                 prerelease_branches=[
                     dict(
@@ -3573,12 +3643,12 @@ class PrintJobHistoryExtendedPlugin(
                         commitish=["main", "dev"],
                     )
                 ],
-                # force_base is deliberately NOT set: it would compare only the base version
-                # ("2.0.0a1" -> "2.0.0"), so neither 2.0.0a2 nor the final 2.0.0 would ever be
-                # offered as an update. OctoPrint defaults it to False, which compares the full
-                # PEP 440 version and orders a1 < a2 < 2.0.0 correctly.
-                # update method: pip
-                pip="https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/archive/{target_version}.zip",
+                # force_base is deliberately NOT set: it would compare only the base
+                # version ("2.0.0a1" -> "2.0.0"), so neither 2.0.0a2 nor the final 2.0.0
+                # would ever be offered as an update. OctoPrint defaults it to False,
+                # which compares the full PEP 440 version and orders a1 < a2 < 2.0.0
+                # correctly. update method: pip
+                pip="https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended/archive/{target_version}.zip",  # noqa: E501
             )
         )
 
@@ -3601,9 +3671,9 @@ class PrintJobHistoryExtendedPlugin(
 
     def _getLegacySettings(self):
         """
-        The settings of the previous install, in this plugin's current format. The old camera
-        switches are translated on the way: copied as they are, they would be dead keys that
-        no longer control anything.
+        The settings of the previous install, in this plugin's current format. The old
+        camera switches are translated on the way: copied as they are, they would be dead
+        keys that no longer control anything.
         """
         return CameraSettingsMigration.translateCameraSettings(
             self._settings.global_get(["plugins", LEGACY_IDENTIFIER])
@@ -3621,10 +3691,10 @@ class PrintJobHistoryExtendedPlugin(
         """
         Whether the SQLite file holds at least one print job.
 
-        Read directly via sqlite3 rather than through the DatabaseManager: the plugin keeps
-        its own database open, and this has to inspect a file that may not be the connected
-        one. Anything unreadable counts as "no jobs" - an unusable file is not worth
-        guarding against being replaced.
+        Read directly via sqlite3 rather than through the DatabaseManager: the plugin
+        keeps its own database open, and this has to inspect a file that may not be the
+        connected one. Anything unreadable counts as "no jobs" - an unusable file is not
+        worth guarding against being replaced.
         """
         if not os.path.isfile(databaseFile):
             return False
@@ -3672,13 +3742,15 @@ class PrintJobHistoryExtendedPlugin(
                     "SELECT COUNT(*) FROM pjh_printjobmodel"
                 ).fetchone()[0]
                 dateRow = connection.execute(
-                    "SELECT MIN(printStartDateTime), MAX(printStartDateTime) FROM pjh_printjobmodel"
+                    "SELECT MIN(printStartDateTime), MAX(printStartDateTime) FROM "
+                    "pjh_printjobmodel"
                 ).fetchone()
                 if dateRow is not None:
                     preview["firstJobDate"] = dateRow[0]
                     preview["lastJobDate"] = dateRow[1]
                 for row in connection.execute(
-                    "SELECT fileName, printStartDateTime, printStatusResult FROM pjh_printjobmodel "
+                    "SELECT fileName, printStartDateTime, printStatusResult FROM "
+                    "pjh_printjobmodel "
                     "ORDER BY printStartDateTime DESC LIMIT ?",
                     (jobLimit,),
                 ):
@@ -3692,7 +3764,8 @@ class PrintJobHistoryExtendedPlugin(
                 preview["moreJobs"] = max(0, preview["jobCount"] - len(preview["jobs"]))
                 try:
                     schemeRow = connection.execute(
-                        "SELECT value FROM pjh_pluginmetadatamodel WHERE key = 'databaseSchemeVersion'"
+                        "SELECT value FROM pjh_pluginmetadatamodel WHERE key = "
+                        "'databaseSchemeVersion'"
                     ).fetchone()
                     if schemeRow is not None:
                         preview["schemeVersion"] = schemeRow[0]
@@ -3714,8 +3787,8 @@ class PrintJobHistoryExtendedPlugin(
     def _classifyLegacyFile(self, entryName):
         """
         What kind of entry this is, which decides whether the dialog preselects it. Unlike
-        caches, snapshots are user data that cannot be regenerated, so they are preselected
-        together with the database itself.
+        caches, snapshots are user data that cannot be regenerated, so they are
+        preselected together with the database itself.
         """
         if entryName == LEGACY_DATABASE_FILE_NAME:
             return "database"
@@ -3779,7 +3852,8 @@ class PrintJobHistoryExtendedPlugin(
             elif os.path.isfile(path):
                 os.remove(path)
         except Exception:
-            # Only drives a hint in the UI - never worth failing the surrounding action for.
+            # Only drives a hint in the UI - never worth failing the surrounding action
+            # for.
             self._logger.exception("Could not update the restart-required marker")
 
     def _isLegacyMigrationUndoAvailable(self, undoKind):
@@ -3787,9 +3861,9 @@ class PrintJobHistoryExtendedPlugin(
 
     def _isLegacyMigrationDone(self):
         """
-        Whether a migration has already run. Used to retire the banner: the legacy folder is
-        deliberately kept (we copy, never move), so its mere presence would keep the hint up
-        forever. An undo brings the banner back, which is the point.
+        Whether a migration has already run. Used to retire the banner: the legacy folder
+        is deliberately kept (we copy, never move), so its mere presence would keep the
+        hint up forever. An undo brings the banner back, which is the point.
         """
         return any(
             self._isLegacyMigrationUndoAvailable(kind) for kind in LEGACY_UNDO_FILE_NAMES
@@ -3811,9 +3885,9 @@ class PrintJobHistoryExtendedPlugin(
 
     def _captureSettingsForUndo(self, keys):
         """
-        Current value of each key before it is overwritten. A key without a value of its own
-        is recorded as None, so the undo removes it again rather than writing a value the
-        user never had.
+        Current value of each key before it is overwritten. A key without a value of its
+        own is recorded as None, so the undo removes it again rather than writing a value
+        the user never had.
         """
         captured = {}
         for key in keys:
@@ -3862,7 +3936,8 @@ class PrintJobHistoryExtendedPlugin(
         # leave the migration permanently barred.
         if self._isLegacyMigrationUndoAvailable("database") and not overwriteExisting:
             return failure(
-                "This installation has already been migrated. Undo the previous migration "
+                "This installation has already been migrated. Undo the previous "
+                "migration "
                 "first if you want to run it again.",
                 conflict=True,
             )
@@ -3875,15 +3950,17 @@ class PrintJobHistoryExtendedPlugin(
         )
 
         # Only a database holding actual jobs is worth protecting. The plugin creates an
-        # empty one on first start, so testing for the file alone would confront every user
-        # with a data-loss warning that does not apply to them.
+        # empty one on first start, so testing for the file alone would confront every
+        # user with a data-loss warning that does not apply to them.
         if databaseIsSelected and not overwriteExisting:
             if self._databaseHoldsPrintJobs(
                 os.path.join(newDataFolder, DATABASE_FILE_NAME)
             ):
                 return failure(
-                    "This installation already has its own database with print jobs in it. "
-                    "Migrating would replace it with the one from the previous PrintJobHistory install.",
+                    "This installation already has its own database with print jobs in "
+                    "it. "
+                    "Migrating would replace it with the one from the previous "
+                    "PrintJobHistory install.",
                     conflict=True,
                 )
 
@@ -3906,7 +3983,8 @@ class PrintJobHistoryExtendedPlugin(
                     )
                     targetPath = os.path.join(newDataFolder, targetName)
 
-                    # keep whatever is about to be replaced, so the undo has something to put back
+                    # keep whatever is about to be replaced, so the undo has something to
+                    # put back
                     if os.path.exists(targetPath) and not os.path.isdir(targetPath):
                         backupName = "%s.pre-migration-%s" % (targetName, timestamp)
                         os.rename(targetPath, os.path.join(newDataFolder, backupName))
@@ -3926,7 +4004,8 @@ class PrintJobHistoryExtendedPlugin(
         except Exception:
             self._logger.exception("Legacy data migration failed")
             return failure(
-                "Could not copy the data folder due to an internal error. See server logs for details."
+                "Could not copy the data folder due to an internal error. See server "
+                "logs for details."
             )
 
         settingsMigrated = False
@@ -3950,21 +4029,22 @@ class PrintJobHistoryExtendedPlugin(
         except Exception:
             self._logger.exception("Legacy settings migration failed")
             return failure(
-                "Data was copied, but the settings could not be migrated due to an internal error. See server logs for details."
+                "Data was copied, but the settings could not be migrated due to an "
+                "internal error. See server logs for details."
             )
 
         # Written whenever something was actually migrated, not only when files were
-        # replaced: migrating into an empty install overwrites nothing, but it still has to
-        # count as done - otherwise the banner would never retire for exactly the users the
-        # migration is meant for.
+        # replaced: migrating into an empty install overwrites nothing, but it still has
+        # to count as done - otherwise the banner would never retire for exactly the users
+        # the migration is meant for.
         if copiedFiles or replacedFiles or previousSettings:
             self._writeUndoRecord("database", replacedFiles, {})
             if settingsMigrated:
                 self._writeUndoRecord("settings", [], previousSettings)
 
         # The database this plugin has open is now a different file on disk; until the
-        # server restarts it keeps serving the old one, so the migrated jobs would not show
-        # up and the user would think the migration failed.
+        # server restarts it keeps serving the old one, so the migrated jobs would not
+        # show up and the user would think the migration failed.
         restartRequired = databaseIsSelected
         if restartRequired:
             self._setRestartRequired(True)
@@ -3980,9 +4060,9 @@ class PrintJobHistoryExtendedPlugin(
 
     def _undoLegacyMigration(self, undoKind):
         """
-        Puts back what the named migration replaced: the saved files and the settings values
-        it overwrote. Keys that had no value before are removed again. The two kinds are
-        independent.
+        Puts back what the named migration replaced: the saved files and the settings
+        values it overwrote. Keys that had no value before are removed again. The two
+        kinds are independent.
         """
         undoFilePath = self._getUndoFilePath(undoKind)
         if not os.path.isfile(undoFilePath):
@@ -4000,7 +4080,8 @@ class PrintJobHistoryExtendedPlugin(
             self._logger.exception("Could not read the migration undo record")
             return {
                 "success": False,
-                "errorMessage": "Could not read the undo record. See the server log for details.",
+                "errorMessage": "Could not read the undo record. See the server log for "
+                "details.",
                 "restoredFiles": 0,
                 "restoredSettings": 0,
             }
@@ -4021,7 +4102,8 @@ class PrintJobHistoryExtendedPlugin(
             self._logger.exception("Restoring the replaced files failed")
             return {
                 "success": False,
-                "errorMessage": "Could not restore the files. See the server log for details.",
+                "errorMessage": "Could not restore the files. See the server log for "
+                "details.",
                 "restoredFiles": restoredFiles,
                 "restoredSettings": 0,
             }
@@ -4030,8 +4112,8 @@ class PrintJobHistoryExtendedPlugin(
         try:
             previousSettings = record.get("previousSettings", {})
             for key, value in previousSettings.items():
-                # None means "had no value of its own" - set(None) makes OctoPrint drop the
-                # key again, which is exactly the state we are restoring
+                # None means "had no value of its own" - set(None) makes OctoPrint drop
+                # the key again, which is exactly the state we are restoring
                 self._settings.set([key], value)
                 restoredSettings += 1
             if previousSettings:
@@ -4040,7 +4122,8 @@ class PrintJobHistoryExtendedPlugin(
             self._logger.exception("Restoring the previous settings failed")
             return {
                 "success": False,
-                "errorMessage": "Files were restored, but the settings were not. See the server log for details.",
+                "errorMessage": "Files were restored, but the settings were not. See the "
+                "server log for details.",
                 "restoredFiles": restoredFiles,
                 "restoredSettings": restoredSettings,
             }
@@ -4050,8 +4133,9 @@ class PrintJobHistoryExtendedPlugin(
         except OSError:
             self._logger.exception("Could not remove the migration undo record")
 
-        # Same reasoning as after a migration: the database file changed underneath the open
-        # handle, so what the plugin serves and what is on disk only line up after a restart.
+        # Same reasoning as after a migration: the database file changed underneath the
+        # open handle, so what the plugin serves and what is on disk only line up after a
+        # restart.
         restartRequired = restoredFiles > 0
         if restartRequired:
             self._setRestartRequired(True)
@@ -4116,7 +4200,8 @@ class PrintJobHistoryExtendedPlugin(
         if not selectedValues:
             return {
                 "success": False,
-                "errorMessage": "None of the selected settings exist in the previous installation.",
+                "errorMessage": "None of the selected settings exist in the previous "
+                "installation.",
                 "appliedSettings": 0,
             }
 
@@ -4130,7 +4215,8 @@ class PrintJobHistoryExtendedPlugin(
             self._logger.exception("Applying legacy settings failed")
             return {
                 "success": False,
-                "errorMessage": "Could not apply the settings. See the server log for details.",
+                "errorMessage": "Could not apply the settings. See the server log for "
+                "details.",
                 "appliedSettings": 0,
             }
 
@@ -4144,25 +4230,26 @@ class PrintJobHistoryExtendedPlugin(
     def bodysize_hook(self, current_max_body_sizes, *args, **kwargs):
         return [("POST", r"/upload/", 20 * 1024 * 1024)]  # size in bytes
 
-    # A commented-out route_hook registering a "mysnapshot" UrlProxyHandler used to sit here.
-    # It was never enabled, yet the edit dialog requested that route to freeze the webcam
-    # picture during the shutter animation, so every "take picture" logged a 404 and the
-    # freeze never happened. The request has been removed; reviving the proxy would also mean
-    # porting it off the global "webcam.snapshot" setting, which OctoPrint 2.0 only keeps as
-    # a deprecated compatibility overlay.
+    # A commented-out route_hook registering a "mysnapshot" UrlProxyHandler used to sit
+    # here. It was never enabled, yet the edit dialog requested that route to freeze the
+    # webcam picture during the shutter animation, so every "take picture" logged a 404
+    # and the freeze never happened. The request has been removed; reviving the proxy
+    # would also mean porting it off the global "webcam.snapshot" setting, which OctoPrint
+    # 2.0 only keeps as a deprecated compatibility overlay.
 
 
-# If you want your plugin to be registered within OctoPrint under a different name than what you defined in setup.py
-# ("OctoPrint-PluginSkeleton"), you may define that here. Same goes for the other metadata derived from setup.py that
-# can be overwritten via __plugin_xyz__ control properties. See the documentation for that.
-# Name is used in the left Settings-Menue
+# If you want your plugin to be registered within OctoPrint under a different name than
+# what you defined in setup.py ("OctoPrint-PluginSkeleton"), you may define that here.
+# Same goes for the other metadata derived from setup.py that can be overwritten via
+# __plugin_xyz__ control properties. See the documentation for that. Name is used in the
+# left Settings-Menue
 __plugin_name__ = "Print Job History Extended"
 __plugin_pythoncompat__ = ">=3.9,<3.16"
 
-# OctoPrint is not a pip requirement (pip would upgrade a 1.x core instead of refusing), so
-# this is the only guard against a 1.x core: __plugin_check__ is called before the plugin
-# is loaded and refuses the load when it returns False. Note ">=2.0.0" already accepts the
-# 2.0.0 release candidates.
+# OctoPrint is not a pip requirement (pip would upgrade a 1.x core instead of refusing),
+# so this is the only guard against a 1.x core: __plugin_check__ is called before the
+# plugin is loaded and refuses the load when it returns False. Note ">=2.0.0" already
+# accepts the 2.0.0 release candidates.
 OCTOPRINT_COMPAT = ">=2.0.0"
 
 
@@ -4187,14 +4274,18 @@ def __plugin_load__():
     __plugin_hooks__ = {
         # "octoprint.server.http.routes": __plugin_implementation__.route_hook,
         "octoprint.comm.protocol.action": __plugin_implementation__.on_receivedActionHook,
-        "octoprint.access.permissions": __plugin_implementation__.additional_permissions_hook,
+        "octoprint.access.permissions": (
+            __plugin_implementation__.additional_permissions_hook
+        ),
         "octoprint.server.http.bodysize": __plugin_implementation__.bodysize_hook,
-        "octoprint.plugin.softwareupdate.check_config": __plugin_implementation__.get_update_information,
+        "octoprint.plugin.softwareupdate.check_config": (
+            __plugin_implementation__.get_update_information
+        ),
     }
 
 
-# # filamentAnalyseDict = fileData["analysis"]["filament"]
-# filamentAnalyseDict = {u'tool4': {u'volume': 185.20129656279946, u'length': 76997.75167999369},
+# # filamentAnalyseDict = fileData["analysis"]["filament"] filamentAnalyseDict =
+# {u'tool4': {u'volume': 185.20129656279946, u'length': 76997.75167999369},
 #  u'tool3': {u'volume': 0.0, u'length': 0.0}, u'tool2': {u'volume': 0.0, u'length': 0.0},
 #  u'tool1': {u'volume': 0.0, u'length': 0.0}, u'tool0': {u'volume': 0.0, u'length': 0.0}}
 # #
@@ -4230,10 +4321,9 @@ class MyHandler:
         #     logger = logging.getLogger(record.name)
         #
         # if logger.isEnabledFor(record.levelno):
-        #     # The process name is transformed just to show that it's the listener
-        #     # doing the logging to files and console
-        #     record.processName = '%s (for %s)' % (current_process().name, record.processName)
-        #     logger.handle(record)
+        #     # The process name is transformed just to show that it's the listener #
+        #     doing the logging to files and console record.processName = '%s (for %s)' %
+        #     (current_process().name, record.processName) logger.handle(record)
 
         # BOOOOMMM "AttributeError: 'LogRecord' object has no attribute 'asctime'"
         # print("AAAAA****************************")
@@ -4261,7 +4351,8 @@ class MyQueueHandler(logging.handlers.QueueHandler):
         # print("*** Current len: " + str (self.queue.qsize()))
         if self.queue.full():
             print(
-                "Something wrong with the listener, because logging queue is full. No new log-record is added."
+                "Something wrong with the listener, because logging queue is full. No "
+                "new log-record is added."
             )
         else:
             self.queue.put_nowait(record)

@@ -85,7 +85,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                 depth = getattr(databaseManager._connectionDepth, "value", 0)
                 if depth != 0:
                     self._logger.warning(
-                        "A database connection scope was still open at the end of the request"
+                        "A database connection scope was still open at the end of the "
+                        "request"
                         " (depth " + str(depth) + "). This leaks a pool slot."
                     )
             except Exception:
@@ -95,8 +96,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
     # The dialog only shows rounded values - lengths in metres, weights and costs with two
     # decimals, times to the minute - and sends exactly those back on save. Taken over as
-    # they came in, every save degraded the job a little more, even without a change (K9 job
-    # 147: 562.66 mm became 560 mm, an electricity cost of 0.00175 became 0). A value
+    # they came in, every save degraded the job a little more, even without a change (K9
+    # job 147: 562.66 mm became 560 mm, an electricity cost of 0.00175 became 0). A value
     # within the display rounding of the stored one was not changed by the user.
     def _keepStoredUnlessChanged(self, storedValue, newValue, displayStep):
         if storedValue == None or newValue == None:
@@ -125,7 +126,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         # transfer header values
         printJobModel.userName = self._getValueFromJSONOrNone("userName", jsonData)
         printJobModel.fileName = self._getValueFromJSONOrNone("fileName", jsonData)
-        # printJobModel.filePathName = self._getValueFromJSONOrNone("fileName", jsonData) # pech
+        # printJobModel.filePathName = self._getValueFromJSONOrNone("fileName", jsonData)
+        # # pech
         printJobModel.printStartDateTime = self._readDateTimeFromJson(
             "printStartDateTimeFormatted", jsonData, printJobModel.printStartDateTime
         )
@@ -259,8 +261,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                 costs.otherCost, otherCost, 0.01
             )
             costs.withDefaultSpoolValues = withDefaultSpoolValues
-            # The dialog cannot edit the total, it adds up the rounded parts itself. Added up
-            # here from the parts as stored, it stays exact.
+            # The dialog cannot edit the total, it adds up the rounded parts itself. Added
+            # up here from the parts as stored, it stays exact.
             if any(part != None for part in costParts(costs)):
                 costs.totalCosts = sumOfCostParts(costs)
             else:
@@ -431,7 +433,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             or Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB.can()
         )
 
-    #######################################################################################   CONFIRM MESSAGE
+    ####################################################################   CONFIRM MESSAGE
     @octoprint.plugin.BlueprintPlugin.route("/confirmMessageDialog", methods=["PUT"])
     @no_firstrun_access
     def put_confirmMessageDialog(self):
@@ -443,8 +445,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify([])
 
-    #######################################################################################   CONFIRM PRINT JOB DIALOG
-    # The dialog shown after a print was closed: do not show it again on the next page load.
+    ###########################################################   CONFIRM PRINT JOB DIALOG
+    # The dialog shown after a print was closed: do not show it again on the next page
+    # load.
     @octoprint.plugin.BlueprintPlugin.route("/confirmPrintJobDialog", methods=["PUT"])
     @no_firstrun_access
     def put_confirmPrintJobDialog(self):
@@ -455,7 +458,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify([])
 
-    #######################################################################################   DEACTIVATE PLUGIN CHECK
+    ############################################################   DEACTIVATE PLUGIN CHECK
     @octoprint.plugin.BlueprintPlugin.route("/deactivatePluginCheck", methods=["PUT"])
     @no_firstrun_access
     def put_pluginDependencyCheck(self):
@@ -468,7 +471,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify([])
 
-    #######################################################################################   LOAD STATISTIC BY QUERY
+    ############################################################   LOAD STATISTIC BY QUERY
     @octoprint.plugin.BlueprintPlugin.route("/loadStatisticByQuery", methods=["GET"])
     @no_firstrun_access
     def get_statisticByQuery(self):
@@ -481,7 +484,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify(statistic)
 
-    #######################################################################################   COMPARE Slicer Settings
+    ############################################################   COMPARE Slicer Settings
     @octoprint.plugin.BlueprintPlugin.route("/compareSlicerSettings/", methods=["GET"])
     @no_firstrun_access
     def get_compareSlicerSettings(self):
@@ -524,7 +527,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify()
 
-    #######################################################################################   LOAD ALL JOBS BY QUERY
+    #############################################################   LOAD ALL JOBS BY QUERY
     @octoprint.plugin.BlueprintPlugin.route(
         "/loadPrintJobHistoryByQuery", methods=["GET"]
     )
@@ -547,7 +550,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             {"totalItemCount": totalItemCount, "allPrintJobs": allJobsAsDict}
         )
 
-    #######################################################################################   PRINT CALENDAR
+    #####################################################################   PRINT CALENDAR
     # mode "jobs" (month view): every job of the days plus the day summaries;
     # mode "days" (year view): the day summaries only, for up to a year.
     @octoprint.plugin.BlueprintPlugin.route("/loadPrintCalendar", methods=["GET"])
@@ -572,7 +575,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             )
         except ValueError:
             return (
-                "startDay and endDay must be days (YYYY-MM-DD), endDay not before startDay,"
+                "startDay and endDay must be days (YYYY-MM-DD), endDay not before "
+                "startDay,"
                 " mode jobs (at most 62 days) or days (at most 366 days)",
                 400,
             )
@@ -588,7 +592,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             ]
         return flask.jsonify(result)
 
-    #######################################################################################   LOAD ONE JOB
+    #######################################################################   LOAD ONE JOB
     # The calendar only has the slim entries; the edit dialog needs the whole job.
     @octoprint.plugin.BlueprintPlugin.route(
         "/loadPrintJob/<int:databaseId>", methods=["GET"]
@@ -606,10 +610,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         )
         return flask.jsonify(jobAsDict)
 
-    #######################################################################################   IS JOB REPRINTABLE
-    # Whether this job's file can still be selected for printing. Asked when the edit dialog
-    # opens, not for every row of the table: resolving it touches the disk, and a table page
-    # would pay that per row for a button only the dialog shows.
+    #################################################################   IS JOB REPRINTABLE
+    # Whether this job's file can still be selected for printing. Asked when the edit
+    # dialog opens, not for every row of the table: resolving it touches the disk, and a
+    # table page would pay that per row for a button only the dialog shows.
     @octoprint.plugin.BlueprintPlugin.route(
         "/printJobReprintable/<int:databaseId>", methods=["GET"]
     )
@@ -621,8 +625,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         try:
             printJobModel = self._databaseManager.loadPrintJob(databaseId)
             if printJobModel == None:
-                # The table was showing a job that has since been deleted. Not worth a popup,
-                # the dialog just offers no selection.
+                # The table was showing a job that has since been deleted. Not worth a
+                # popup, the dialog just offers no selection.
                 return self._buildReprintableResponse(databaseId, False, "", "missing")
 
             printJobPrintable = self._resolvePrintJobFile(printJobModel)
@@ -665,7 +669,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             self._logger,
         )
 
-    #######################################################################################   SELECT JOB FOR PRINTING
+    ############################################################   SELECT JOB FOR PRINTING
     @octoprint.plugin.BlueprintPlugin.route(
         "/selectPrintJobForPrint/<int:databaseId>", methods=["PUT"]
     )
@@ -686,8 +690,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         try:
             printJobPrintable = self._resolvePrintJobFile(printJobModel)
         except Exception as e:
-            # The exception text can carry filesystem paths and backend internals, so it goes
-            # to the log only; the client gets the reason code and a message without detail.
+            # The exception text can carry filesystem paths and backend internals, so it
+            # goes to the log only; the client gets the reason code and a message without
+            # detail.
             self._logger.exception(
                 "Could not resolve the file of print job '"
                 + str(databaseId)
@@ -710,14 +715,15 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                 409,
             )
 
-        # The file is kept by the printer for everything but local storage; since OctoPrint
-        # 2.0 the sd-card and the connectors (Bambu, Klipper) are the same destination.
+        # The file is kept by the printer for everything but local storage; since
+        # OctoPrint 2.0 the sd-card and the connectors (Bambu, Klipper) are the same
+        # destination.
         isPrinterHosted = PrintJobUtils.isPrinterHosted(printJobModel.fileOrigin)
         destination = (
             FileDestinations.PRINTER if isPrinterHosted else FileDestinations.LOCAL
         )
-        # Only ever the storage path. The absolute one is for people to read: OctoPrint 2.0
-        # resolves it against the storage root and would look for it inside itself.
+        # Only ever the storage path. The absolute one is for people to read: OctoPrint
+        # 2.0 resolves it against the storage root and would look for it inside itself.
         storagePath = printJobPrintable["storagePath"]
         try:
             job = self._file_manager.create_job(
@@ -725,8 +731,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             )
             self._printer.set_job(job)
         except Exception as e:
-            # A connector that will not take the file, a file that vanished between the check
-            # and here - the user gets told instead of a 500 with nothing in the dialog.
+            # A connector that will not take the file, a file that vanished between the
+            # check and here - the user gets told instead of a 500 with nothing in the
+            # dialog.
             self._logger.exception(
                 "Could not select '"
                 + str(storagePath)
@@ -745,7 +752,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
     def _buildNotSelectableMessage(self, notReprintableReason, fullFileLocation):
         if notReprintableReason == "placeholder":
-            return "This print job has no file path - the printer never reported which file it was printing."
+            return (
+                "This print job has no file path - the printer never reported which "
+                "file it was printing."
+            )
         if notReprintableReason == "unresolvable":
             return "The storage could not work out where this file is: " + str(
                 fullFileLocation
@@ -753,7 +763,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         return "PrintJob not found in: " + str(fullFileLocation)
 
     # Says no to the browser and tells the user why. The status code matters: the dialog
-    # closes on success and would otherwise throw away unsaved edits on a failed selection.
+    # closes on success and would otherwise throw away unsaved edits on a failed
+    # selection.
     def _selectionFailed(self, message, reason, statusCode):
         self._logger.error(message)
         self._sendDataToClient(
@@ -763,7 +774,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         )
         return flask.jsonify({"error": message, "reason": reason}), statusCode
 
-    #######################################################################################   DELETE JOB
+    #########################################################################   DELETE JOB
     @octoprint.plugin.BlueprintPlugin.route(
         "/removePrintJob/<int:databaseId>", methods=["DELETE"]
     )
@@ -792,7 +803,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify()
 
-    #######################################################################################   UPDATE JOB
+    #########################################################################   UPDATE JOB
     @octoprint.plugin.BlueprintPlugin.route(
         "/storePrintJob/<databaseId>", methods=["PUT"]
     )
@@ -881,7 +892,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify()
 
-    #######################################################################################   FORCE CLOSE EDIT DIALOG
+    ############################################################   FORCE CLOSE EDIT DIALOG
     @octoprint.plugin.BlueprintPlugin.route("/forceCloseEditDialog", methods=["PUT"])
     @no_firstrun_access
     def put_forceCloseEditDialog(self):
@@ -894,7 +905,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify()
 
-    #######################################################################################   GET SNAPSHOT
+    #######################################################################   GET SNAPSHOT
     @octoprint.plugin.BlueprintPlugin.route(
         "/printJobSnapshot/<string:snapshotFilename>", methods=["GET"]
     )
@@ -908,7 +919,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         )
         return send_file(absoluteFilename, mimetype="image/png", max_age=86400)
 
-    #######################################################################################   TAKE SNAPSHOT
+    ######################################################################   TAKE SNAPSHOT
     @octoprint.plugin.BlueprintPlugin.route(
         "/takeSnapshot/<string:snapshotFilename>", methods=["PUT"]
     )
@@ -919,7 +930,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         self._cameraManager.takeSnapshot(snapshotFilename, self._sendErrorMessageToClient)
         return flask.jsonify({"snapshotFilename": snapshotFilename})
 
-    #######################################################################################   UPLOAD SNAPSHOT
+    ####################################################################   UPLOAD SNAPSHOT
     @octoprint.plugin.BlueprintPlugin.route(
         "/upload/snapshot/<string:snapshotFilename>", methods=["POST"]
     )
@@ -943,7 +954,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"snapshotFilename": snapshotFilename})
 
-    #######################################################################################   DELETE SNAPSHOT
+    ####################################################################   DELETE SNAPSHOT
     @octoprint.plugin.BlueprintPlugin.route(
         "/deleteSnapshotImage/<string:snapshotFilename>", methods=["DELETE"]
     )
@@ -956,7 +967,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"snapshotFilename": snapshotFilename})
 
-    #######################################################################################   DOWNLOAD DATABASE-FILE
+    #############################################################   DOWNLOAD DATABASE-FILE
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabase", methods=["GET"])
     @no_firstrun_access
     def get_download_database(self):
@@ -967,7 +978,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             return flask.make_response(
                 flask.jsonify(
                     {
-                        "error": "An external database is in use. Back it up with the database "
+                        "error": "An external database is in use. Back it up with the "
+                        "database "
                         "server's own tools (e.g. mysqldump)."
                     }
                 ),
@@ -981,7 +993,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             as_attachment=True,
         )
 
-    #######################################################################################   DELETE DATABASE
+    ####################################################################   DELETE DATABASE
     @octoprint.plugin.BlueprintPlugin.route("/deleteDatabase", methods=["DELETE"])
     @no_firstrun_access
     def delete_database(self):
@@ -992,7 +1004,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify({"result": "success"})
 
-    #######################################################################################   TEST DATABASE CONNECTION
+    ###########################################################   TEST DATABASE CONNECTION
     @octoprint.plugin.BlueprintPlugin.route("/testDatabaseConnection", methods=["PUT"])
     @no_firstrun_access
     def put_test_database_connection(self):
@@ -1007,11 +1019,12 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                 {"metadata": {"success": False, "errorMessage": errorMessage}}
             )
 
-        # The connection works, so report the scheme version and job count in the same round trip.
+        # The connection works, so report the scheme version and job count in the same
+        # round trip.
         metaData = self._databaseManager.loadDatabaseMetaInformations(databaseSettings)
         return flask.jsonify({"metadata": metaData})
 
-    #######################################################################################   LOAD DATABASE METADATA
+    #############################################################   LOAD DATABASE METADATA
     @octoprint.plugin.BlueprintPlugin.route("/loadDatabaseMetaData", methods=["GET"])
     @no_firstrun_access
     def get_database_metadata(self):
@@ -1021,7 +1034,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             {"metadata": self._databaseManager.loadDatabaseMetaInformations(None)}
         )
 
-    #######################################################################################   COPY DATABASE
+    ######################################################################   COPY DATABASE
     @octoprint.plugin.BlueprintPlugin.route("/copyDatabase", methods=["POST"])
     @no_firstrun_access
     def post_copy_database(self):
@@ -1035,7 +1048,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         )
         return flask.jsonify({"metadata": result})
 
-    #######################################################################################   UPGRADE DATABASE SCHEME
+    ############################################################   UPGRADE DATABASE SCHEME
     @octoprint.plugin.BlueprintPlugin.route("/upgradeDatabaseScheme", methods=["PUT"])
     @no_firstrun_access
     def put_upgrade_database_scheme(self):
@@ -1043,9 +1056,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             return "Insufficient rights", 403
         return flask.jsonify({"metadata": self._databaseManager.upgradeDatabaseScheme()})
 
-    #######################################################################################   BACKUP BEFORE UPGRADE
-    # Creates the .db copy of the local database. The frontend downloads it before starting
-    # the scheme upgrade, so a failed migration can always be rolled back.
+    ##############################################################   BACKUP BEFORE UPGRADE
+    # Creates the .db copy of the local database. The frontend downloads it before
+    # starting the scheme upgrade, so a failed migration can always be rolled back.
     @octoprint.plugin.BlueprintPlugin.route("/createDatabaseBackup", methods=["PUT"])
     @no_firstrun_access
     def put_create_database_backup(self):
@@ -1061,7 +1074,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     def get_download_database_backup(self, backupFileName):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
-        # The name comes back from the client, so it must not be able to walk out of the folder.
+        # The name comes back from the client, so it must not be able to walk out of the
+        # folder.
         if backupFileName != os.path.basename(backupFileName):
             return flask.make_response("Invalid backup file name", 400)
 
@@ -1079,7 +1093,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             as_attachment=True,
         )
 
-    # Plain-SQL dump of the external MySQL database - the external counterpart of the .db backup.
+    # Plain-SQL dump of the external MySQL database - the external counterpart of the .db
+    # backup.
     @octoprint.plugin.BlueprintPlugin.route("/exportDatabaseDump", methods=["GET"])
     @no_firstrun_access
     def get_export_database_dump(self):
@@ -1100,7 +1115,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             headers={"Content-Disposition": "attachment; filename=" + fileName},
         )
 
-    #######################################################################################   KNOWN INSTANCES
+    ####################################################################   KNOWN INSTANCES
     @octoprint.plugin.BlueprintPlugin.route("/loadKnownInstances", methods=["GET"])
     @no_firstrun_access
     def get_known_instances(self):
@@ -1150,7 +1165,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         databaseSettings.fileLocation = self._databaseManager.getDatabaseFileLocation()
         return databaseSettings
 
-    #######################################################################################   EXPORT DATABASE as CSV
+    #############################################################   EXPORT DATABASE as CSV
     @octoprint.plugin.BlueprintPlugin.route(
         "/exportPrintJobHistory/<string:exportType>", methods=["GET"]
     )
@@ -1167,8 +1182,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                     selectedDatabaseIds
                 )
             elif "instanceName" in flask.request.values:
-                # Export what the table currently shows, so the instance filter is respected
-                # instead of silently exporting every instance's jobs.
+                # Export what the table currently shows, so the instance filter is
+                # respected instead of silently exporting every instance's jobs.
                 tableQuery = {
                     "sortColumn": flask.request.values.get(
                         "sortColumn", "printStartDateTime"
@@ -1187,7 +1202,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                 CSVExportImporter.transform2CSV(allJobsModels),
                 mimetype="text/csv",
                 headers={
-                    "Content-Disposition": "attachment; filename=OctoprintPrintJobHistory.csv"
+                    "Content-Disposition": "attachment; "
+                    "filename=OctoprintPrintJobHistory.csv"
                 },
             )  # TODO add timestamp
 
@@ -1223,7 +1239,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             },
         )
 
-    ######################################################################################   UPLOAD CSV FILE (in Thread)
+    ########################################################   UPLOAD CSV FILE (in Thread)
 
     def _processCSVUploadAsync(
         self,
@@ -1242,7 +1258,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         # - append or replace
 
         def updateParsingStatus(lineNumber):
-            # importStatus, currenLineNumber, backupFilePath, backupSnapshotFilePath, successMessages, errorCollection
+            # importStatus, currenLineNumber, backupFilePath, backupSnapshotFilePath,
+            # successMessages, errorCollection
             sendCSVUploadStatusToClient(
                 "running", lineNumber, "", "", "", errorCollection
             )
@@ -1276,9 +1293,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
                 importModeText = "fully replaced"
 
-            # - insert all printjobs in database.
-            #   One transaction for the whole import: a transaction per row means a network
-            #   round trip per row, which is unusable against an external database.
+            # - insert all printjobs in database. One transaction for the whole import: a
+            #   transaction per row means a network round trip per row, which is unusable
+            #   against an external database.
             currentPrintJobNumber = 0
             with databaseManager.getDatabase().atomic():
                 for printJob in resultOfPrintJobs:
@@ -1328,7 +1345,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         if sourceLocation:
             importMode = flask.request.form["importCSVMode"]
 
-            # because we process in separate thread we need to create our own temp file, the uploaded temp file will be deleted after this request-call
+            # because we process in separate thread we need to create our own temp file,
+            # the uploaded temp file will be deleted after this request-call
             archive = tempfile.NamedTemporaryFile(delete=False)
             archive.close()
             shutil.copy(sourceLocation, archive.name)
@@ -1349,18 +1367,21 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             thread.daemon = True
             thread.start()
 
-            # targetLocation = self._cameraManager.buildSnapshotFilenameLocation(snapshotFilename, False)
+            # targetLocation =
+            #     self._cameraManager.buildSnapshotFilenameLocation(snapshotFilename,
+            #     False)
             # os.rename(sourceLocation, targetLocation)
             pass
         else:
             return flask.make_response(
-                "Invalid request, neither a file nor a path of a file to restore provided",
+                "Invalid request, neither a file nor a path of a file to restore "
+                "provided",
                 400,
             )
 
         return flask.jsonify(started=True)
 
-    ###################################################################################### EXPORT of PrintHistory.db - Plugin
+    ################################################### EXPORT of PrintHistory.db - Plugin
     # @octoprint.plugin.BlueprintPlugin.route("/exportPrintHistory", methods=["GET"])
     def exportPrintHistoryData(self):
 
@@ -1377,7 +1398,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             filamentModel = FilamentModel()
             isFilamentValuesPresent = False
             for i, value in enumerate(row):
-                # id, fileName, note, spool, filamentVolume (float), filamentLength (float), printTime (float), success (int), timestamp (float), user (unicode), parameters (json-string)
+                # id, fileName, note, spool, filamentVolume (float), filamentLength
+                # (float), printTime (float), success (int), timestamp (float), user
+                # (unicode), parameters (json-string)
                 fieldName = cur.description[i][0]
                 if fieldName == "fileName":
                     printJob.fileName = value
@@ -1443,7 +1466,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             headers={"Content-Disposition": "attachment; filename=PrintHistory.csv"},
         )
 
-    ###################################################################################### PRINTJOB - REPORT
+    #################################################################### PRINTJOB - REPORT
     @octoprint.plugin.BlueprintPlugin.route(
         "/singlePrintJobReport/<databaseId>", methods=["GET"]
     )
@@ -1495,7 +1518,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                 printJobModelAsJson=printJobModelAsJsonDict,
             ),
             mimetype="text/html",
-            # headers={'Content-Disposition': 'attachment; filename=PrintJobHistory-SAMPLE.csv'}
+            # headers={'Content-Disposition': 'attachment;
+            #     filename=PrintJobHistory-SAMPLE.csv'}
         )
 
     @octoprint.plugin.BlueprintPlugin.route("/multiPrintJobReport", methods=["GET"])
@@ -1543,7 +1567,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             allPrintJobModels, self._file_manager, False
         )
 
-        # allPrintJobModelAsJson = TransformPrintJob2JSON.transformPrintJobModel(printJobModel, self._file_manager, False)
+        # allPrintJobModelAsJson =
+        #     TransformPrintJob2JSON.transformPrintJobModel(printJobModel,
+        #     self._file_manager, False)
         # printJobModelAsJson = {
         #   "Hallo": "du"
         # }
@@ -1563,10 +1589,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                 printJobModelAsJson=printJobModelAsJsonDict,
             ),
             mimetype="text/html",
-            # headers={'Content-Disposition': 'attachment; filename=PrintJobHistory-SAMPLE.csv'}
+            # headers={'Content-Disposition': 'attachment;
+            #     filename=PrintJobHistory-SAMPLE.csv'}
         )
 
-    ################################################################################ PRINTJOB - UPLOAD REPORT Template
+    #################################################### PRINTJOB - UPLOAD REPORT Template
     @octoprint.plugin.BlueprintPlugin.route(
         "/uploadPrintJobReport/<reportType>", methods=["POST"]
     )
@@ -1618,7 +1645,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify(printJobTemplateName=targetFilename, result=result)
 
-    ################################################################################ PRINTJOB - DWONLOAD REPORT Template
+    ################################################## PRINTJOB - DWONLOAD REPORT Template
     @octoprint.plugin.BlueprintPlugin.route(
         "/downloadPrintJobReportTemplate/<reportType>", methods=["GET"]
     )
@@ -1655,14 +1682,14 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                     [SettingsKeys.SETTINGS_KEY_SINGLE_PRINTJOB_REPORT_TEMPLATENAME]
                 )
                 if (
-                    SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME
+                    SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME  # noqa: E501
                     == currentReportTemplate
                 ):
                     # load defaultReportTemplate
                     reportTemplateLocation = (
                         pluginBaseFolder
                         + "/templates/PrintJobHistoryExtended_"
-                        + SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME
+                        + SettingsKeys.SETTINGS_DEFAULT_VALUE_SINGLE_PRINTJOB_REPORT_TEMPLATENAME  # noqa: E501
                         + ".jinja2"
                     )
                 else:
@@ -1682,7 +1709,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                     reportTemplateLocation = (
                         pluginBaseFolder
                         + "/templates/PrintJobHistoryExtended_"
-                        + SettingsKeys.SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME
+                        + SettingsKeys.SETTINGS_DEFAULT_VALUE_MULTI_PRINTJOB_REPORT_TEMPLATENAME  # noqa: E501
                         + ".jinja2"
                     )
                 else:
@@ -1722,7 +1749,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         reportTemplateLocation = reportFolderLocation + reportTemplateFilename
         return reportTemplateLocation
 
-    ################################################################################ PRINTJOB - RESET REPORT Template
+    ##################################################### PRINTJOB - RESET REPORT Template
     @octoprint.plugin.BlueprintPlugin.route(
         "/resetPrintJobReportTemplate/<reportType>", methods=["PUT"]
     )
@@ -1753,7 +1780,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return flask.jsonify(result=True, printJobTemplateName=defaultReportTemplateName)
 
-    #######################################################################################   LEGACY MIGRATION
+    ###################################################################   LEGACY MIGRATION
     # Adopting the data of a previous "PrintJobHistory" install. Implemented in the plugin
     # class; these routes only expose it.
 

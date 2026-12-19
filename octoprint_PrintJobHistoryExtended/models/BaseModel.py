@@ -22,7 +22,8 @@ class BaseModel(Model):
     # 	# except AttributeError as ae:
     # 	# 	errorMessage = str(ae)
     # 	# 	if ("object has no attribute \'initialize\'" in errorMessage):
-    # 	# 		raise NotImplemented("You need to implement initialize-methode in your database model classes")
+    # 	# 		raise NotImplemented("You need to implement initialize-methode in your
+    # 	    database model classes")
     # 	# 	else:
     # 	# 		raise ae
     # 	# 	pass

@@ -17,7 +17,7 @@ import flask
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from octoprint_PrintJobHistoryExtended.api.PrintJobHistoryExtendedAPI import (  # noqa: E402
+from octoprint_PrintJobHistoryExtended.api.PrintJobHistoryExtendedAPI import (  # noqa: E402,E501
     PrintJobHistoryExtendedAPI,
     resolvedInside,
 )

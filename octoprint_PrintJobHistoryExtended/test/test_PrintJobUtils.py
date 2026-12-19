@@ -3,10 +3,10 @@ Tests for deciding whether a stored print job can be selected for printing again
 
 The job in the database holds a path, but two different forms of it are needed: the
 storage-relative one, which is the only thing OctoPrint's file manager accepts, and the
-absolute one on disk, which is what a person reads in a tooltip or an error message. Mixing
-the two is what broke "Select for printing" on OctoPrint 2.0: 1.x still resolved an absolute
-path back to its relative form, 2.0 joins it onto the storage root instead and ends up with a
-doubled path that exists nowhere.
+absolute one on disk, which is what a person reads in a tooltip or an error message.
+Mixing the two is what broke "Select for printing" on OctoPrint 2.0: 1.x still resolved an
+absolute path back to its relative form, 2.0 joins it onto the storage root instead and
+ends up with a doubled path that exists nowhere.
 """
 
 import os
@@ -75,7 +75,7 @@ class PrintJobUtilsTest(unittest.TestCase):
             f.write("; a print job\n")
         return fullPath
 
-    ######################################################################################## LOCAL
+    ################################################################################ LOCAL
     def test_localFileIsReprintable(self):
         fullPath = self._createFile("toppery/nutki.gcode")
 
@@ -143,14 +143,15 @@ class PrintJobUtilsTest(unittest.TestCase):
         self.assertTrue(result["isRePrintable"])
         self.assertEqual([(LOCAL, "nutki.gcode")], self._fileManager.pathOnDiskCalls)
 
-    ######################################################################################## PRINTER-HOSTED
+    ####################################################################### PRINTER-HOSTED
     def test_printerHostedJobKeepsThePlainPath(self):
         result = PrintJobUtils.isPrintJobReprintable(
             self._fileManager, PRINTER, "cover.gcode", "cover.gcode"
         )
 
         self.assertTrue(result["isRePrintable"])
-        # the origin belongs in the text for people, never in the path for the file manager
+        # the origin belongs in the text for people, never in the path for the file
+        # manager
         self.assertEqual("cover.gcode", result["storagePath"])
         self.assertEqual("printer:/cover.gcode", result["fullFileLocation"])
         self.assertEqual(None, result["notReprintableReason"])
@@ -165,7 +166,7 @@ class PrintJobUtilsTest(unittest.TestCase):
         self.assertTrue(result["isRePrintable"])
         self.assertEqual("cache/rocket.gcode.3mf", result["storagePath"])
 
-    ######################################################################################## PLACEHOLDER
+    ########################################################################## PLACEHOLDER
     def test_placeholderPathIsNotReprintable(self):
         # the printer had a job but would not say which file
         result = PrintJobUtils.isPrintJobReprintable(
@@ -191,7 +192,7 @@ class PrintJobUtilsTest(unittest.TestCase):
         self.assertFalse(PrintJobUtils.isPlaceholderFilePath("nutki.gcode"))
         self.assertFalse(PrintJobUtils.isPlaceholderFilePath("???.gcode"))
 
-    ######################################################################################## STORAGE ERRORS
+    ####################################################################### STORAGE ERRORS
     def test_pathOnDiskRaisingIsNotAnError(self):
         fileManager = FakeFileManager(
             self._basefolder, pathOnDiskError=FakeStorageError("unsupported")
@@ -218,10 +219,10 @@ class PrintJobUtilsTest(unittest.TestCase):
         self.assertTrue(result["isRePrintable"])
         self.assertEqual("toppery/nutki.gcode", result["storagePath"])
 
-    ######################################################################################## EXTENSION POINT
+    ###################################################################### EXTENSION POINT
     def test_localPathCandidatesHoldsOnlyTheRecordedPath(self):
-        # Pins the hook an archive-folder lookup would extend: a second candidate added here
-        # must not change anything else about the resolution.
+        # Pins the hook an archive-folder lookup would extend: a second candidate added
+        # here must not change anything else about the resolution.
         self.assertEqual(
             ["toppery/nutki.gcode"],
             PrintJobUtils._localPathCandidates("toppery/nutki.gcode"),
@@ -242,7 +243,8 @@ class SdFlagTest(unittest.TestCase):
         self.assertFalse(self._sdFlagOf("local"))
 
     def test_jobsWithoutOriginAreTreatedAsLocal(self):
-        # csv import again: PrintJobUtils resolves these as local, so the flag has to agree
+        # csv import again: PrintJobUtils resolves these as local, so the flag has to
+        # agree
         self.assertFalse(self._sdFlagOf(None))
 
     def test_printerHostedJobsGoToThePrinterStorage(self):

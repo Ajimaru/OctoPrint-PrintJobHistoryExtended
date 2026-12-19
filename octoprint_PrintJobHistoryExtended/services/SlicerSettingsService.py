@@ -87,7 +87,8 @@ class SlicerSettingsService:
                         firstKeyValue = {
                             "key": currentKey,
                             "value": "NOT PRESENT",
-                            "isDifferent": "no",  # use no, because we don't want to colorize the first column
+                            # use no, because we don't want to colorize the first column
+                            "isDifferent": "no",
                         }
                         slicerSettingsJob.keyValuesSettings[currentKey] = firstKeyValue
                         index = index + 1

@@ -1,6 +1,6 @@
 """
-Tests for cleaning the note HTML of a print job: only the editor's formatting is stored and
-sent to the browser - never a script, an event handler or a javascript: link.
+Tests for cleaning the note HTML of a print job: only the editor's formatting is stored
+and sent to the browser - never a script, an event handler or a javascript: link.
 """
 
 import os
@@ -19,7 +19,8 @@ SEMANTIC = (
     "<p><strong>Good</strong>&nbsp;first&nbsp;layer</p>"
     "<ul><li>brim</li><li>no&nbsp;supports</li></ul>"
     '<p><span style="color: rgb(230, 0, 0);">warped</span>&nbsp;'
-    '<a href="https://example.com" rel="noopener noreferrer" target="_blank">photo</a></p>'
+    '<a href="https://example.com" rel="noopener noreferrer" '
+    'target="_blank">photo</a></p>'
 )
 
 

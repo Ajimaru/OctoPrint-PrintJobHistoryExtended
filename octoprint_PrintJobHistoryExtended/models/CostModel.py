@@ -37,14 +37,14 @@ class CostModel(BaseModel):
     otherCost = FloatField(null=True)
     withDefaultSpoolValues = BooleanField(null=True)
 
-    # Since V10
-    # Energy measured for this job, and where the electricity figure came from ("tasmota"
-    # or "none"). Kept alongside the cost so a later change of the kWh price stays traceable.
+    # Since V10 Energy measured for this job, and where the electricity figure came from
+    # ("tasmota" or "none"). Kept alongside the cost so a later change of the kWh price
+    # stays traceable.
     electricityKwh = FloatField(null=True)
     costSource = CharField(null=True)
 
-    # Since V12
-    # Spare parts worn by this job, as MaintenanceManagerProPlus reports them (or typed in).
+    # Since V12 Spare parts worn by this job, as MaintenanceManagerProPlus reports them
+    # (or typed in).
     sparePartsCost = FloatField(null=True)
 
 
@@ -64,7 +64,8 @@ def costParts(costModel):
 
 
 def sumOfCostParts(costModel):
-    """totalCosts as the sum of the cost parts; empty or unreadable parts count as zero."""
+    """totalCosts as the sum of the cost parts; empty or unreadable parts count as
+    zero."""
     total = 0.0
     for value in costParts(costModel):
         try:
