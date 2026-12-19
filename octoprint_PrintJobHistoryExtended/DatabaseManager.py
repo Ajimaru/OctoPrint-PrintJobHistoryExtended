@@ -1703,7 +1703,8 @@ class DatabaseManager:
             if tempJobFileSize == None:
                 tempJobFileSize = 0
             fileSize = fileSize + tempJobFileSize
-            duration = duration + job.duration
+            if job.duration != None:
+                duration = duration + job.duration
             statusResult = job.printStatusResult
 
             if statusResult in statusDict:
@@ -1741,10 +1742,16 @@ class DatabaseManager:
 
         # do formatting
         queryString = self._buildQueryString(tableQuery)
+        # No jobs in the query, or none with a date, leave the range empty.
+        firstDateString = ""
+        if firstDate != None:
+            firstDateString = firstDate.strftime("%d.%m.%Y %H:%M")
         lastDateString = ""
         if lastDate != None:
             lastDateString = lastDate.strftime("%d.%m.%Y %H:%M")
-        fromToString = firstDate.strftime("%d.%m.%Y %H:%M") + " - " + lastDateString
+        fromToString = ""
+        if firstDateString != "" or lastDateString != "":
+            fromToString = firstDateString + " - " + lastDateString
         durationString = StringUtils.secondsToText(duration)
         lengthString = self._buildLengthString(length)
         weightString = self._buildWeightString(weight)

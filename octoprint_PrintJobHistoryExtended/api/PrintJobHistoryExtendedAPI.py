@@ -1701,12 +1701,6 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         return reportHtmlTemplate
 
-    def _savePrintJobReportTemplateContent(self, templateFilename, templateContent):
-        reportTemplateLocation = self._getPrintJobReportTemplateLocation(templateFilename)
-        file = open(reportTemplateLocation)
-        file.write(templateContent)
-        file.close()
-
     def _uploadedFileLocation(self):
         """Temp file of the request's "file" upload, or None.
 

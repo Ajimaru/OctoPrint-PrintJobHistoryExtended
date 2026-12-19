@@ -316,10 +316,15 @@ def run_import(plugin, path, mode):
     ],
 )
 def test_csv_round_trip_import(plugin, store_job, tmp_path, mode, expected_jobs, wording):
-    # The import needs the bed and a tool temperature, as every regular print has them.
-    temperatures = (("bed", 60.0), ("tool0", 210.0))
-    store_job(fileName="One.gcode", start="10.03.2024 10:00", temperatures=temperatures)
-    store_job(fileName="Two.gcode", start="11.03.2024 10:00", temperatures=temperatures)
+    # a job with the bed temperature only, and one with two tools
+    store_job(
+        fileName="One.gcode", start="10.03.2024 10:00", temperatures=(("bed", 60.0),)
+    )
+    store_job(
+        fileName="Two.gcode",
+        start="11.03.2024 10:00",
+        temperatures=(("bed", 55.0), ("tool0", 210.0), ("tool1", 205.0)),
+    )
     path = tmp_path / "export.csv"
     export_csv(plugin, path)
 
@@ -328,8 +333,22 @@ def test_csv_round_trip_import(plugin, store_job, tmp_path, mode, expected_jobs,
     assert status_message["importStatus"] == "finished"
     assert wording in status_message["successMessages"]
     assert status_message["errorCollection"] == []
-    assert len(plugin._databaseManager.loadAllPrintJobs()) == expected_jobs
+    allJobs = plugin._databaseManager.loadAllPrintJobs()
+    assert len(allJobs) == expected_jobs
     assert os.path.exists(status_message["backupFilePath"])
+    temperatures = {
+        (
+            job.fileName,
+            tuple(
+                (t.sensorName, float(t.sensorValue)) for t in job.getTemperatureModels()
+            ),
+        )
+        for job in allJobs
+    }
+    assert temperatures == {
+        ("One.gcode", (("bed", 60.0),)),
+        ("Two.gcode", (("bed", 55.0), ("tool0", 210.0), ("tool1", 205.0))),
+    }
 
 
 def test_csv_import_without_rows(plugin, store_job, tmp_path):
@@ -455,3 +474,32 @@ def test_missing_custom_template_falls_back_to_a_hint(plugin, request_context, a
         content = text(call(plugin, "get_download_printJobReportTemplate", "single"))
 
     assert "Something was wrong" in content
+
+
+# --- statistic -----------------------------------------------------------------------------
+
+STATISTIC_QUERY = {"filterName": "all", "startDate": "", "endDate": ""}
+
+
+def test_statistic_without_jobs(plugin):
+    statistic = plugin._databaseManager.calculatePrintJobsStatisticByQuery(
+        STATISTIC_QUERY
+    )
+
+    assert statistic["printJobCount"] == 0
+    assert statistic["fromToDate"] == ""
+
+
+def test_statistic_counts_a_job_without_duration_as_zero(plugin, store_job):
+    store_job(start="10.03.2024 10:00", end="10.03.2024 11:00")
+    databaseId = store_job(fileName="NoDuration.gcode", start="11.03.2024 10:00")
+    job = plugin._databaseManager.loadPrintJob(databaseId)
+    job.duration = None
+    plugin._databaseManager.updatePrintJob(job)
+
+    statistic = plugin._databaseManager.calculatePrintJobsStatisticByQuery(
+        STATISTIC_QUERY
+    )
+
+    assert statistic["printJobCount"] == 2
+    assert statistic["duration"] == "1h0m0s"
