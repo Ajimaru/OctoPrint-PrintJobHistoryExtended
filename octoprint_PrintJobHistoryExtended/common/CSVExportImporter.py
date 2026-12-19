@@ -271,7 +271,11 @@ class DurationCSVFormattorParser:
 
 
 class TemperaturCSVFormattorParser:
-    tempPattern = re.compile(r"bed:([0-9]*\.?[0-9]*) (tool[0-9]):([0-9]*\.?[0-9]*)")
+    # One "sensor:value" pair per sensor, as the export writes them: any number, in any
+    # order, "-" for a temperature the printer did not report.
+    tempPairPattern = re.compile(
+        r"([A-Za-z][A-Za-z0-9_]*):(-|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
+    )
 
     def formatValue(self, printJob, fieldName):
         if hasattr(printJob, fieldName) == False:
@@ -305,30 +309,31 @@ class TemperaturCSVFormattorParser:
         if "" == fieldValue or "-" == fieldValue or fieldValue == None:
             # check if mandatory
             return
-        matched = self.tempPattern.match(fieldValue)
-        if matched:
-            bedTemp = float(matched.group(1))
-            toolId = matched.group(2)  # e.g. tool1
-            toolTemp = float(matched.group(3))
+        temperatures = []
+        for pair in fieldValue.split():
+            matched = self.tempPairPattern.fullmatch(pair)
+            if matched == None:
+                temperatures = []
+                break
+            value = matched.group(2)
+            temperatures.append(
+                (matched.group(1), value if value == "-" else float(value))
+            )
 
-            tempModel = TemperatureModel()
-            tempModel.sensorName = "bed"
-            tempModel.sensorValue = bedTemp
-            printJobModel.addTemperatureModel(tempModel)
-
-            tempModel = TemperatureModel()
-            tempModel.sensorName = toolId
-            tempModel.sensorValue = toolTemp
-            printJobModel.addTemperatureModel(tempModel)
-            pass
-        else:
+        if len(temperatures) == 0:
             errorCollection.append(
                 "["
                 + str(lineNumber)
                 + "]"
                 + " Wrong temperature format. Allowed: 'bed:60.0 tool0:200.0'"
             )
-        pass
+            return
+
+        for sensorName, sensorValue in temperatures:
+            tempModel = TemperatureModel()
+            tempModel.sensorName = sensorName
+            tempModel.sensorValue = sensorValue
+            printJobModel.addTemperatureModel(tempModel)
 
 
 class FilamentCSVFormattorParser:

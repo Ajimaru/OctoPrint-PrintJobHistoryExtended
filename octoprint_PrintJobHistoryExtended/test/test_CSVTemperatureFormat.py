@@ -44,6 +44,56 @@ class TemperatureCSVFormatTest(unittest.TestCase):
             [(model.sensorName, model.sensorValue) for model in printJob.temperatures],
         )
 
+    def read(self, value):
+        printJob = FakePrintJob()
+        errors = []
+        TemperaturCSVFormattorParser().parseAndAssignFieldValue(
+            "Temperature", "temperatures", value, printJob, errors, 3
+        )
+        return [(m.sensorName, m.sensorValue) for m in printJob.temperatures], errors
+
+    def test_bedOnlyAsExportedIsRead(self):
+        # the export ends every pair with a blank
+        self.assertEqual(([("bed", 60.0)], []), self.read("bed:60.0 "))
+
+    def test_everySensorInAnyOrderIsRead(self):
+        self.assertEqual(
+            (
+                [("tool1", 205.0), ("bed", 55.0), ("tool10", 190.5), ("chamber", 40.0)],
+                [],
+            ),
+            self.read("tool1:205 bed:55 tool10:190.5 chamber:40.0"),
+        )
+
+    def test_unknownTemperatureIsKept(self):
+        # the capture stores "-" when the printer reported no temperature
+        self.assertEqual(
+            ([("bed", 60.0), ("tool0", "-")], []), self.read("bed:60.0 tool0:-")
+        )
+
+    def test_oneBrokenPairRejectsTheWholeValue(self):
+        temperatures, errors = self.read("bed:60 tool0:hot")
+
+        self.assertEqual([], temperatures)
+        self.assertEqual(1, len(errors))
+        self.assertTrue(errors[0].startswith("[3] Wrong temperature format"))
+
+    def test_exportedTemperaturesReadBack(self):
+        class Temperature:
+            def __init__(self, sensorName, sensorValue):
+                self.sensorName = sensorName
+                self.sensorValue = sensorValue
+
+        class StoredJob:
+            allTemperatures = [Temperature("bed", 60.0), Temperature("tool0", "-")]
+
+        exported = TemperaturCSVFormattorParser().formatValue(
+            StoredJob(), "allTemperatures"
+        )
+
+        self.assertEqual("bed:60.0 tool0:- ", exported)
+        self.assertEqual(([("bed", 60.0), ("tool0", "-")], []), self.read(exported))
+
     def test_otherFormatIsReported(self):
         printJob = FakePrintJob()
         errors = []
