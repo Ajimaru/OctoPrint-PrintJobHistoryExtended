@@ -479,7 +479,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         """Turn off the plugin dependency check; requires the settings permission."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
-        self._settings.setBoolean(
+        self._settings.set_boolean(
             [SettingsKeys.SETTINGS_KEY_PLUGIN_DEPENDENCY_CHECK], False
         )
         self._settings.save()
