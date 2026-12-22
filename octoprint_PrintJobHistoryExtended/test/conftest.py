@@ -57,8 +57,6 @@ class FakeSettings:
     def set_boolean(self, path, value, *args, **kwargs):
         self.set(path, bool(value))
 
-    setBoolean = set_boolean
-
     def remove(self, path, *args, **kwargs):
         node = self._walk(self.values, path[:-1]) if len(path) > 1 else self.values
         if isinstance(node, dict):

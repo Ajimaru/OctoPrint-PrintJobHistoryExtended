@@ -45,120 +45,101 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
     };
 
     /**
-     * Append the UI API key to a URL, if there is one.
-     *
-     * @param {string} urlContext - URL.
-     * @returns {string} URL with the API key.
-     */
-    var _addApiKeyIfNecessary = function (urlContext) {
-        if (UI_API_KEY) {
-            urlContext = urlContext + "?apikey=" + UI_API_KEY;
-        }
-        return urlContext;
-    };
-
-    /**
      * URL to download the SQLite database file.
      *
-     * @returns {string} URL, with the API key when the UI uses one.
+     * @returns {string} URL.
      */
     this.getDownloadDatabaseUrl = function () {
-        return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/downloadDatabase");
+        return "./plugin/" + this.pluginId + "/downloadDatabase";
     };
 
     /**
      * URL of a sample CSV file with every column.
      *
-     * @returns {string} URL, with the API key when the UI uses one.
+     * @returns {string} URL.
      */
     this.getSampleCSVUrl = function () {
-        return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/sampleCSV");
+        return "./plugin/" + this.pluginId + "/sampleCSV";
     };
 
     /**
      * URL to download a database backup.
      *
      * @param {string} backupFileName - Backup file name.
-     * @returns {string} URL, with the API key when the UI uses one.
+     * @returns {string} URL.
      */
     this.getDatabaseBackupDownloadUrl = function (backupFileName) {
-        return _addApiKeyIfNecessary(
+        return (
             "./plugin/" +
-                this.pluginId +
-                "/downloadDatabaseBackup/" +
-                encodeURIComponent(backupFileName)
+            this.pluginId +
+            "/downloadDatabaseBackup/" +
+            encodeURIComponent(backupFileName)
         );
     };
 
     /**
      * URL to export a dump of the database.
      *
-     * @returns {string} URL, with the API key when the UI uses one.
+     * @returns {string} URL.
      */
     this.getDatabaseDumpExportUrl = function () {
-        return _addApiKeyIfNecessary("./plugin/" + this.pluginId + "/exportDatabaseDump");
+        return "./plugin/" + this.pluginId + "/exportDatabaseDump";
     };
 
     /**
      * URL to export the print jobs.
      *
      * @param {string} exportType - Export format, `CSV`.
-     * @returns {string} URL, with the API key when the UI uses one.
+     * @returns {string} URL.
      */
     this.getExportUrl = function (exportType) {
-        return _addApiKeyIfNecessary(
-            "./plugin/" + this.pluginId + "/exportPrintJobHistory/" + exportType
-        );
+        return "./plugin/" + this.pluginId + "/exportPrintJobHistory/" + exportType;
     };
 
     /**
      * URL of a print job image.
      *
      * @param {string} snapshotFilename - Image name of the job.
-     * @returns {string} URL, with the API key when the UI uses one.
+     * @returns {string} URL.
      */
     this.getSnapshotUrl = function (snapshotFilename) {
         //http://localhost:5000/plugin/PrintJobHistory/printJobSnapshot/20191003-153311
-        return _addApiKeyIfNecessary(
-            "./plugin/" + this.pluginId + "/printJobSnapshot/" + snapshotFilename
-        );
+        return "./plugin/" + this.pluginId + "/printJobSnapshot/" + snapshotFilename;
     };
 
     /**
      * URL of the report of one print job.
      *
      * @param {(number|string)} databaseId - Job id, or `sample`.
-     * @returns {string} URL, with the API key when the UI uses one.
+     * @returns {string} URL.
      */
     this.callCreateSingleReportUrl = function (databaseId) {
         //http://localhost:5000/plugin/PrintJobHistory/singlePrintJobReport/5
-        return _addApiKeyIfNecessary(
-            "./plugin/" + this.pluginId + "/singlePrintJobReport/" + databaseId
-        );
+        return "./plugin/" + this.pluginId + "/singlePrintJobReport/" + databaseId;
     };
 
     /**
      * URL of the report of several print jobs.
      *
      * @param {(Object|string)} tableQuery - Table query, or `sample`.
-     * @returns {string} URL, with the API key when the UI uses one.
+     * @returns {string} URL.
      */
     this.callCreateMultiReportUrl = function (tableQuery) {
         var query = _buildRequestQuery(tableQuery);
-        var urlToCall =
-            this.baseUrl + "./plugin/" + this.pluginId + "/multiPrintJobReport?" + query;
-        return _addApiKeyIfNecessary(urlToCall);
+        return (
+            this.baseUrl + "./plugin/" + this.pluginId + "/multiPrintJobReport?" + query
+        );
     };
 
     /**
      * URL to download a report template.
      *
      * @param {string} reportType - `single` or `multi`.
-     * @returns {string} URL, with the API key when the UI uses one.
+     * @returns {string} URL.
      */
     this.getPrintJobReportTemplateUrl = function (reportType) {
         //http://localhost:5000/plugin/PrintJobHistory/downloadSinglePrintJobReportTemplate
-        return _addApiKeyIfNecessary(
+        return (
             "./plugin/" + this.pluginId + "/downloadPrintJobReportTemplate/" + reportType
         );
     };
@@ -167,13 +148,11 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
      * URL to upload a print job image.
      *
      * @param {string} snapshotFilename - Image name of the job.
-     * @returns {string} URL, with the API key when the UI uses one.
+     * @returns {string} URL.
      */
     this.uploadSnapshotUrl = function (snapshotFilename) {
         //http://localhost:5000/plugin/PrintJobHistory/printJobSnapshot/20191003-153311
-        return _addApiKeyIfNecessary(
-            "./plugin/" + this.pluginId + "/upload/snapshot/" + snapshotFilename
-        );
+        return "./plugin/" + this.pluginId + "/upload/snapshot/" + snapshotFilename;
     };
 
     /**
