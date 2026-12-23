@@ -134,7 +134,8 @@ flowchart LR
   at start-up; an external one, which several instances may share, only with the button in
   the Storage tab.
 - **Images** are files in `data/PrintJobHistoryExtended/snapshots/`, named after the start
-  time, never stored in the database.
+  time, never stored in the database. A webcam snapshot asked for with `M118` and still in
+  progress when the print ends is waited for, so that no second one replaces it.
 - **Pending edit dialog:** the job whose dialog has not been closed yet is kept in
   `data/PrintJobHistoryExtended/pending_print_job_dialog.json`, not in `config.yaml`: a
   settings write after every print made open browsers ask for a page reload.
