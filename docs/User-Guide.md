@@ -224,5 +224,5 @@ folder.
 | No electricity cost | no Tasmota plug or price per kWh set, or Tasmota does not poll the plug often enough |
 | No printer cost | purchase price, lifespan and maintenance per hour must all be set |
 | No image | the file has no preview and no snapshot webcam is configured |
-| No slicer settings in Compare | the G-code comments do not match the slicer settings expressions; for a file on the printer, the print ended within 30 seconds, the printer was already printing when OctoPrint connected, or the connection cannot download files |
+| No slicer settings in Compare | the G-code comments do not match the slicer settings expressions; for a file on the printer, the print ended within 30 seconds, the printer does not tell the file's name, or the connection cannot download files |
 | Jobs of another instance are hidden | in a shared external database each instance shows the jobs stored under its instance name |

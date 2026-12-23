@@ -1,11 +1,13 @@
 """Read slicer settings from files stored on the printer, including 3MF archives."""
 
+import ftplib
 import os
 import re
 import shutil
 import tempfile
 import zipfile
 
+from .PrintJobUtils import isSameFilePath
 from .SlicerSettingsParser import SlicerSettingsParser
 
 PLATE_GCODE_PATTERN = re.compile(r"^Metadata/plate_(\d+)\.gcode$", re.IGNORECASE)
@@ -25,6 +27,26 @@ def resolvePrinterFilePath(fileExists, path):
             if fileExists(candidate):
                 return candidate
     return path
+
+
+# A download may fail for many reasons, this one is final
+def isRefusedByPrinter(error):
+    """Return whether a download failed because the printer has no such file."""
+    while error != None:
+        if isinstance(error, ftplib.error_perm) and str(error).startswith("550"):
+            return True
+        error = error.__cause__
+    return False
+
+
+# The file of a job that is named without its folder
+def findNewestFileNamed(printerFiles, name):
+    """Return the newest printer file of that name in any folder, or None."""
+    matches = [f for f in printerFiles if isSameFilePath(name, f.path)]
+    dated = [f for f in matches if f.date != None]
+    if len(dated) > 0:
+        return max(dated, key=lambda f: f.date)
+    return matches[0] if len(matches) > 0 else None
 
 
 # The G-code member of a sliced 3MF for the given plate, or the only one there is
