@@ -70,6 +70,8 @@ class PrintJobModel(BaseModel):
     cancelingSince = None
     # Whether the printer did anything else than print since the job started.
     printerWasIdle = False
+    # Whether the job started on an idle printer that has not printed since.
+    waitsForPrinting = False
 
     filamentModelsByToolId = {}
 

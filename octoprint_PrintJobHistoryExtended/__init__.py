@@ -88,6 +88,8 @@ REMEMBER_FILE_DATA_DELAY_IN_SECONDS = 30
 
 # A print reported as started again within this time, before it printed, is the same one.
 SECOND_START_IN_SECONDS = 600
+# A print canceled before it printed goes on when it starts again within this time.
+RESTART_AFTER_CANCEL_IN_SECONDS = 60
 
 # OctoPrint's printer states of a print, from its start to its end.
 PRINTING_STATES = (
@@ -206,6 +208,12 @@ class PrintJobHistoryExtendedPlugin(
         self._currentPrintJobModel = None
         # The last start (monotonic clock, payload) as long as its print has not printed
         self._unprintedStart = None
+        # The printer's last state, and the stored job that was canceled before it printed
+        # as (monotonic clock, databaseId, print job)
+        self._printerState = None
+        self._canceledUnprintedJob = None
+        # The snapshot of a job that was removed again, it may still be in the making
+        self._removedSnapshot = None
         # The printer asked for the snapshot of the running print (M118) and got one
         self._m118SnapshotTaken = False
 
@@ -2321,11 +2329,14 @@ class PrintJobHistoryExtendedPlugin(
     # for a print that is canceled during a pause, its printer just turns operational.
     # Every other connector goes through CANCELLING and reports the end before that.
     def _trackPrinterState(self, stateId):
+        self._printerState = stateId
         if stateId == "PRINTING":
             self._unprintedStart = None
         printJobModel = self._currentPrintJobModel
         if printJobModel == None:
             return
+        if stateId == "PRINTING":
+            printJobModel.waitsForPrinting = False
         if stateId not in PRINTING_STATES:
             printJobModel.printerWasIdle = True
         if stateId == "PAUSED":
@@ -2397,6 +2408,51 @@ class PrintJobHistoryExtendedPlugin(
         self._unprintedStart = (now, payload)
         return payload
 
+    # A connector may report the end of the print before as the end of a new one, however
+    # long the printer takes to begin. Only for a print that started on an idle printer:
+    # any other may have printed before.
+    def _endedBeforePrinting(self, printJobModel):
+        return (
+            printJobModel.waitsForPrinting
+            and (
+                datetime.datetime.now() - printJobModel.printStartDateTime
+            ).total_seconds()
+            < SECOND_START_IN_SECONDS
+        )
+
+    # A cancel before the printer printed may be a real one, so the job is stored. The
+    # same print starting again right away shows that it was not.
+    def _removeJobCanceledByMistake(self, payload):
+        if self._canceledUnprintedJob == None:
+            return
+        canceledAt, databaseId, printJobModel = self._canceledUnprintedJob
+        self._canceledUnprintedJob = None
+        if (
+            time.monotonic() - canceledAt > RESTART_AFTER_CANCEL_IN_SECONDS
+            or payload.get("origin") != printJobModel.fileOrigin
+            or not PrintJobUtils.isSameFilePath(
+                payload.get("path"), printJobModel.filePathName
+            )
+        ):
+            return
+        self._logger.info(
+            "The print goes on, it was not canceled: removing print job '"
+            + str(databaseId)
+            + "' again"
+        )
+        # Whatever fails here, the print that goes on must still be recorded.
+        try:
+            self._databaseManager.deletePrintJob(databaseId)
+            self._removedSnapshot = CameraManager.buildSnapshotFilename(
+                printJobModel.printStartDateTime
+            )
+            self._cameraManager.deleteSnapshot(self._removedSnapshot)
+            if self._pendingDialogStore.get() == databaseId:
+                self._pendingDialogStore.clear()
+            self._sendDataToClient(dict(action="printJobRemoved", databaseId=databaseId))
+        except Exception as e:
+            self._logger.exception("Could not remove the print job: " + str(e))
+
     # The time spent printing: the stored duration leaves pauses out, the time between
     # start and end does not.
     def _printTimeInSeconds(self, printJobModel):
@@ -2422,6 +2478,7 @@ class PrintJobHistoryExtendedPlugin(
 
         self.alreadyCanceled = False
         self._m118SnapshotTaken = False
+        self._removeJobCanceledByMistake(payload)
 
         # A new print invalidates the previous backfill window: a late usage event must
         # neither land on the job before last nor on the job now running.
@@ -2430,6 +2487,7 @@ class PrintJobHistoryExtendedPlugin(
             self._backfillTargetPrintEndDateTime = None
 
         self._createPrintJobModel(payload)
+        self._currentPrintJobModel.waitsForPrinting = self._printerState == "OPERATIONAL"
         # The event thread lives for the whole print; a connection it kept would be long
         # dead by the time the job is captured.
         self._databaseManager.releaseThreadConnection()
@@ -2628,8 +2686,16 @@ class PrintJobHistoryExtendedPlugin(
         # fails with "server has gone away" before the retry in insertPrintJob is
         # reached), and do not leave one behind for the next print either.
         self._databaseManager.releaseThreadConnection()
+        printJobModel = self._currentPrintJobModel
+        mayGoOn = (
+            printStatus == "canceled"
+            and printJobModel.fileOrigin != FileDestinations.LOCAL
+            and self._endedBeforePrinting(printJobModel)
+        )
         try:
-            self._capturePrintJobData(printStatus, payload)
+            databaseId = self._capturePrintJobData(printStatus, payload)
+            if mayGoOn and databaseId != None:
+                self._canceledUnprintedJob = (time.monotonic(), databaseId, printJobModel)
         finally:
             self._databaseManager.releaseThreadConnection()
             # The job is over, whatever the capture made of it. Anything still arriving
@@ -2782,6 +2848,17 @@ class PrintJobHistoryExtendedPlugin(
                         + "')"
                     )
                     captureThePrint = False
+
+        if (
+            captureThePrint == True
+            and printStatus == "success"
+            and self._endedBeforePrinting(self._currentPrintJobModel)
+        ):
+            self._logger.info(
+                "PrintJob not captured, because the printer has not printed yet: this is "
+                "the end of the print before"
+            )
+            captureThePrint = False
 
         databaseId = None
         payLoadForClient = None
@@ -3020,6 +3097,9 @@ class PrintJobHistoryExtendedPlugin(
 
             for sourceName, takeImage in imageSources:
                 if takeImage() == True:
+                    if snapshotFilename == self._removedSnapshot:
+                        self._cameraManager.deleteSnapshot(snapshotFilename)
+                        return
                     self._logger.info(
                         "Image of the print job taken from the " + sourceName
                     )

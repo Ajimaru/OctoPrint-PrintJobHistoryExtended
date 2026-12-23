@@ -1574,6 +1574,24 @@ $(function () {
                 return;
             }
 
+            // A print reported as canceled goes on, so its job is gone again.
+            if ("printJobRemoved" == data.action) {
+                self.stopFilamentUsagePending();
+                if (
+                    self.printJobToShowAfterStartup != null &&
+                    self.printJobToShowAfterStartup.databaseId == data.databaseId
+                ) {
+                    self.printJobToShowAfterStartup = null;
+                }
+                var removedJob = self.printJobForEditing();
+                if (removedJob != null && removedJob.databaseId() == data.databaseId) {
+                    self.printJobEditDialog.closeDialog();
+                }
+                self.printJobHistoryExtendedTableHelper.reloadItems();
+                self.calendar.load();
+                return;
+            }
+
             // The image is taken after the job was stored, in the background, so the dialog
             // shown after the print may still show "no image" when it arrives.
             if ("printJobImageUpdated" == data.action) {

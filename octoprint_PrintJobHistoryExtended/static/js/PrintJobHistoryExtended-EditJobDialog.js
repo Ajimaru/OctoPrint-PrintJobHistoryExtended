@@ -675,10 +675,14 @@ function PrintJobHistoryExtendedEditDialog() {
      * hang on screen.
      */
     this.closeDialog = function () {
+        var modal = self.editPrintJobItemDialog.data("modal");
         var visible = self.editPrintJobItemDialog.hasClass("in");
         if (visible == true) {
             self._discardChangeSnapshot();
             self.editPrintJobItemDialog.modal("hide");
+        } else if (modal != null && modal.isShown == true) {
+            // still fading in, which nothing can stop: close it once it is there
+            self.editPrintJobItemDialog.one("shown", self.closeDialog);
         }
     };
 
