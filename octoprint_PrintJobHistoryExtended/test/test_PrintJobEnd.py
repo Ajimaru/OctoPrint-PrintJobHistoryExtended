@@ -39,15 +39,16 @@ def createPlugin():
     plugin._databaseManager = mock.Mock()
     plugin._backfillLock = threading.Lock()
     plugin._currentPrintJobModel = None
+    plugin._unprintedStart = None
     return plugin
 
 
-def createStartedPrintJob():
+def createStartedPrintJob(origin="local", path="folder/Rocket.gcode"):
     printJob = PrintJobModel()
     printJob.printStartDateTime = PRINT_START
-    printJob.fileOrigin = "local"
-    printJob.fileName = "Rocket.gcode"
-    printJob.filePathName = "folder/Rocket.gcode"
+    printJob.fileOrigin = origin
+    printJob.fileName = path.rsplit("/", 1)[-1]
+    printJob.filePathName = path
     printJob.fileSize = 1354541
     return printJob
 
@@ -955,7 +956,7 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
             createSpoolManager(jobFilamentUsage={"tool0": {"length": 310.0}})
         )
         plugin._readFilePreviewImage = mock.Mock(return_value=b"png-bytes")
-        printJob = createStartedPrintJob()
+        printJob = createStartedPrintJob("printer", "rocket.gcode.3mf")
         plugin._currentPrintJobModel = printJob
 
         plugin._rememberFileDataAtStart(printJob, "printer", "rocket.gcode.3mf")
@@ -972,7 +973,7 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
             metadata={"analysis": {"filament": {"tool0": {"length": 397.0}}}},
         )
         plugin._readFilePreviewImage = mock.Mock(return_value=None)
-        printJob = createStartedPrintJob()
+        printJob = createStartedPrintJob("printer", "rocket_PLA_6m53s.gcode")
         plugin._currentPrintJobModel = printJob
 
         plugin._rememberFileDataAtStart(printJob, "printer", "rocket_PLA_6m53s.gcode")
@@ -983,7 +984,7 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
     def test_failingStartReadIsNoError(self):
         plugin = createPluginWithSpoolManager(createSpoolManager())
         plugin._readJobFilamentUsageFromPeer = mock.Mock(side_effect=RuntimeError("boom"))
-        printJob = createStartedPrintJob()
+        printJob = createStartedPrintJob("printer", "a.3mf")
         plugin._currentPrintJobModel = printJob
 
         plugin._rememberFileDataAtStart(printJob, "printer", "a.3mf")
@@ -995,7 +996,7 @@ class ConnectorPrintJobTestCase(unittest.TestCase):
             createSpoolManager(jobFilamentUsage={"tool0": {"length": 310.0}})
         )
         plugin._readFilePreviewImage = mock.Mock()
-        printJob = createStartedPrintJob()
+        printJob = createStartedPrintJob("printer", "rocket.gcode.3mf")
         plugin._currentPrintJobModel = createStartedPrintJob()  # the next print already
 
         plugin._rememberFileDataAtStart(printJob, "printer", "rocket.gcode.3mf")
@@ -1185,7 +1186,7 @@ class SlicerSettingsTestCase(unittest.TestCase):
         )
         plugin._readFilePreviewImage = mock.Mock(return_value=b"png-bytes")
         plugin._readPrinterFileSlicerSettings = mock.Mock(return_value="; a = 1\n")
-        printJob = createStartedPrintJob()
+        printJob = createStartedPrintJob("printer", "rocket.gcode.3mf")
         plugin._currentPrintJobModel = printJob
 
         plugin._rememberFileDataAtStart(printJob, "printer", "rocket.gcode.3mf")
@@ -1203,7 +1204,7 @@ class SlicerSettingsTestCase(unittest.TestCase):
         plugin._readPrinterFileSlicerSettings = mock.Mock(
             side_effect=RuntimeError("ftps")
         )
-        printJob = createStartedPrintJob()
+        printJob = createStartedPrintJob("printer", "rocket.gcode.3mf")
         plugin._currentPrintJobModel = printJob
 
         plugin._rememberFileDataAtStart(printJob, "printer", "rocket.gcode.3mf")

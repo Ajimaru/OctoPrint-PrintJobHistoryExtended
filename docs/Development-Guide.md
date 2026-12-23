@@ -105,6 +105,13 @@ flowchart LR
   `PrintDone`, `PrintFailed` and `PrintCancelled` finish it: the capture mode and the minimum
   duration decide whether it is stored, then the slicer settings, image, filament,
   temperatures and costs are added and the job is saved.
+- **The file of a print on the printer:** a connector may report one start twice, the second
+  time without the file's folder and size, so the first start counts until the printer prints.
+  A print started at the printer is reported under the name of the job before, or as `???`;
+  the file the connector selects next (`FileSelected` without an owner) becomes the job's.
+  Reports of other plugins match with or without the folder. A file missing in the printer's
+  listing is read where the connector says it is; only when the printer refuses it (`550`),
+  the newest file of that name in any folder is taken.
 - **Filament after the fact:** SpoolManagerExtended books the usage after the print and sends
   `plugin_spoolmanagerextended_print_job_usage_booked`; the plugin then updates filament and
   cost of the stored job and tells the browser (`filamentUsageArrived`).

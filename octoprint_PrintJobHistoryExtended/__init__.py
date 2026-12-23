@@ -41,6 +41,8 @@ from .api.PrintJobHistoryExtendedAPI import PrintJobHistoryExtendedAPI
 from .CameraManager import CameraManager
 from .common.PendingDialogStore import PendingDialogStore
 from .common.PrinterFileSlicerSettings import (
+    findNewestFileNamed,
+    isRefusedByPrinter,
     readSlicerSettingsFromStream,
     resolvePrinterFilePath,
 )
@@ -83,6 +85,9 @@ TECHNICAL_LOG_MAX_BYTES = 60000
 # How long after PRINT_STARTED a printer-hosted file is read for the fallback the capture
 # needs when the printer is gone by then (see _rememberFileDataAtStartAsync).
 REMEMBER_FILE_DATA_DELAY_IN_SECONDS = 30
+
+# A print reported as started again within this time, before it printed, is the same one.
+SECOND_START_IN_SECONDS = 600
 
 # OctoPrint's printer states of a print, from its start to its end.
 PRINTING_STATES = (
@@ -199,6 +204,8 @@ class PrintJobHistoryExtendedPlugin(
 
         # OTHER STUFF
         self._currentPrintJobModel = None
+        # The last start (monotonic clock, payload) as long as its print has not printed
+        self._unprintedStart = None
         # The printer asked for the snapshot of the running print (M118) and got one
         self._m118SnapshotTaken = False
 
@@ -1533,7 +1540,8 @@ class PrintJobHistoryExtendedPlugin(
             and StringUtils.isNotEmpty(printJobModel.filePathName)
             and self._isPlaceholderFilePath(reportedPath) == False
             and self._isPlaceholderFilePath(printJobModel.filePathName) == False
-            and reportedPath != printJobModel.filePathName
+            and PrintJobUtils.isSameFilePath(reportedPath, printJobModel.filePathName)
+            == False
         ):
             self._logger.warning(
                 "Usage report is for '"
@@ -2313,6 +2321,8 @@ class PrintJobHistoryExtendedPlugin(
     # for a print that is canceled during a pause, its printer just turns operational.
     # Every other connector goes through CANCELLING and reports the end before that.
     def _trackPrinterState(self, stateId):
+        if stateId == "PRINTING":
+            self._unprintedStart = None
         printJobModel = self._currentPrintJobModel
         if printJobModel == None:
             return
@@ -2365,7 +2375,27 @@ class PrintJobHistoryExtendedPlugin(
             return True
         return printJobModel.fileOrigin == payload.get(
             "origin"
-        ) and printJobModel.filePathName == payload.get("path")
+        ) and PrintJobUtils.isSameFilePath(
+            printJobModel.filePathName, payload.get("path")
+        )
+
+    # A connector may report one start twice, the second time without folder and size of
+    # its file. The first one counts then.
+    def _startPayload(self, payload):
+        now = time.monotonic()
+        if self._unprintedStart != None:
+            startedAt, firstPayload = self._unprintedStart
+            if (
+                now - startedAt < SECOND_START_IN_SECONDS
+                and payload.get("origin") == firstPayload.get("origin")
+                and payload.get("origin") != FileDestinations.LOCAL
+                and PrintJobUtils.isSameFilePath(
+                    payload.get("path"), firstPayload.get("path")
+                )
+            ):
+                payload = firstPayload
+        self._unprintedStart = (now, payload)
+        return payload
 
     # The time spent printing: the stored duration leaves pauses out, the time between
     # start and end does not.
@@ -2377,6 +2407,7 @@ class PrintJobHistoryExtendedPlugin(
         )
 
     def _printJobStarted(self, payload):
+        payload = self._startPayload(payload)
         if self._isCurrentPrintJobStartedAgain(payload):
             self._logger.info("PrintJob '" + payload["name"] + "' goes on")
             self._endPause(self._currentPrintJobModel)
@@ -2438,8 +2469,12 @@ class PrintJobHistoryExtendedPlugin(
         self, printJobModel, fileOrigin, filePath, delayInSeconds=0
     ):
         time.sleep(delayInSeconds)
-        # Over already: the capture has read the file itself, or found it gone
-        if self._currentPrintJobModel is not printJobModel:
+        # Over already: the capture has read the file itself, or found it gone. Or of
+        # another file after all, which is read on its own.
+        if (
+            self._currentPrintJobModel is not printJobModel
+            or printJobModel.filePathName != filePath
+        ):
             return
         try:
             calculatedFilament = self._readJobFilamentUsageFromPeer(fileOrigin, filePath)
@@ -2448,15 +2483,12 @@ class PrintJobHistoryExtendedPlugin(
                     self._readFileMetaData(fileOrigin, filePath)
                 )
             printJobModel.calculatedFilamentAtStart = calculatedFilament
-            printJobModel.previewImageAtStart = self._readFilePreviewImage(
-                fileOrigin, filePath
-            )
         except Exception as e:
             self._logger.warning(
                 "Could not read the file data at the start of the print: " + str(e)
             )
-        # Last and on its own: it downloads the whole file, and failing must not cost the
-        # data read above.
+        # On its own: it downloads the whole file, and failing must not cost the other
+        # data.
         try:
             printJobModel.slicerSettingsAtStart = self._readPrinterFileSlicerSettings(
                 fileOrigin, filePath
@@ -2465,6 +2497,10 @@ class PrintJobHistoryExtendedPlugin(
             self._logger.warning(
                 "Could not read the slicer settings at the start of the print: " + str(e)
             )
+        # Last: the download may have found the file in another folder
+        printJobModel.previewImageAtStart = self._readFilePreviewImage(
+            fileOrigin, printJobModel.filePathName
+        )
 
     # Slicer settings of the job: parsed from a local file, otherwise the ones read from a
     # printer-hosted file at the start of the print. Without expressions there is nothing
@@ -2505,9 +2541,6 @@ class PrintJobHistoryExtendedPlugin(
             )
             return None
 
-        filePath = resolvePrinterFilePath(
-            lambda path: self._file_manager.file_exists(fileOrigin, path), filePath
-        )
         plate = 1
         try:
             currentJob = self._printer.current_job
@@ -2516,7 +2549,7 @@ class PrintJobHistoryExtendedPlugin(
             pass
 
         startTime = time.monotonic()
-        stream = self._file_manager.read_file(fileOrigin, filePath)
+        filePath, stream = self._openPrinterFile(fileOrigin, filePath)
         settingsAsText = readSlicerSettingsFromStream(
             stream, plate, slicerSettingsExpressions, self._logger
         )
@@ -2533,6 +2566,41 @@ class PrintJobHistoryExtendedPlugin(
             )
         )
         return settingsAsText
+
+    # The path and content of a printer-hosted file. The printer may name it without its
+    # folder, and the listing may lack a new one: only a file it refuses is searched.
+    def _openPrinterFile(self, fileOrigin, filePath):
+        filePath = resolvePrinterFilePath(
+            lambda path: self._file_manager.file_exists(fileOrigin, path), filePath
+        )
+        connection = getattr(self._printer, "_connection", None)
+        if (
+            connection == None
+            or "/" in filePath
+            or self._file_manager.file_exists(fileOrigin, filePath)
+        ):
+            return filePath, self._file_manager.read_file(fileOrigin, filePath)
+
+        printerFile = None
+        try:
+            return filePath, connection.download_printer_file(filePath)
+        except Exception as e:
+            if isRefusedByPrinter(e):
+                printerFile = findNewestFileNamed(
+                    connection.get_printer_files(), filePath
+                )
+            if printerFile == None:
+                raise
+
+        stream = self._file_manager.read_file(fileOrigin, printerFile.path)
+        self._logger.info(
+            "The job '" + filePath + "' is the file '" + printerFile.path + "'"
+        )
+        printJobModel = self._currentPrintJobModel
+        if printJobModel != None and printJobModel.filePathName == filePath:
+            printJobModel.filePathName = printerFile.path
+            printJobModel.fileSize = printerFile.size
+        return printerFile.path, stream
 
     # The Bambu connector adopts a print it finds already running as path and name "???"
     def _isPlaceholderFilePath(self, filePath):
@@ -2576,34 +2644,58 @@ class PrintJobHistoryExtendedPlugin(
     # start reported again, after a pause, may name it earlier. Returns whether it was
     # taken.
     def _adoptFileFromPayload(self, payload):
-        printJobModel = self._currentPrintJobModel
         if (
             payload == None
-            or self._isPlaceholderFilePath(printJobModel.filePathName) == False
+            or self._isPlaceholderFilePath(self._currentPrintJobModel.filePathName)
+            == False
         ):
             return False
-        endPath = payload.get("path")
-        if self._isPlaceholderFilePath(endPath):
+        return self._takeFileFromPayload(payload)
+
+    # A print started at the printer is reported before its file is known, the connector
+    # selects the right one after that. A selection with an owner is a user's.
+    def _fileSelected(self, payload):
+        printJobModel = self._currentPrintJobModel
+        if (
+            printJobModel == None
+            or printJobModel.fileOrigin == FileDestinations.LOCAL
+            or payload.get("owner") != None
+            or PrintJobUtils.isSameFilePath(
+                payload.get("path"), printJobModel.filePathName
+            )
+        ):
+            return
+        if self._takeFileFromPayload(payload):
+            self._rememberFileDataAtStartAsync(printJobModel)
+
+    def _takeFileFromPayload(self, payload):
+        filePath = payload.get("path")
+        if self._isPlaceholderFilePath(filePath):
             return False
 
+        printJobModel = self._currentPrintJobModel
         self._logger.info(
-            "The print job started without its file ('"
+            "The print job started as '"
             + str(printJobModel.filePathName)
-            + "'), taking '"
-            + str(endPath)
-            + "' from a later event"
+            + "', its file is '"
+            + str(filePath)
+            + "'"
         )
-        printJobModel.filePathName = endPath
-        endName = payload.get("name")
+        printJobModel.filePathName = filePath
+        fileName = payload.get("name")
         printJobModel.fileName = (
-            endName
-            if self._isPlaceholderFilePath(endName) == False
-            else os.path.basename(endPath)
+            fileName
+            if self._isPlaceholderFilePath(fileName) == False
+            else os.path.basename(filePath)
         )
         if payload.get("origin") != None:
             printJobModel.fileOrigin = payload.get("origin")
         if payload.get("size") != None:
             printJobModel.fileSize = payload.get("size")
+        # these were read from the file named before
+        printJobModel.calculatedFilamentAtStart = None
+        printJobModel.previewImageAtStart = None
+        printJobModel.slicerSettingsAtStart = None
         return True
 
     # The end event is supposed to name the file, but after a printer error OctoPrint
@@ -2615,6 +2707,12 @@ class PrintJobHistoryExtendedPlugin(
     def _completePayloadFromJobStart(self, payload):
         completedPayload = dict(payload) if payload != None else {}
         printJobModel = self._currentPrintJobModel
+        if PrintJobUtils.isSameFilePath(
+            completedPayload.get("path"), printJobModel.filePathName
+        ):
+            # the end may name it without folder and size
+            completedPayload["path"] = printJobModel.filePathName
+            completedPayload["size"] = printJobModel.fileSize
         missingKeys = []
         for key, startValue in [
             ("origin", printJobModel.fileOrigin),
@@ -3266,6 +3364,9 @@ class PrintJobHistoryExtendedPlugin(
 
         elif Events.PRINT_STARTED == event:
             self._printJobStarted(payload)
+
+        elif Events.FILE_SELECTED == event:
+            self._fileSelected(payload)
 
         elif Events.PRINTER_STATE_CHANGED == event:
             self._trackPrinterState(payload.get("state_id"))

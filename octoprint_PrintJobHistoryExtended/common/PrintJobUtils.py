@@ -17,6 +17,24 @@ def isPlaceholderFilePath(filePath):
     return StringUtils.isEmpty(filePath) or filePath == PLACEHOLDER_FILE_PATH
 
 
+# True when both paths can name the same file. A connector may name a job without the
+# folder of its file, and append ".3mf" to the name of a plain G-code file.
+def isSameFilePath(filePath, otherFilePath):
+    """Return whether two paths name one file, even if one of them lacks the folder."""
+    if isPlaceholderFilePath(filePath) or isPlaceholderFilePath(otherFilePath):
+        return False
+    return _isShortFormOf(filePath, otherFilePath) or _isShortFormOf(
+        otherFilePath, filePath
+    )
+
+
+def _isShortFormOf(reportedPath, filePath):
+    names = [reportedPath]
+    if reportedPath.endswith(".3mf"):
+        names.append(reportedPath[: -len(".3mf")])
+    return any(filePath == name or filePath.endswith("/" + name) for name in names)
+
+
 # The storage a job belongs to. A job without an origin is a csv import, and those are
 # assumed local - so whoever asks has to go through here instead of comparing the raw
 # value, or a missing origin would end up pointing at the printer.
