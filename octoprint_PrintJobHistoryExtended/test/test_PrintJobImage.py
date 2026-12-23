@@ -90,6 +90,7 @@ def createPlugin(settings=None, fileManager=None):
     plugin._currentPrintJobModel = PrintJobModel()
     plugin._currentPrintJobModel.printStartDateTime = PRINT_START
     plugin._m118SnapshotTaken = False
+    plugin._removedSnapshot = None
     return plugin
 
 

@@ -40,6 +40,9 @@ def createPlugin():
     plugin._backfillLock = threading.Lock()
     plugin._currentPrintJobModel = None
     plugin._unprintedStart = None
+    plugin._printerState = None
+    plugin._canceledUnprintedJob = None
+    plugin._removedSnapshot = None
     return plugin
 
 

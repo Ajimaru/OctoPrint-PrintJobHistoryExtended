@@ -105,6 +105,13 @@ flowchart LR
   `PrintDone`, `PrintFailed` and `PrintCancelled` finish it: the capture mode and the minimum
   duration decide whether it is stored, then the slicer settings, image, filament,
   temperatures and costs are added and the job is saved.
+- **An end before the print:** until the printer prints, the Bambu connector may report the
+  end of the print before as the end of the new one, and then its start again. That a print is
+  done is ignored as long as the printer has not reported `PRINTING`, for up to ten minutes
+  after the start. A cancel may be a real one, so it is stored and removed again
+  (`printJobRemoved`) when the same print starts within a minute. Both only apply to a print
+  that started while the printer was `OPERATIONAL`; the other connectors change the state
+  first, and a print found running after a reconnect may have printed before.
 - **The file of a print on the printer:** a connector may report one start twice, the second
   time without the file's folder and size, so the first start counts until the printer prints.
   A print started at the printer is reported under the name of the job before, or as `???`;
