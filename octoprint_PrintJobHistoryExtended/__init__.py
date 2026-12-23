@@ -13,6 +13,8 @@ import shutil
 import sqlite3
 import threading
 import time
+from concurrent.futures import Future
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from urllib.request import pathname2url
 
 import flask
@@ -90,6 +92,9 @@ REMEMBER_FILE_DATA_DELAY_IN_SECONDS = 30
 SECOND_START_IN_SECONDS = 600
 # A print canceled before it printed goes on when it starts again within this time.
 RESTART_AFTER_CANCEL_IN_SECONDS = 60
+
+# How long the end of a print waits for a snapshot of the M118 command still in progress.
+M118_SNAPSHOT_TIMEOUT_IN_SECONDS = 30
 
 # OctoPrint's printer states of a print, from its start to its end.
 PRINTING_STATES = (
@@ -216,6 +221,8 @@ class PrintJobHistoryExtendedPlugin(
         self._removedSnapshot = None
         # The printer asked for the snapshot of the running print (M118) and got one
         self._m118SnapshotTaken = False
+        # Whether that snapshot succeeds, known once the webcam has answered
+        self._m118SnapshotResult = None
 
         self.alreadyCanceled = False
 
@@ -2478,6 +2485,7 @@ class PrintJobHistoryExtendedPlugin(
 
         self.alreadyCanceled = False
         self._m118SnapshotTaken = False
+        self._m118SnapshotResult = None
         self._removeJobCanceledByMistake(payload)
 
         # A new print invalidates the previous backfill window: a late usage event must
@@ -3045,12 +3053,14 @@ class PrintJobHistoryExtendedPlugin(
 
         # The printer asked for this snapshot while printing, at the moment the gcode
         # chose for it. A snapshot from the end of the print would only be a worse one.
-        if (
-            imageSource == SettingsKeys.KEY_IMAGE_SOURCE_CAMERA
-            and self._m118SnapshotTaken == True
-        ):
-            self._logger.info("Keeping the snapshot the printer asked for with M118")
-            return
+        runningM118Snapshot = None
+        if imageSource == SettingsKeys.KEY_IMAGE_SOURCE_CAMERA:
+            m118SnapshotResult = self._m118SnapshotResult
+            if m118SnapshotResult != None and not m118SnapshotResult.done():
+                runningM118Snapshot = m118SnapshotResult
+            elif self._m118SnapshotTaken == True:
+                self._logger.info("Keeping the snapshot the printer asked for with M118")
+                return
 
         snapshotFilename = CameraManager.buildSnapshotFilename(
             self._currentPrintJobModel.printStartDateTime
@@ -3064,10 +3074,22 @@ class PrintJobHistoryExtendedPlugin(
                 payload.get("origin"),
                 payload.get("path"),
                 self._currentPrintJobModel.previewImageAtStart,
+                runningM118Snapshot,
             ),
         )
         thread.daemon = True
         thread.start()
+
+    # The webcam may still be busy with the snapshot of the M118 command when the print
+    # ends. One from an earlier M118 command stays, should this one fail.
+    def _waitForM118Snapshot(self, runningM118Snapshot):
+        earlierSnapshotTaken = self._m118SnapshotTaken
+        self._logger.info("Waiting for the snapshot the printer asked for with M118")
+        try:
+            success = runningM118Snapshot.result(M118_SNAPSHOT_TIMEOUT_IN_SECONDS)
+        except FutureTimeoutError:
+            success = False
+        return success == True or earlierSnapshotTaken
 
     # Takes the image from the chosen source and, when that one has none to give, from the
     # other one: an entry with the second best image is worth more than one without any.
@@ -3078,6 +3100,7 @@ class PrintJobHistoryExtendedPlugin(
         fileOrigin,
         filePath,
         previewImageAtStart=None,
+        runningM118Snapshot=None,
     ):
         try:
             webcam = (
@@ -3094,6 +3117,12 @@ class PrintJobHistoryExtendedPlugin(
                 imageSources = [webcam, filePreview]
             else:
                 imageSources = [filePreview, webcam]
+            if runningM118Snapshot != None:
+                m118Snapshot = (
+                    "webcam, as asked for with M118",
+                    lambda: self._waitForM118Snapshot(runningM118Snapshot),
+                )
+                imageSources.insert(0, m118Snapshot)
 
             for sourceName, takeImage in imageSources:
                 if takeImage() == True:
@@ -3310,6 +3339,7 @@ class PrintJobHistoryExtendedPlugin(
             return
 
         printStartDateTime = printJobModel.printStartDateTime
+        snapshotResult = Future()
 
         def snapshotTaken(success):
             # only for the print that asked, should the next one have started meanwhile
@@ -3320,7 +3350,9 @@ class PrintJobHistoryExtendedPlugin(
                 and currentPrintJobModel.printStartDateTime == printStartDateTime
             ):
                 self._m118SnapshotTaken = True
+            snapshotResult.set_result(success)
 
+        self._m118SnapshotResult = snapshotResult
         self._logger.info(
             "M118 command enabled for taking snapshot. Try to capture image!"
         )

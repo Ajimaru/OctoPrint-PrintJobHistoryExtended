@@ -14,6 +14,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import types
 import unittest
 from unittest import mock
@@ -90,6 +91,7 @@ def createPlugin(settings=None, fileManager=None):
     plugin._currentPrintJobModel = PrintJobModel()
     plugin._currentPrintJobModel.printStartDateTime = PRINT_START
     plugin._m118SnapshotTaken = False
+    plugin._m118SnapshotResult = None
     plugin._removedSnapshot = None
     return plugin
 
@@ -193,7 +195,8 @@ class GrabImageTest(unittest.TestCase):
         kwargs = threadClass.call_args.kwargs
         self.assertEqual(plugin._grabImageInBackground, kwargs["target"])
         self.assertEqual(
-            ("thumbnail", SNAPSHOT_FILENAME, "printer", "a.3mf", None), kwargs["args"]
+            ("thumbnail", SNAPSHOT_FILENAME, "printer", "a.3mf", None, None),
+            kwargs["args"],
         )
         threadClass.return_value.start.assert_called_once()
 
@@ -416,6 +419,86 @@ class M118ActionTest(unittest.TestCase):
         callback(True)
 
         self.assertFalse(plugin._m118SnapshotTaken)
+
+
+class PrintEndsDuringM118SnapshotTest(unittest.TestCase):
+    # the print is over before the webcam has answered the M118 command
+    def setUp(self):
+        self.plugin = createPlugin(
+            {"imageSourceAfterPrint": "camera", "takeSnapshotOnM118Commnd": True}
+        )
+        self.plugin._cameraManager.takeSnapshot.return_value = True
+        self.answerWebcam = self.requestSnapshot()
+
+    def requestSnapshot(self):
+        self.plugin.on_receivedActionHook(
+            None, "//action:pjhTakeSnapshot", "pjhTakeSnapshot"
+        )
+        return self.plugin._cameraManager.takeSnapshotAsync.call_args.args[2]
+
+    def endPrint(self, whileWaiting):
+        # the end of the print hands over to its thread, then the webcam answers
+        with mock.patch.object(pluginModule.threading, "Thread") as threadClass:
+            self.plugin._grabImage({"origin": "local", "path": "a.gcode"})
+        threadClass.assert_called_once()
+        whileWaiting()
+        self.plugin._grabImageInBackground(*threadClass.call_args.kwargs["args"])
+
+    def test_snapshotInProgressIsKept(self):
+        self.endPrint(lambda: self.answerWebcam(True))
+
+        self.plugin._cameraManager.takeSnapshot.assert_not_called()
+        self.plugin._sendDataToClient.assert_called_once_with(
+            {"action": "printJobImageUpdated", "snapshotFilename": SNAPSHOT_FILENAME}
+        )
+
+    def test_waitsUntilTheWebcamAnswers(self):
+        timer = threading.Timer(0.2, self.answerWebcam, [True])
+
+        self.endPrint(timer.start)
+
+        self.plugin._cameraManager.takeSnapshot.assert_not_called()
+
+    def test_keptAlthoughTheNextPrintHasStarted(self):
+        def startNextPrint():
+            nextPrint = PrintJobModel()
+            nextPrint.printStartDateTime = PRINT_START + datetime.timedelta(hours=1)
+            self.plugin._currentPrintJobModel = nextPrint
+            self.plugin._m118SnapshotResult = None
+            self.answerWebcam(True)
+
+        self.endPrint(startNextPrint)
+
+        self.plugin._cameraManager.takeSnapshot.assert_not_called()
+
+    def test_failedSnapshotIsReplaced(self):
+        self.endPrint(lambda: self.answerWebcam(False))
+
+        self.plugin._cameraManager.takeSnapshot.assert_called_once_with(SNAPSHOT_FILENAME)
+
+    def test_silentWebcamDoesNotBlockForever(self):
+        with mock.patch.object(pluginModule, "M118_SNAPSHOT_TIMEOUT_IN_SECONDS", 0.01):
+            self.endPrint(lambda: None)
+
+        self.plugin._cameraManager.takeSnapshot.assert_called_once_with(SNAPSHOT_FILENAME)
+
+    def test_earlierSnapshotStaysWhenTheLastOneFails(self):
+        self.answerWebcam(True)
+        answerSecondRequest = self.requestSnapshot()
+
+        self.endPrint(lambda: answerSecondRequest(False))
+
+        self.plugin._cameraManager.takeSnapshot.assert_not_called()
+
+    def test_previewAsSourceDoesNotWait(self):
+        self.plugin._settings = FakeSettings({"imageSourceAfterPrint": "thumbnail"})
+        self.plugin._takePreviewImage = mock.Mock(return_value=True)
+        self.plugin._waitForM118Snapshot = mock.Mock()
+
+        self.endPrint(lambda: None)
+
+        self.plugin._waitForM118Snapshot.assert_not_called()
+        self.plugin._takePreviewImage.assert_called_once()
 
 
 class CameraManagerTest(unittest.TestCase):
