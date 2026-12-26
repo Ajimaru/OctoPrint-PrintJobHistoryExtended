@@ -3848,11 +3848,13 @@ class PrintJobHistoryExtendedPlugin(
                 "js/jquery.datetimepicker.full.min.js",
                 "js/TableItemHelper.js",
                 "js/ResetSettingsUtilV3.js",
+                "js/settings_help.js",
             ],
             css=[
                 "css/PrintJobHistoryExtended.css",
                 "css/jquery.datetimepicker.min.css",
                 "css/quill.snow.css",
+                "css/settings_help.css",
             ],
         )
 

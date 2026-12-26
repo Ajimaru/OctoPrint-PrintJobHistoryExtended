@@ -56,6 +56,7 @@ dependencies are `peewee`, `pillow`, and `pymysql` with `cryptography` for MySQL
 | `static/js/PrintJobHistoryExtended.js` | Main view model: table, dialogs, settings, plugin messages. |
 | `static/js/PrintJobHistoryExtended-*.js` | API client and one file per dialog (edit, statistic, compare, import, plugin check, message, legacy migration). |
 | `static/js/TableItemHelper.js`, `ResetSettingsUtilV3.js` | Paging, sorting and filtering of the table; the settings reset button. |
+| `static/js/settings_help.js`                             | The "?" icons with help texts in the settings (`help()` macro in the template). |
 | `test/` | pytest suite. |
 | `3rdPartySoftware/` | Sources of the bundled Quill, Day.js and jQuery DateTimePicker, see `THIRD_PARTY_NOTICES.md`. |
 | `translations/`     | Babel catalogs (see `translations/README.txt`).                                               |
