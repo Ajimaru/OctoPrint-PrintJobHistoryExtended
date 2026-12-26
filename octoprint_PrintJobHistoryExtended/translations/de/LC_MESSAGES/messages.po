@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-PrintJobHistoryExtended 2.0.0a3.dev1\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-19 19:05+0100\n"
+"POT-Creation-Date: 2026-12-26 15:27+0100\n"
 "PO-Revision-Date: 2026-12-04 16:26+0100\n"
 "Last-Translator: Ajimaru\n"
 "Language: de\n"
@@ -125,7 +125,7 @@ msgstr "Technisches Log des Druckauftrags"
 msgid "Maintenance report of the print job"
 msgstr "Wartungsbericht des Druckauftrags"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:690
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:694
 msgid ""
 "There are unsaved changes.\n"
 "\n"
@@ -135,15 +135,15 @@ msgstr ""
 "\n"
 "Verwerfen und den Dialog schließen?"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:739
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:743
 msgid "Required fields: file name, start/end date and time, duration."
 msgstr "Pflichtfelder: Dateiname, Start-/Enddatum mit Uhrzeit, Dauer."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:779
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:783
 msgid "Do you really want to delete the print job?"
 msgstr "Willst du den Druckauftrag wirklich löschen?"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:882
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:886
 msgid ""
 "There are unsaved changes.\n"
 "\n"
@@ -153,11 +153,11 @@ msgstr ""
 "\n"
 "Verwerfen und diese Datei zum Drucken auswählen?"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:916
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:920
 msgid "Checking whether the file is still there..."
 msgstr "Prüfe, ob die Datei noch vorhanden ist…"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:918
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:922
 msgid ""
 "Could not check whether the file is still there. Reopen the dialog to try"
 " again."
@@ -165,12 +165,12 @@ msgstr ""
 "Konnte nicht prüfen, ob die Datei noch vorhanden ist. Öffne den Dialog "
 "erneut, um es noch einmal zu versuchen."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:922
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:926
 #, python-format
 msgid "Print file: %(path)s"
 msgstr "Druckdatei: %(path)s"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:924
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:928
 msgid ""
 "Selecting not possible! The printer never reported which file it was "
 "printing."
@@ -178,43 +178,43 @@ msgstr ""
 "Auswahl nicht möglich! Der Drucker hat nie gemeldet, welche Datei er "
 "druckt."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:928
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:932
 msgid "Selecting not possible! This print job is no longer in the database."
 msgstr ""
 "Auswahl nicht möglich! Dieser Druckauftrag ist nicht mehr in der "
 "Datenbank."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:932
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:936
 msgid "Selecting not possible! The storage could not work out where this file is."
 msgstr ""
 "Auswahl nicht möglich! Der Speicher konnte nicht ermitteln, wo diese "
 "Datei liegt."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:937
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:941
 #, python-format
 msgid "Selecting not possible! File not found in %(path)s"
 msgstr "Auswahl nicht möglich! Datei nicht gefunden in %(path)s"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:948
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:952
 msgid "Do you really want to delete the image?"
 msgstr "Willst du das Bild wirklich löschen?"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:964
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:968
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:593
 msgid "Capture"
 msgstr "Aufnehmen"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:965
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:969
 msgid "Take snapshot"
 msgstr "Schnappschuss machen"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:983
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:987
 msgid "Camera settings are not loaded yet. Try again in a moment."
 msgstr ""
 "Die Kameraeinstellungen sind noch nicht geladen. Versuche es gleich noch "
 "einmal."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1000
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1004
 msgid ""
 "Camera-Error: Please make sure that both stream- and snapshot-url is "
 "configured in your camera-settings"
@@ -222,16 +222,16 @@ msgstr ""
 "Kamerafehler: Stelle sicher, dass in den Kameraeinstellungen sowohl die "
 "Stream- als auch die Snapshot-URL eingetragen sind."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1035
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1039
 msgid "The snapshot URL did not return an image. Check your camera settings."
 msgstr "Die Snapshot-URL hat kein Bild geliefert. Prüfe deine Kameraeinstellungen."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1046
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1087
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1050
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1091
 msgid "Something went wrong. Try again!"
 msgstr "Etwas ist schiefgelaufen. Versuche es erneut!"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1048
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1052
 msgid ""
 "Not allowed to test the camera URL. Log in again as an administrator and "
 "retry."
@@ -239,14 +239,14 @@ msgstr ""
 "Keine Berechtigung, die Kamera-URL zu testen. Melde dich erneut als "
 "Administrator an und versuche es noch einmal."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1057
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1061
 #, python-format
 msgid "Could not test the camera URL (HTTP %(status)s). Try again!"
 msgstr ""
 "Die Kamera-URL konnte nicht getestet werden (HTTP %(status)s). Versuche "
 "es erneut!"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1082
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended-EditJobDialog.js:1086
 msgid "Snapshot captured!"
 msgstr "Schnappschuss aufgenommen!"
 
@@ -306,14 +306,15 @@ msgstr "Schlüssel"
 
 #: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:559
 #: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:561
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:564
 msgid "unknown"
 msgstr "unbekannt"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:666
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:668
 msgid "Do you really want to delete all Print Job History data?"
 msgstr "Willst du wirklich alle Daten des Druckverlaufs löschen?"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:672
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:674
 #, python-format
 msgid ""
 "WARNING: an external database is in use.\n"
@@ -330,137 +331,139 @@ msgstr ""
 "\n"
 "Willst du wirklich fortfahren?"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:741
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:754
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:743
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:756
 #, python-format
 msgid "Connection failed: %(error)s"
 msgstr "Verbindung fehlgeschlagen: %(error)s"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:751
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:753
 msgid "Connection successful."
 msgstr "Verbindung erfolgreich."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:771
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:773
 msgid "Testing connection..."
 msgstr "Teste Verbindung…"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:781
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:783
 msgid "Connection test failed. See OctoPrint.log for details."
 msgstr "Verbindungstest fehlgeschlagen. Details stehen in octoprint.log."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:800
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:802
 msgid "Copying data..."
 msgstr "Kopiere Daten…"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:810
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:812
 #, python-format
 msgid "Copied %(count)s print job."
 msgid_plural "Copied %(count)s print jobs."
 msgstr[0] "%(count)s Druckauftrag kopiert."
 msgstr[1] "%(count)s Druckaufträge kopiert."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:822
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:824
 #, python-format
 msgid "The external database now holds %(count)s print job in total."
 msgid_plural "The external database now holds %(count)s print jobs in total."
 msgstr[0] "Die externe Datenbank enthält jetzt insgesamt %(count)s Druckauftrag."
 msgstr[1] "Die externe Datenbank enthält jetzt insgesamt %(count)s Druckaufträge."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:836
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:838
 #, python-format
 msgid "Copy failed: %(error)s"
 msgstr "Kopieren fehlgeschlagen: %(error)s"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:847
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:849
 msgid "Copy failed. See OctoPrint.log for details."
 msgstr "Kopieren fehlgeschlagen. Details stehen in octoprint.log."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:868
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:870
 #, python-format
 msgid "Backup download failed (HTTP %(status)s)"
 msgstr "Download des Backups fehlgeschlagen (HTTP %(status)s)"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:881
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:883
 msgid "Backup download failed (empty file), upgrade aborted."
 msgstr "Download des Backups fehlgeschlagen (leere Datei), Upgrade abgebrochen."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:915
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:917
 #, python-format
 msgid "Database scheme upgraded to version %(version)s."
 msgstr "Datenbankschema auf Version %(version)s aktualisiert."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:924
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:926
 #, python-format
 msgid "Upgrade failed: %(error)s"
 msgstr "Upgrade fehlgeschlagen: %(error)s"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:936
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:938
 msgid "Upgrade failed. See OctoPrint.log for details."
 msgstr "Upgrade fehlgeschlagen. Details stehen in octoprint.log."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:950
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:952
 #, python-format
 msgid "Backup before upgrade failed, upgrade aborted: %(error)s"
 msgstr "Backup vor dem Upgrade fehlgeschlagen, Upgrade abgebrochen: %(error)s"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:959
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:961
 msgid "Creating backup before upgrade..."
 msgstr "Erstelle Backup vor dem Upgrade…"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1004
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1024
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1006
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1026
 msgid "Could not create the database backup."
 msgstr "Das Datenbank-Backup konnte nicht erstellt werden."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1155
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1157
 msgid "Do you really want to reset the report template to the default?"
 msgstr "Willst du die Berichtsvorlage wirklich auf den Standard zurücksetzen?"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1453
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1462
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1455
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1464
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1476
 msgid "available"
 msgstr "verfügbar"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1457
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1466
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1459
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1468
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1480
 msgid "not available"
 msgstr "nicht verfügbar"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1842
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1874
 msgid "Print job not found"
 msgstr "Druckauftrag nicht gefunden"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1843
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1875
 msgid "The print job was deleted in the meantime."
 msgstr "Der Druckauftrag wurde inzwischen gelöscht."
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1908
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1940
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:89
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:106
 msgid "all"
 msgstr "alle"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1909
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1941
 msgid "custom"
 msgstr "benutzerdefiniert"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1910
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1942
 msgid "last 7 days"
 msgstr "letzte 7 Tage"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1911
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1943
 msgid "last 30 days"
 msgstr "letzte 30 Tage"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1912
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1944
 msgid "last 90 days"
 msgstr "letzte 90 Tage"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1913
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:1945
 msgid "last 365 days"
 msgstr "letzte 365 Tage"
 
-#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:2007
+#: octoprint_PrintJobHistoryExtended/static/js/PrintJobHistoryExtended.js:2039
 #, python-format
 msgid "Do you really want to delete all %(count)s selected print jobs?"
 msgstr "Willst du wirklich alle %(count)s ausgewählten Druckaufträge löschen?"
@@ -611,7 +614,7 @@ msgid "Name"
 msgstr "Name"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_dialog_legacyMigration.jinja2:81
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:772
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:758
 msgid "Type"
 msgstr "Typ"
 
@@ -673,19 +676,15 @@ msgstr "Bereits migriert"
 msgid "Migrate"
 msgstr "Migrieren"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:2
-msgid "Print Job History Extended"
-msgstr "Print Job History Extended"
-
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:2
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:14
 msgid "Version"
 msgstr "Version"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:7
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:21
 msgid "Data from a previous Print Job History installation was found."
 msgstr "Es wurden Daten einer früheren Print-Job-History-Installation gefunden."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:8
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:22
 msgid ""
 "You can copy its print jobs, snapshots and settings into this plugin. The"
 " other plugin keeps its own data."
@@ -693,83 +692,82 @@ msgstr ""
 "Du kannst ihre Druckaufträge, Schnappschüsse und Einstellungen in dieses "
 "Plugin kopieren. Das andere Plugin behält seine eigenen Daten."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:10
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:24
 msgid "Migrate…"
 msgstr "Migrieren…"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:16
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:30
 msgid "Restart needed to finish the migration."
 msgstr "Neustart nötig, um die Migration abzuschließen."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:17
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:31
 msgid "The migrated print jobs appear once the OctoPrint server has restarted."
 msgstr ""
 "Die migrierten Druckaufträge erscheinen nach einem Neustart des "
 "OctoPrint-Servers."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:20
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:34
 msgid "Restart OctoPrint…"
 msgstr "OctoPrint neu starten…"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:28
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:42
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:343
 msgid "General"
 msgstr "Allgemein"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:29
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:43
 msgid "Camera"
 msgstr "Kamera"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:31
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:45
 msgid "Temperature"
 msgstr "Temperatur"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:33
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:47
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:48
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:724
 msgid "Report"
 msgstr "Bericht"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:35
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:49
 msgid "Export / Import"
 msgstr "Export / Import"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:36
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:50
 msgid "Storage"
 msgstr "Speicher"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:38
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:52
 msgid "Debugging"
 msgstr "Debugging"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:46
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:53
+msgid "Info"
+msgstr "Info"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:61
 msgid "Capture print history:"
 msgstr "Druckverlauf erfassen:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:53
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:68
 msgid "none"
 msgstr "nie"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:61
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:98
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:76
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:110
 msgid "always"
 msgstr "immer"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:69
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:105
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:84
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:117
 msgid "only on successful prints"
 msgstr "nur bei erfolgreichen Drucken"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:75
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:90
 msgid "Ignore prints shorter than"
 msgstr "Drucke ignorieren, die kürzer sind als"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:80
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:342
-msgid "seconds"
-msgstr "Sekunden"
-
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:82
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:90
 msgid ""
 "Acknowledging an error on the printer can look like a print of a few "
 "seconds. <b>0</b> records every print."
@@ -777,35 +775,57 @@ msgstr ""
 "Das Quittieren eines Fehlers am Drucker kann wie ein Druck von wenigen "
 "Sekunden aussehen. <b>0</b> erfasst jeden Druck."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:92
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:95
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:334
+msgid "seconds"
+msgstr "Sekunden"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:98
+msgid "Edit dialog"
+msgstr "Bearbeitungsdialog"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:104
 msgid "Show print job edit dialog after print"
 msgstr "Nach dem Druck den Bearbeitungsdialog zeigen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:112
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:124
 msgid "only on canceled/failed prints"
 msgstr "nur bei abgebrochenen/fehlgeschlagenen Drucken"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:122
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:130
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:466
+msgid "Filament"
+msgstr "Filament"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:134
 msgid ""
 "Filament usage, spool assignment and material cost are provided by <a "
 "target=\"_newTab\" href=\"https://github.com/Ajimaru/OctoPrint-"
-"SpoolManagerExtended\">SpoolManagerExtended</a> (Status: <span data-"
+"SpoolManagerExtended\">Spool Manager Extended</a> (Status: <span data-"
 "bind=\"html:isSpoolManagerInstalledText\"></span>)"
 msgstr ""
 "Filamentverbrauch, Spulenzuordnung und Materialkosten kommen von <a "
 "target=\"_newTab\" href=\"https://github.com/Ajimaru/OctoPrint-"
-"SpoolManagerExtended\">SpoolManagerExtended</a> (Status: <span data-"
+"SpoolManagerExtended\">Spool Manager Extended</a> (Status: <span data-"
 "bind=\"html:isSpoolManagerInstalledText\"></span>)"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:127
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:139
 msgid "Don't notify me again"
 msgstr "Nicht mehr benachrichtigen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:133
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:143
+msgid "Currency"
+msgstr "Währung"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:145
 msgid "Currency symbol"
 msgstr "Währungssymbol"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:141
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:153
+msgid "String format"
+msgstr "Format"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:153
 #, python-format
 msgid ""
 "Format string that allows control of symbol position (%%v = value, %%s = "
@@ -814,53 +834,62 @@ msgstr ""
 "Formatstring, mit dem sich die Position des Symbols steuern lässt (%%v = "
 "Wert, %%s = Symbol)"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:142
-msgid "String format"
-msgstr "Format"
-
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:150
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:160
 msgid "Printer running cost"
 msgstr "Betriebskosten des Druckers"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:152
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:162
+msgid ""
+"Spare parts cost comes from the optional <a target=\"_newTab\" "
+"href=\"https://github.com/Ajimaru/OctoPrint-"
+"MaintenanceManagerProPlus\">Maintenance Manager Pro Plus</a> plugin "
+"(Status: <span data-"
+"bind=\"html:isMaintenanceManagerInstalledText\"></span>)"
+msgstr ""
+"Ersatzteilkosten kommen vom optionalen Plugin <a target=\"_newTab\" "
+"href=\"https://github.com/Ajimaru/OctoPrint-"
+"MaintenanceManagerProPlus\">Maintenance Manager Pro Plus</a> (Status: "
+"<span data-bind=\"html:isMaintenanceManagerInstalledText\"></span>)"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:165
 msgid "Purchase price"
 msgstr "Kaufpreis"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:157
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:165
 msgid "What the printer cost, in your currency."
 msgstr "Was der Drucker gekostet hat, in deiner Währung."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:161
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:173
 msgid "Expected lifespan"
 msgstr "Erwartete Lebensdauer"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:166
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:173
 msgid "Printing hours before the machine is written off."
 msgstr "Druckstunden, bis die Maschine abgeschrieben ist."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:170
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:181
 msgid "Maintenance per hour"
 msgstr "Wartung pro Stunde"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:175
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:181
 msgid "Spare parts and servicing, spread over one printing hour."
 msgstr "Ersatzteile und Wartung, umgelegt auf eine Druckstunde."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:176
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:186
 msgid ""
-"MaintenanceManagerProPlus adds the parts it tracks with a price as the "
-"job's spare parts cost; lower this value by them, so they are not counted"
-" twice."
+"Maintenance Manager Pro Plus adds the parts it tracks with a price as the"
+" job's spare parts cost; lower this value by them, so they are not "
+"counted twice."
 msgstr ""
-"MaintenanceManagerProPlus rechnet die Teile, die es mit Preis erfasst, "
-"als Ersatzteilkosten des Druckauftrags; diesen Wert um sie senken, damit "
-"sie nicht doppelt zählen."
+"Maintenance Manager Pro Plus rechnet die Teile, die es mit Preis erfasst,"
+" als Ersatzteilkosten des Druckauftrags; diesen Wert um sie senken, damit"
+" sie nicht doppelt zählen."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:180
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:190
 msgid "Wear multiplier"
 msgstr "Verschleißfaktor"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:186
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:190
 msgid ""
 "Scales depreciation and maintenance. Leave at <b>1.0</b>; raise it for "
 "heavy wear, e.g. abrasive filaments."
@@ -868,43 +897,48 @@ msgstr ""
 "Skaliert Abschreibung und Wartung. Lass ihn auf <b>1.0</b>; erhöhe ihn "
 "bei starkem Verschleiß, z. B. durch abrasive Filamente."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:192
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:197
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:484
+msgid "Electricity"
+msgstr "Strom"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:199
 msgid ""
-"<b>Electricity</b> — measured through the <a target=\"_newTab\" "
+"Measured through the <a target=\"_newTab\" "
 "href=\"https://plugins.octoprint.org/plugins/tasmota/\">Tasmota</a> "
 "plugin (Status: <span data-bind=\"html:isTasmotaInstalledText\"></span>)"
 msgstr ""
-"<b>Strom</b> — gemessen über das Plugin <a target=\"_newTab\" "
+"Gemessen über das Plugin <a target=\"_newTab\" "
 "href=\"https://plugins.octoprint.org/plugins/tasmota/\">Tasmota</a> "
 "(Status: <span data-bind=\"html:isTasmotaInstalledText\"></span>)"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:195
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:202
 msgid "Printer's smart plug"
 msgstr "Smarte Steckdose des Druckers"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:209
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:202
 msgid "Which plug powers this printer. Tasmota does not know by itself."
 msgstr ""
 "Welche Steckdose diesen Drucker versorgt. Tasmota weiß das nicht von "
 "selbst."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:213
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:219
 msgid "Plug channel (idx)"
 msgstr "Kanal der Steckdose (idx)"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:218
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:219
 msgid "Relay channel, <b>1</b> for a single-relay plug."
 msgstr "Relaiskanal, <b>1</b> bei einer Steckdose mit einem Relais."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:222
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:227
 msgid "Price per kWh"
 msgstr "Preis pro kWh"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:234
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:239
 msgid "Don't warn me about the Tasmota polling interval"
 msgstr "Nicht mehr vor dem Tasmota-Abfrageintervall warnen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:237
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:242
 msgid ""
 "Energy is only recorded while Tasmota polls the plug. Polling is off by "
 "default and runs every 5 minutes; a 1 minute interval is recommended, "
@@ -916,11 +950,15 @@ msgstr ""
 "Minute, sonst erfassen kurze Drucke zu wenige Messwerte und ihre "
 "Stromkosten bleiben leer."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:244
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:246
+msgid "Slicer settings"
+msgstr "Slicer-Einstellungen"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:249
 msgid "Slicer Settings expressions"
 msgstr "Ausdrücke für Slicer-Einstellungen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:250
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:249
 msgid ""
 "Here you can define expression which are used for parsing the "
 "slicersettings from gcode."
@@ -928,7 +966,15 @@ msgstr ""
 "Hier legst du die Ausdrücke fest, mit denen die Slicer-Einstellungen aus "
 "dem G-Code gelesen werden."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:252
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:249
+msgid ""
+"Your expression needs two groups (brackets). First group is the key and "
+"the second group is the value."
+msgstr ""
+"Dein Ausdruck braucht zwei Gruppen (Klammern). Die erste Gruppe ist der "
+"Schlüssel, die zweite der Wert."
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:254
 msgid ""
 "Files stored on the printer (e.g. Moonraker, Bambu Lab) are downloaded "
 "once at the start of the print for this. Leave the field empty to skip "
@@ -937,35 +983,27 @@ msgstr ""
 "Dateien auf dem Drucker (z. B. Moonraker, Bambu Lab) werden dafür einmal "
 "zu Druckbeginn heruntergeladen. Feld leer lassen, um das auszulassen."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:254
-msgid ""
-"Your expression needs two groups (brackets). First group is the key and "
-"the second group is the value."
-msgstr ""
-"Dein Ausdruck braucht zwei Gruppen (Klammern). Die erste Gruppe ist der "
-"Schlüssel, die zweite der Wert."
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:257
+msgid "Plugin check"
+msgstr "Plugin-Prüfung"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:264
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:263
 msgid "Activate Plugin dependency check"
 msgstr "Prüfung der Plugin-Abhängigkeiten aktivieren"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:272
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:263
+msgid ""
+"Shows a message when a plugin that Print Job History Extended works with "
+"is missing, e.g. Spool Manager Extended or Tasmota."
+msgstr ""
+"Zeigt eine Meldung, wenn ein Plugin fehlt, mit dem Print Job History "
+"Extended zusammenarbeitet, z. B. Spool Manager Extended oder Tasmota."
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:271
 msgid "Image of the print job"
 msgstr "Bild des Druckauftrags"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:276
-msgid "Webcam snapshot"
-msgstr "Webcam-Schnappschuss"
-
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:277
-msgid "File preview (slicer thumbnail)"
-msgstr "Dateivorschau (Slicer-Vorschaubild)"
-
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:278
-msgid "No image"
-msgstr "Kein Bild"
-
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:282
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:271
 msgid ""
 "Taken when the print ends. If the selected source has no image to give, "
 "the other one is used."
@@ -973,7 +1011,19 @@ msgstr ""
 "Wird am Druckende aufgenommen. Hat die gewählte Quelle kein Bild, wird "
 "die andere verwendet."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:292
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:275
+msgid "Webcam snapshot"
+msgstr "Webcam-Schnappschuss"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:276
+msgid "File preview (slicer thumbnail)"
+msgstr "Dateivorschau (Slicer-Vorschaubild)"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:277
+msgid "No image"
+msgstr "Kein Bild"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:287
 msgid ""
 "Uses the webcam <b data-bind=\"text: snapshotWebcamDisplayName\"></b> "
 "that is selected for snapshots under <i>Webcam &amp; Timelapse</i>, "
@@ -983,7 +1033,7 @@ msgstr ""
 "die unter <i>Webcam &amp; Zeitraffer</i> für Schnappschüsse gewählt ist, "
 "gedreht wie dort eingestellt."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:295
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:290
 msgid ""
 "No webcam that can take snapshots is configured under <i>Webcam &amp; "
 "Timelapse</i>. The file preview is used instead."
@@ -991,7 +1041,7 @@ msgstr ""
 "Unter <i>Webcam &amp; Zeitraffer</i> ist keine Webcam eingerichtet, die "
 "Schnappschüsse machen kann. Stattdessen wird die Dateivorschau verwendet."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:300
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:295
 msgid ""
 "Take the snapshot when the printer sends <code>M118 "
 "//action:pjhTakeSnapshot</code>"
@@ -999,7 +1049,7 @@ msgstr ""
 "Schnappschuss aufnehmen, wenn der Drucker <code>M118 "
 "//action:pjhTakeSnapshot</code> sendet"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:303
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:295
 msgid ""
 "Lets the gcode choose the moment, e.g. once the bed has moved to the "
 "front. Without the command the snapshot is taken at the end of the print."
@@ -1011,11 +1061,11 @@ msgstr ""
 "aufgenommen. Nur direkt verbundene Drucker (seriell, z. B. Marlin) senden"
 " solche Befehle."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:306
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:298
 msgid "Example gcode"
 msgstr "Beispiel-G-Code"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:325
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:317
 msgid ""
 "The preview the slicer embedded into the print file (G-code, 3MF). "
 "OctoPrint reads it from uploaded files, for files stored on the printer "
@@ -1029,113 +1079,129 @@ msgstr ""
 "Ältere Uploads nutzen die Vorschau, die ein Thumbnail-Plugin (Slicer "
 "Thumbnails, Cura Thumbnails) für sie gespeichert hat."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:334
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:326
 msgid "Read temperature from printer after print start with a delay of"
 msgstr "Temperatur nach dem Druckstart mit folgender Verzögerung vom Drucker lesen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:350
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:326
+msgid ""
+"Nothing is recorded before that, so odd readings right after the start "
+"are left out."
+msgstr ""
+"Vorher wird nichts aufgezeichnet, damit unpassende Messwerte direkt nach "
+"dem Start außen vor bleiben."
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:342
 msgid "Default extruder tool"
 msgstr "Standard-Extruder"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:363
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:342
+msgid ""
+"Its temperature is recorded when the print file does not tell which tools"
+" the job uses, e.g. tool0."
+msgstr ""
+"Seine Temperatur wird aufgezeichnet, wenn aus der Druckdatei nicht "
+"hervorgeht, welche Werkzeuge der Auftrag nutzt, z. B. tool0."
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:355
 msgid "Single print job report"
 msgstr "Bericht für einen Druckauftrag"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:364
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:422
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:356
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:413
 msgid "Print Job - Report Template"
 msgstr "Druckauftrag — Berichtsvorlage"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:373
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:431
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:365
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:422
 msgid "Reset to default report template"
 msgstr "Auf Standard-Berichtsvorlage zurücksetzen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:376
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:434
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:368
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:425
 msgid "Download Report-Template"
 msgstr "Berichtsvorlage herunterladen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:384
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:442
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:376
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:433
 msgid "Upload Print Job - Report"
 msgstr "Berichtsvorlage hochladen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:388
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:446
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:580
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:380
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:437
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:571
 msgid "Browse..."
 msgstr "Durchsuchen..."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:403
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:461
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:395
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:452
 msgid "Upload Template"
 msgstr "Vorlage hochladen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:412
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:470
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:404
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:461
 msgid "Create a sample print report"
 msgstr "Beispielbericht erstellen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:414
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:472
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:406
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:463
 msgid "Create Sample-Report"
 msgstr "Beispielbericht erstellen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:421
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:412
 msgid "Multi print job report"
 msgstr "Bericht für mehrere Druckaufträge"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:527
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:518
 msgid "Export"
 msgstr "Export"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:530
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:521
 msgid "<b>Print Job History Extended Database</b>: Export all data as"
 msgstr ""
 "<b>Datenbank von Print Job History Extended</b>: Alle Daten exportieren "
 "als"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:531
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:538
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:522
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:529
 msgid "CSV file"
 msgstr "CSV-Datei"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:537
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:528
 msgid "<b>Legacy: Print History Database</b>: Export all data as"
 msgstr "<b>Alt: Datenbank von Print History</b>: Alle Daten exportieren als"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:551
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:542
 msgid "Import"
 msgstr "Import"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:556
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:547
 msgid "Import a CSV-File to the Print Job History Extended database."
 msgstr ""
 "Eine CSV-Datei in die Datenbank von Print Job History Extended "
 "importieren."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:566
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:557
 msgid "Replace current database"
 msgstr "Aktuelle Datenbank ersetzen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:573
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:564
 msgid "Append to database"
 msgstr "An Datenbank anhängen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:593
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:584
 msgid "Upload & import"
 msgstr "Hochladen und importieren"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:603
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:594
 msgid ""
 "The CSV data is added to the current database or replaces it. Spools in "
-"SpoolManagerExtended are not changed."
+"Spool Manager Extended are not changed."
 msgstr ""
 "Die CSV-Daten werden zur aktuellen Datenbank hinzugefügt oder ersetzen "
-"sie. Spulen in SpoolManagerExtended bleiben unverändert."
+"sie. Spulen in Spool Manager Extended bleiben unverändert."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:606
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:597
 msgid ""
 "HINT: Before importing a backup file of the database will be "
 "automatically created. See Storage-Tab for more details."
@@ -1143,23 +1209,23 @@ msgstr ""
 "HINWEIS: Vor dem Import wird automatisch ein Backup der Datenbank "
 "angelegt. Mehr dazu im Tab Speicher."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:610
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:601
 msgid "Format:"
 msgstr "Format:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:612
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:603
 msgid "CSV-Delimiter is a comma"
 msgstr "Das CSV-Trennzeichen ist ein Komma"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:613
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:604
 msgid "You need a header row and value rows"
 msgstr "Du brauchst eine Kopfzeile und Wertezeilen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:614
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:605
 msgid "The order of the columns doesn't matter"
 msgstr "Die Reihenfolge der Spalten spielt keine Rolle"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:615
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:606
 msgid ""
 "Use allowed header names for importing values (see below). Other column "
 "names will be skipped"
@@ -1167,32 +1233,32 @@ msgstr ""
 "Verwende die erlaubten Spaltennamen (siehe unten). Andere Spalten werden "
 "übersprungen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:616
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:607
 msgid ""
 "Dates are ISO 8601 (yyyy-mm-dd hh:mm). Files with the older dd.mm.yyyy "
 "dates and headers can still be imported"
 msgstr ""
 "Datumsangaben im Format ISO 8601 (jjjj-mm-tt hh:mm). Dateien mit dem "
-"älteren Format tt.mm.jjjj in Werten und Spaltennamen lassen sich weiterhin "
-"importieren"
+"älteren Format tt.mm.jjjj in Werten und Spaltennamen lassen sich "
+"weiterhin importieren"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:618
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:609
 msgid "Mandatory column names:"
 msgstr "Pflichtspalten:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:626
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:617
 msgid "Other column names:"
 msgstr "Weitere Spalten:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:646
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:637
 msgid "Download a sample CSV with all columns"
 msgstr "Beispiel-CSV mit allen Spalten herunterladen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:676
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:667
 msgid "Migration from Print Job History"
 msgstr "Migration von Print Job History"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:680
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:671
 msgid ""
 "Copy print jobs, snapshots and settings from a previous "
 "<b>PrintJobHistory</b> installation into this plugin. The originals are "
@@ -1202,23 +1268,23 @@ msgstr ""
 "<b>PrintJobHistory</b>-Installation in dieses Plugin kopieren. Die "
 "Originale bleiben erhalten."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:683
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:674
 msgid "No previous PrintJobHistory installation was found."
 msgstr "Es wurde keine frühere PrintJobHistory-Installation gefunden."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:688
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:679
 msgid "Open migration dialog…"
 msgstr "Migrationsdialog öffnen…"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:695
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:685
 msgid "Instance Name"
 msgstr "Instanzname"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:697
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:687
 msgid "OctoPrint Name"
 msgstr "OctoPrint-Name"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:702
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:687
 msgid ""
 "The instance name identifies the print jobs of this OctoPrint instance in"
 " a shared external database."
@@ -1226,7 +1292,7 @@ msgstr ""
 "Der Instanzname kennzeichnet die Druckaufträge dieser OctoPrint-Instanz "
 "in einer gemeinsam genutzten externen Datenbank."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:704
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:692
 msgid ""
 "If you change this name, the print jobs already stored under the old name"
 " will no longer be shown for this instance. You would have to rename them"
@@ -1236,41 +1302,41 @@ msgstr ""
 "Druckaufträge für diese Instanz nicht mehr angezeigt. Du müsstest sie "
 "dann von Hand in der Datenbank umbenennen."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:709
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:696
 msgid "Database Backend"
 msgstr "Datenbank-Backend"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:716
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:703
 msgid "Use local SQLite3 database"
 msgstr "Lokale SQLite3-Datenbank verwenden"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:722
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:709
 msgid "Use external database"
 msgstr "Externe Datenbank verwenden"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:724
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:711
 msgid "You need to save the settings before a change of the backend takes effect."
 msgstr ""
 "Ein Wechsel des Backends wird erst nach dem Speichern der Einstellungen "
 "wirksam."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:727
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:714
 msgid "Local SQLite3 Database"
 msgstr "Lokale SQLite3-Datenbank"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:730
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:717
 msgid "Database file location"
 msgstr "Speicherort der Datenbankdatei"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:739
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:726
 msgid "ReCreate Database"
 msgstr "Datenbank neu anlegen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:743
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:730
 msgid "Download Database"
 msgstr "Datenbank herunterladen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:747
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:734
 msgid ""
 "An external database is in use. Back it up with the database server's own"
 " tools (e.g. <code>mysqldump</code>)."
@@ -1278,11 +1344,11 @@ msgstr ""
 "Es wird eine externe Datenbank verwendet. Sichere sie mit den Werkzeugen "
 "des Datenbankservers (z. B. <code>mysqldump</code>)."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:751
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:738
 msgid "Snapshot file location"
 msgstr "Speicherort der Schnappschüsse"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:757
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:738
 msgid ""
 "Snapshot images are always stored as files on this OctoPrint instance. "
 "They are never stored in the database and are not shared with other "
@@ -1292,53 +1358,53 @@ msgstr ""
 " werden nie in der Datenbank gespeichert und nicht mit anderen Instanzen "
 "geteilt."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:761
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:747
 msgid "Database Backupname"
 msgstr "Name des Datenbank-Backups"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:769
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:755
 msgid "External Database"
 msgstr "Externe Datenbank"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:776
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:762
 msgid "MySQL / MariaDB"
 msgstr "MySQL / MariaDB"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:781
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:767
 msgid "Host"
 msgstr "Host"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:789
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:775
 msgid "Port"
 msgstr "Port"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:797
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:783
 msgid "Database Name"
 msgstr "Datenbankname"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:800
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:786
 msgid "name of the existing, empty database"
 msgstr "Name der vorhandenen, leeren Datenbank"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:805
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:791
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:206
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:431
 msgid "User"
 msgstr "Nutzer"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:808
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:794
 msgid "database user"
 msgstr "Datenbankbenutzer"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:813
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:799
 msgid "Password"
 msgstr "Passwort"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:823
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:809
 msgid "Test connection"
 msgstr "Verbindung testen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:826
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:812
 msgid ""
 "Copy all print jobs from the local SQLite database to the external "
 "database"
@@ -1346,19 +1412,19 @@ msgstr ""
 "Alle Druckaufträge aus der lokalen SQLite-Datenbank in die externe "
 "Datenbank kopieren"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:826
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:812
 msgid "Copy local data to external database"
 msgstr "Lokale Daten in die externe Datenbank kopieren"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:829
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:815
 msgid "Run the pending database scheme migration"
 msgstr "Ausstehende Migration des Datenbankschemas ausführen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:829
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:815
 msgid "Upgrade database scheme"
 msgstr "Datenbankschema aktualisieren"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:835
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:821
 msgid ""
 "The external database needs a scheme upgrade. It is not done "
 "automatically, because several OctoPrint instances may share this "
@@ -1370,42 +1436,78 @@ msgstr ""
 " können. Stelle sicher, dass die anderen Instanzen nicht hineinschreiben,"
 " und klicke dann auf „Datenbankschema aktualisieren“."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:846
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:832
 msgid "Database scheme"
 msgstr "Datenbankschema"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:853
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:839
 msgid "Scheme version"
 msgstr "Schemaversion"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:854
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:840
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:10
 msgid "Print jobs"
 msgstr "Druckaufträge"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:859
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:845
 msgid "Local SQLite"
 msgstr "Lokales SQLite"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:865
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:851
 msgid "External"
 msgstr "Extern"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:872
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:858
 msgid "Scheme version required by this plugin version:"
 msgstr "Von dieser Plugin-Version benötigte Schemaversion:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:885
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:871
 msgid "SQL Logging enabled"
 msgstr "SQL-Logging aktiviert"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:887
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:873
 msgid ""
 "Hint: You need to restart your server after you changed the checkbox "
 "value."
 msgstr ""
 "Hinweis: Nach einer Änderung dieser Option musst du den Server neu "
 "starten."
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:880
+msgid "Documentation"
+msgstr "Dokumentation"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:885
+msgid "Configuration"
+msgstr "Konfiguration"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:886
+msgid "what each setting does"
+msgstr "was jede Einstellung bewirkt"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:891
+msgid "User Guide"
+msgstr "Benutzerhandbuch"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:892
+msgid "how to use the plugin"
+msgstr "wie das Plugin benutzt wird"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:895
+msgid "About this fork"
+msgstr "Über diesen Fork"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:896
+msgid "This plugin builds on the work of its original maintainers:"
+msgstr "Dieses Plugin baut auf der Arbeit der ursprünglichen Maintainer auf:"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:899
+msgid "Forked from"
+msgstr "Fork von"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:904
+msgid "Original"
+msgstr "Original"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:13
 msgid "Calendar"
@@ -1866,19 +1968,11 @@ msgstr "Kosten"
 msgid "Total"
 msgstr "Gesamt"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:466
-msgid "Filament"
-msgstr "Filament"
-
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:479
 msgid "Default values used for calculation because filament tracking is not used"
 msgstr ""
 "Für die Berechnung werden Standardwerte genutzt, weil keine "
 "Filamenterfassung aktiv ist"
-
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:484
-msgid "Electricity"
-msgstr "Strom"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:498
 msgid "Printer"
@@ -1889,8 +1983,8 @@ msgid "Spare parts"
 msgstr "Ersatzteile"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:523
-msgid "Wear of tracked parts, as MaintenanceManagerProPlus reports it."
-msgstr "Verschleiß erfasster Teile, wie MaintenanceManagerProPlus ihn meldet."
+msgid "Wear of tracked parts, as Maintenance Manager Pro Plus reports it."
+msgstr "Verschleiß erfasster Teile, wie Maintenance Manager Pro Plus ihn meldet."
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:531
 msgid "Other cost"

@@ -38,6 +38,7 @@ def renderUiTemplate(templateName, autoescape):
     # OctoPrint's helpers: _ is newstyle gettext (Markup under autoescape, always
     # %-formatted), edq/esq escape double/single quotes
     environment.install_null_translations(newstyle=True)
+    environment.globals["url_for"] = lambda endpoint, filename: f"/{endpoint}/{filename}"
     environment.filters["edq"] = lambda text: re.sub(r'(?<!\\)"', '\\"', text)
     environment.filters["esq"] = lambda text: re.sub(r"(?<!\\)'", "\\'", text)
     return environment.get_template(templateName).render()

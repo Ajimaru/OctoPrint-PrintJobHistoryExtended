@@ -46,10 +46,10 @@ flowchart TD
     layers --> finish
     finish --> mode{"Capture mode<br/>and minimum duration"}
     mode -->|"skipped"| none["Nothing stored"]
-    mode -->|"captured"| collect["Slicer settings from the G-code<br/>image (preview or webcam)<br/>filament (SpoolManagerExtended)<br/>temperatures and costs"]
+    mode -->|"captured"| collect["Slicer settings from the G-code<br/>image (preview or webcam)<br/>filament (Spool Manager Extended)<br/>temperatures and costs"]
     collect --> db[("Database<br/>SQLite or MySQL/MariaDB")]
     db --> dialog["Edit dialog<br/>(if set for this result)"]
-    sme["SpoolManagerExtended<br/>usage booked after the print"] -.->|"updates filament and cost"| db
+    sme["Spool Manager Extended<br/>usage booked after the print"] -.->|"updates filament and cost"| db
 ```
 
 ## Print job table
@@ -118,14 +118,14 @@ the temperatures. Clicking the result icon changes the result (success or failed
   manager.
 - **Tool measurement**: one row per tool for prints with several extruders.
 - **Costs**: total, filament, electricity, printer, spare parts and one named other cost.
-  The total adds them up. Spare parts come from MaintenanceManagerProPlus when tracked parts
+  The total adds them up. Spare parts come from Maintenance Manager Pro Plus when tracked parts
   with a price and an expected life wore during the print; they can also be typed in.
 
 ![Edit dialog of a print job: costs tab](../assets/img/edit-print-job-costs.png)
 
 Below the tabs is the note editor. Under it, **Slicer Settings**, **Maintenance Report** and
 **Technical Log** open the job's slicer settings, what the print wore (with
-MaintenanceManagerProPlus) and the plugin's log of the print as text; each link shows only
+Maintenance Manager Pro Plus) and the plugin's log of the print as text; each link shows only
 when the job has that data. On the right, **Capture** shows the webcam stream and
 **Take snapshot** keeps the picture, **Delete Image** removes the image and
 **Choose Image / Upload** replaces it.
@@ -172,7 +172,7 @@ Two plugins unlock data this plugin cannot collect on its own. If either is miss
 points at it once; **disable optional plugin check** or the setting in
 [Configuration](Configuration.md#slicer-settings-and-plugin-check) turns it off.
 
-- [SpoolManagerExtended](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended) (2.0.0+,
+- [Spool Manager Extended](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended) (2.0.0+,
   including its alpha, beta and dev builds): filament usage, spool assignment and material
   cost
 - [Tasmota](https://plugins.octoprint.org/plugins/tasmota/): measured electricity cost
@@ -188,11 +188,11 @@ These are used when present and never asked for:
   are imported once
 - [PrintHistory](https://plugins.octoprint.org/plugins/printhistory/): import source for its
   recorded jobs
-- [MaintenanceManagerProPlus](https://github.com/Ajimaru/OctoPrint-MaintenanceManagerProPlus):
+- [Maintenance Manager Pro Plus](https://github.com/Ajimaru/OctoPrint-MaintenanceManagerProPlus):
   the maintenance report of each print (wear and the maintenance tasks it moved) and the
   spare parts cost of the print
 
-Filament tracking is on whenever SpoolManagerExtended is installed. Configurations still
+Filament tracking is on whenever Spool Manager Extended is installed. Configurations still
 naming FilamentManager or Spoolman are migrated forward automatically.
 
 ## Migrating from PrintJobHistory
@@ -220,7 +220,7 @@ folder.
 | Symptom | Cause and fix |
 | --- | --- |
 | A print is missing | the capture mode skips its result, or it was shorter than *Ignore prints shorter than* |
-| No filament data | SpoolManagerExtended is not installed or no spool was selected |
+| No filament data | Spool Manager Extended is not installed or no spool was selected |
 | No electricity cost | no Tasmota plug or price per kWh set, or Tasmota does not poll the plug often enough |
 | No printer cost | purchase price, lifespan and maintenance per hour must all be set |
 | No image | the file has no preview and no snapshot webcam is configured |

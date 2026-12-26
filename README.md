@@ -36,7 +36,7 @@
 ## Highlights
 
 - 📋 **Every print recorded** – result, times, temperatures, layers, file and a note
-- 🧵 **Filament and spools** – usage and material cost from SpoolManagerExtended
+- 🧵 **Filament and spools** – usage and material cost from Spool Manager Extended
 - 💶 **Cost breakdown** – filament, measured electricity (Tasmota), printer wear and extras
 - 🖼️ **Image per job** – slicer preview or webcam snapshot, upload your own
 - ⚖️ **Compare slicer settings** – side by side for two or more jobs

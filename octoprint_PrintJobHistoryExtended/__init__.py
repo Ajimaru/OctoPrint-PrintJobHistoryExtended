@@ -154,6 +154,8 @@ class PrintJobHistoryExtendedPlugin(
         self._costEstimationPluginImplementationState = None
         self._tasmotaPluginImplementation = None
         self._tasmotaPluginImplementationState = None
+        self._maintenanceManagerPluginImplementation = None
+        self._maintenanceManagerPluginImplementationState = None
         # SpoolManagerExtended books the filament of a finished job a moment AFTER our own
         # PRINT_DONE handler stored it, so the usage arrives later, by event. These
         # remember which job is waiting for it. In memory only: after a restart no print
@@ -280,6 +282,11 @@ class PrintJobHistoryExtendedPlugin(
         tasmotaCurrentVersion = pluginInfo[2]
 
         # Optional extras. Resolved so the log shows them, but never nagged about.
+        pluginInfo = self._getPluginInformation(SettingsKeys.PLUGIN_MAINTENANCE_MANAGER)
+        self._maintenanceManagerPluginImplementationState = pluginInfo[0]
+        self._maintenanceManagerPluginImplementation = pluginInfo[1]
+        maintenanceManagerCurrentVersion = pluginInfo[2]
+
         pluginInfo = self._getPluginInformation(
             SettingsKeys.PLUGIN_DISPLAY_LAYER_PROGRESS
         )
@@ -321,6 +328,11 @@ class PrintJobHistoryExtendedPlugin(
             + self._tasmotaPluginImplementationState
             + " ("
             + str(tasmotaCurrentVersion)
+            + ")\n"
+            "| MaintenanceManagerProPlus="
+            + self._maintenanceManagerPluginImplementationState
+            + " ("
+            + str(maintenanceManagerCurrentVersion)
             + ")\n"
             "| DisplayLayerProgress="
             + self._displayLayerProgressPluginImplementationState
@@ -487,6 +499,12 @@ class PrintJobHistoryExtendedPlugin(
             if self._tasmotaPluginImplementation != None
             and self._tasmotaPluginImplementationState == "enabled"
             else False
+        )
+
+    def _isMaintenanceManagerInstalledAndEnabled(self):
+        return (
+            self._maintenanceManagerPluginImplementation != None
+            and self._maintenanceManagerPluginImplementationState == "enabled"
         )
 
     def _isCostEstimationInstalledAndEnabled(self):
@@ -3436,6 +3454,9 @@ class PrintJobHistoryExtendedPlugin(
                         isSpoolManagerInstalled=self._isSpoolManagerInstalledAndEnabled(),
                         isTasmotaInstalled=self._isTasmotaInstalledAndEnabled(),
                         tasmotaPlugs=self._readTasmotaPlugs(),
+                        isMaintenanceManagerInstalled=(
+                            self._isMaintenanceManagerInstalledAndEnabled()
+                        ),
                         currencySymbol=currencySymbol,
                         currencyFormat=currencyFormat,
                     )
@@ -3815,6 +3836,7 @@ class PrintJobHistoryExtendedPlugin(
         # yet
         migrationAvailable = self._isLegacyMigrationAvailable()
         return dict(
+            version=self._plugin_version,
             legacyMigrationAvailable=migrationAvailable,
             legacyMigrationPending=(
                 migrationAvailable and not self._isLegacyMigrationDone()
@@ -3847,11 +3869,13 @@ class PrintJobHistoryExtendedPlugin(
                 "js/jquery.datetimepicker.full.min.js",
                 "js/TableItemHelper.js",
                 "js/ResetSettingsUtilV3.js",
+                "js/settings_help.js",
             ],
             css=[
                 "css/PrintJobHistoryExtended.css",
                 "css/jquery.datetimepicker.min.css",
                 "css/quill.snow.css",
+                "css/settings_help.css",
             ],
         )
 

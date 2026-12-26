@@ -560,6 +560,8 @@ $(function () {
         self.isTasmotaInstalled = ko.observable(false);
         self.isTasmotaInstalledText = ko.observable(gettext("unknown"));
         self.tasmotaPlugs = ko.observableArray([]);
+        self.isMaintenanceManagerInstalled = ko.observable(false);
+        self.isMaintenanceManagerInstalledText = ko.observable(gettext("unknown"));
 
         self.databaseFileLocation = ko.observable();
         self.snapshotFileLocation = ko.observable();
@@ -1463,6 +1465,18 @@ $(function () {
                     );
                 } else {
                     self.isTasmotaInstalledText(
+                        "<span style='color:red'>" + gettext("not available") + "</span>"
+                    );
+                }
+                self.isMaintenanceManagerInstalled(
+                    data.isMaintenanceManagerInstalled == true
+                );
+                if (data.isMaintenanceManagerInstalled == true) {
+                    self.isMaintenanceManagerInstalledText(
+                        "<span style='color:green'>" + gettext("available") + "</span>"
+                    );
+                } else {
+                    self.isMaintenanceManagerInstalledText(
                         "<span style='color:red'>" + gettext("not available") + "</span>"
                     );
                 }

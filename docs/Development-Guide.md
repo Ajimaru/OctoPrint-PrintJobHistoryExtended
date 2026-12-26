@@ -56,6 +56,7 @@ dependencies are `peewee`, `pillow`, and `pymysql` with `cryptography` for MySQL
 | `static/js/PrintJobHistoryExtended.js` | Main view model: table, dialogs, settings, plugin messages. |
 | `static/js/PrintJobHistoryExtended-*.js` | API client and one file per dialog (edit, statistic, compare, import, plugin check, message, legacy migration). |
 | `static/js/TableItemHelper.js`, `ResetSettingsUtilV3.js` | Paging, sorting and filtering of the table; the settings reset button. |
+| `static/js/settings_help.js`                             | The "?" icons with help texts in the settings (`help()` macro in the template). |
 | `test/` | pytest suite. |
 | `3rdPartySoftware/` | Sources of the bundled Quill, Day.js and jQuery DateTimePicker, see `THIRD_PARTY_NOTICES.md`. |
 | `translations/`     | Babel catalogs (see `translations/README.txt`).                                               |
@@ -71,7 +72,7 @@ flowchart LR
         action["Action hook<br/>pjhTakeSnapshot"]
     end
     subgraph plugins["Other plugins"]
-        sme["SpoolManagerExtended<br/>usage booked"]
+        sme["Spool Manager Extended<br/>usage booked"]
         dlp["DisplayLayerProgress<br/>layer / height"]
         tasmota["Tasmota<br/>energy"]
     end
@@ -119,10 +120,10 @@ flowchart LR
   Reports of other plugins match with or without the folder. A file missing in the printer's
   listing is read where the connector says it is; only when the printer refuses it (`550`),
   the newest file of that name in any folder is taken.
-- **Filament after the fact:** SpoolManagerExtended books the usage after the print and sends
+- **Filament after the fact:** Spool Manager Extended books the usage after the print and sends
   `plugin_spoolmanagerextended_print_job_usage_booked`; the plugin then updates filament and
   cost of the stored job and tells the browser (`filamentUsageArrived`).
-- **Maintenance report:** MaintenanceManagerProPlus fires
+- **Maintenance report:** Maintenance Manager Pro Plus fires
   `plugin_MaintenanceManagerProPlus_job_maintenance_report` when a print ends; the plugin
   keeps the JSON in `maintenanceReport` of the waiting job and tells the browser
   (`maintenanceReportArrived`). The dialog shows it as text through

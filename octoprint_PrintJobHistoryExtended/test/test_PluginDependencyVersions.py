@@ -14,6 +14,7 @@ comparison is exercised on an instance created without __init__.
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -92,6 +93,25 @@ class TestPluginDependencyVersions(unittest.TestCase):
                 continue
             with self.subTest(plugin=pluginInfo["key"]):
                 self.plugin._get_comparable_version_semantic(floor)
+
+    def test_maintenance_manager_state_follows_the_installed_plugin(self):
+        # Shown next to the printer running cost; any version will do.
+        installed = mock.Mock(enabled=True, incompatible=False, version="0.1.0b2")
+        disabled = mock.Mock(enabled=False, incompatible=False, version="0.1.0b2")
+        key = SettingsKeys.PLUGIN_MAINTENANCE_MANAGER["key"]
+        self.assertEqual("MaintenanceManagerProPlus", key)
+        for plugins, expected in (
+            ({key: installed}, True),
+            ({key: disabled}, False),
+            ({}, False),
+        ):
+            with self.subTest(plugins=plugins):
+                self.plugin._plugin_manager = mock.Mock(plugins=plugins)
+                self.plugin._logger = mock.Mock()
+                self.plugin._checkAndLoadThirdPartyPluginInfos()
+                self.assertEqual(
+                    expected, self.plugin._isMaintenanceManagerInstalledAndEnabled()
+                )
 
 
 if __name__ == "__main__":
