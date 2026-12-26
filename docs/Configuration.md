@@ -33,6 +33,10 @@ is missing.
 | Maintenance per hour | empty | spare parts and servicing, spread over one printing hour; with Maintenance Manager Pro Plus part prices, lower it by the parts it tracks, which come as the job's spare parts cost |
 | Wear multiplier | 1.0 | scales depreciation and maintenance; raise it for heavy wear, such as abrasive filaments |
 
+The status in this section shows whether
+[Maintenance Manager Pro Plus](https://github.com/Ajimaru/OctoPrint-MaintenanceManagerProPlus)
+is available. It is optional and adds the spare parts cost of each job.
+
 The printer cost of a job is only calculated once purchase price, lifespan and maintenance
 are filled in; time spent paused is not charged. If the [CostEstimation](https://plugins.octoprint.org/plugins/costestimation/)
 plugin is installed, its cost settings are imported once.

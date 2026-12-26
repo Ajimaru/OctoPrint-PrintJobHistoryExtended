@@ -157,6 +157,9 @@
                     </div>
                 </div>
                 <h5 class="pjhe_section">{{ _("Printer running cost") }}</h5>
+                <p>
+                    {{ _('Spare parts cost comes from the optional <a target="_newTab" href="https://github.com/Ajimaru/OctoPrint-MaintenanceManagerProPlus">Maintenance Manager Pro Plus</a> plugin (Status: <span data-bind="html:isMaintenanceManagerInstalledText"></span>)') }}
+                </p>
                 <div class="control-group">
                     <label class="control-label">{{ _("Purchase price") }}{{ help(_("What the printer cost, in your currency.")) }}</label>
                     <div class="controls">
@@ -179,7 +182,7 @@
                         <input type="text"
                                class="input-mini text-center"
                                data-bind="value: pluginSettings.printerMaintenancePerHour">
-                        <span class="help-block">{{ _("Maintenance Manager Pro Plus adds the parts it tracks with a price as the job's spare parts cost; lower this value by them, so they are not counted twice.") }}</span>
+                        <span class="help-block" data-bind="visible: isMaintenanceManagerInstalled">{{ _("Maintenance Manager Pro Plus adds the parts it tracks with a price as the job's spare parts cost; lower this value by them, so they are not counted twice.") }}</span>
                     </div>
                 </div>
                 <div class="control-group">

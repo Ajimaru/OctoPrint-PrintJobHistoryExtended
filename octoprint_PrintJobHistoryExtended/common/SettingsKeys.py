@@ -23,6 +23,10 @@ class SettingsKeys:
     # applies.
     PLUGIN_TASMOTA = {"key": "tasmota", "minVersion": None}
     # Optional extras: used when present, never nagged about.
+    PLUGIN_MAINTENANCE_MANAGER = {
+        "key": "MaintenanceManagerProPlus",
+        "minVersion": None,
+    }
     PLUGIN_DISPLAY_LAYER_PROGRESS = {
         "key": "DisplayLayerProgress",
         "minVersion": "1.26.0",
