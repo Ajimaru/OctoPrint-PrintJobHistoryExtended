@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-26 11:13+0100\n"
+"POT-Creation-Date: 2026-12-26 11:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -714,7 +714,7 @@ msgstr ""
 msgid ""
 "Filament usage, spool assignment and material cost are provided by <a "
 "target=\"_newTab\" href=\"https://github.com/Ajimaru/OctoPrint-"
-"SpoolManagerExtended\">SpoolManagerExtended</a> (Status: <span data-"
+"SpoolManagerExtended\">Spool Manager Extended</a> (Status: <span data-"
 "bind=\"html:isSpoolManagerInstalledText\"></span>)"
 msgstr ""
 
@@ -767,9 +767,9 @@ msgstr ""
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:184
 msgid ""
-"MaintenanceManagerProPlus adds the parts it tracks with a price as the "
-"job's spare parts cost; lower this value by them, so they are not counted"
-" twice."
+"Maintenance Manager Pro Plus adds the parts it tracks with a price as the"
+" job's spare parts cost; lower this value by them, so they are not "
+"counted twice."
 msgstr ""
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:188
@@ -1007,7 +1007,7 @@ msgstr ""
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:611
 msgid ""
 "The CSV data is added to the current database or replaces it. Spools in "
-"SpoolManagerExtended are not changed."
+"Spool Manager Extended are not changed."
 msgstr ""
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:614
@@ -1707,7 +1707,7 @@ msgid "Spare parts"
 msgstr ""
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:523
-msgid "Wear of tracked parts, as MaintenanceManagerProPlus reports it."
+msgid "Wear of tracked parts, as Maintenance Manager Pro Plus reports it."
 msgstr ""
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:531

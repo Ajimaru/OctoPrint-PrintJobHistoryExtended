@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-PrintJobHistoryExtended 2.0.0a3.dev1\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-26 11:13+0100\n"
+"POT-Creation-Date: 2026-12-26 11:36+0100\n"
 "PO-Revision-Date: 2026-12-04 16:26+0100\n"
 "Last-Translator: Ajimaru\n"
 "Language: de\n"
@@ -785,12 +785,12 @@ msgstr "nur bei abgebrochenen/fehlgeschlagenen Drucken"
 msgid ""
 "Filament usage, spool assignment and material cost are provided by <a "
 "target=\"_newTab\" href=\"https://github.com/Ajimaru/OctoPrint-"
-"SpoolManagerExtended\">SpoolManagerExtended</a> (Status: <span data-"
+"SpoolManagerExtended\">Spool Manager Extended</a> (Status: <span data-"
 "bind=\"html:isSpoolManagerInstalledText\"></span>)"
 msgstr ""
 "Filamentverbrauch, Spulenzuordnung und Materialkosten kommen von <a "
 "target=\"_newTab\" href=\"https://github.com/Ajimaru/OctoPrint-"
-"SpoolManagerExtended\">SpoolManagerExtended</a> (Status: <span data-"
+"SpoolManagerExtended\">Spool Manager Extended</a> (Status: <span data-"
 "bind=\"html:isSpoolManagerInstalledText\"></span>)"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:135
@@ -844,13 +844,13 @@ msgstr "Ersatzteile und Wartung, umgelegt auf eine Druckstunde."
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:184
 msgid ""
-"MaintenanceManagerProPlus adds the parts it tracks with a price as the "
-"job's spare parts cost; lower this value by them, so they are not counted"
-" twice."
+"Maintenance Manager Pro Plus adds the parts it tracks with a price as the"
+" job's spare parts cost; lower this value by them, so they are not "
+"counted twice."
 msgstr ""
-"MaintenanceManagerProPlus rechnet die Teile, die es mit Preis erfasst, "
-"als Ersatzteilkosten des Druckauftrags; diesen Wert um sie senken, damit "
-"sie nicht doppelt zählen."
+"Maintenance Manager Pro Plus rechnet die Teile, die es mit Preis erfasst,"
+" als Ersatzteilkosten des Druckauftrags; diesen Wert um sie senken, damit"
+" sie nicht doppelt zählen."
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:188
 msgid "Wear multiplier"
@@ -1126,10 +1126,10 @@ msgstr "Hochladen und importieren"
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:611
 msgid ""
 "The CSV data is added to the current database or replaces it. Spools in "
-"SpoolManagerExtended are not changed."
+"Spool Manager Extended are not changed."
 msgstr ""
 "Die CSV-Daten werden zur aktuellen Datenbank hinzugefügt oder ersetzen "
-"sie. Spulen in SpoolManagerExtended bleiben unverändert."
+"sie. Spulen in Spool Manager Extended bleiben unverändert."
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:614
 msgid ""
@@ -1885,8 +1885,8 @@ msgid "Spare parts"
 msgstr "Ersatzteile"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:523
-msgid "Wear of tracked parts, as MaintenanceManagerProPlus reports it."
-msgstr "Verschleiß erfasster Teile, wie MaintenanceManagerProPlus ihn meldet."
+msgid "Wear of tracked parts, as Maintenance Manager Pro Plus reports it."
+msgstr "Verschleiß erfasster Teile, wie Maintenance Manager Pro Plus ihn meldet."
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:531
 msgid "Other cost"

@@ -71,7 +71,7 @@ flowchart LR
         action["Action hook<br/>pjhTakeSnapshot"]
     end
     subgraph plugins["Other plugins"]
-        sme["SpoolManagerExtended<br/>usage booked"]
+        sme["Spool Manager Extended<br/>usage booked"]
         dlp["DisplayLayerProgress<br/>layer / height"]
         tasmota["Tasmota<br/>energy"]
     end
@@ -119,10 +119,10 @@ flowchart LR
   Reports of other plugins match with or without the folder. A file missing in the printer's
   listing is read where the connector says it is; only when the printer refuses it (`550`),
   the newest file of that name in any folder is taken.
-- **Filament after the fact:** SpoolManagerExtended books the usage after the print and sends
+- **Filament after the fact:** Spool Manager Extended books the usage after the print and sends
   `plugin_spoolmanagerextended_print_job_usage_booked`; the plugin then updates filament and
   cost of the stored job and tells the browser (`filamentUsageArrived`).
-- **Maintenance report:** MaintenanceManagerProPlus fires
+- **Maintenance report:** Maintenance Manager Pro Plus fires
   `plugin_MaintenanceManagerProPlus_job_maintenance_report` when a print ends; the plugin
   keeps the JSON in `maintenanceReport` of the waiting job and tells the browser
   (`maintenanceReportArrived`). The dialog shows it as text through

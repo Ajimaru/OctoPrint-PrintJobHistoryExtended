@@ -18,7 +18,7 @@ shows the installed version.
 ### Filament
 
 Filament usage, spool assignment and material cost come from
-[SpoolManagerExtended](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended) (2.0.0+).
+[Spool Manager Extended](https://github.com/Ajimaru/OctoPrint-SpoolManagerExtended) (2.0.0+).
 The status shows whether it is available. **Don't notify me again** silences the hint when it
 is missing.
 
@@ -30,7 +30,7 @@ is missing.
 | String format | `%v %s` | `%v` is the value, `%s` the symbol |
 | Purchase price | empty | what the printer cost, in your currency |
 | Expected lifespan | empty | printing hours before the machine is written off |
-| Maintenance per hour | empty | spare parts and servicing, spread over one printing hour; with MaintenanceManagerProPlus part prices, lower it by the parts it tracks, which come as the job's spare parts cost |
+| Maintenance per hour | empty | spare parts and servicing, spread over one printing hour; with Maintenance Manager Pro Plus part prices, lower it by the parts it tracks, which come as the job's spare parts cost |
 | Wear multiplier | 1.0 | scales depreciation and maintenance; raise it for heavy wear, such as abrasive filaments |
 
 The printer cost of a job is only calculated once purchase price, lifespan and maintenance
@@ -101,7 +101,7 @@ Reports are rendered from Jinja templates, one for a single print job and one fo
 - **Export** downloads all print jobs as a CSV file.
 - **Import** uploads a CSV file and either **appends** it (default) or **replaces** the
   current database. A backup of the database is created before every import; spools in
-  SpoolManagerExtended are not changed.
+  Spool Manager Extended are not changed.
 
 The delimiter is a comma, a header row is required and the column order doesn't matter.
 Mandatory columns are `Print result [success canceled failed]`, `File Name`,
