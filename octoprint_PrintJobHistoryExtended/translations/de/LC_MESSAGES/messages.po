@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OctoPrint-PrintJobHistoryExtended 2.0.0a3.dev1\n"
 "Report-Msgid-Bugs-To: i18n@octoprint.org\n"
-"POT-Creation-Date: 2026-12-26 14:51+0100\n"
+"POT-Creation-Date: 2026-12-26 15:27+0100\n"
 "PO-Revision-Date: 2026-12-04 16:26+0100\n"
 "Last-Translator: Ajimaru\n"
 "Language: de\n"
@@ -741,29 +741,33 @@ msgstr "Speicher"
 msgid "Debugging"
 msgstr "Debugging"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:60
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:53
+msgid "Info"
+msgstr "Info"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:61
 msgid "Capture print history:"
 msgstr "Druckverlauf erfassen:"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:67
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:68
 msgid "none"
 msgstr "nie"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:75
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:109
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:76
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:110
 msgid "always"
 msgstr "immer"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:83
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:116
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:84
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:117
 msgid "only on successful prints"
 msgstr "nur bei erfolgreichen Drucken"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:89
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:90
 msgid "Ignore prints shorter than"
 msgstr "Drucke ignorieren, die kürzer sind als"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:89
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:90
 msgid ""
 "Acknowledging an error on the printer can look like a print of a few "
 "seconds. <b>0</b> records every print."
@@ -771,29 +775,29 @@ msgstr ""
 "Das Quittieren eines Fehlers am Drucker kann wie ein Druck von wenigen "
 "Sekunden aussehen. <b>0</b> erfasst jeden Druck."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:94
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:95
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:334
 msgid "seconds"
 msgstr "Sekunden"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:97
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:98
 msgid "Edit dialog"
 msgstr "Bearbeitungsdialog"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:103
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:104
 msgid "Show print job edit dialog after print"
 msgstr "Nach dem Druck den Bearbeitungsdialog zeigen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:123
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:124
 msgid "only on canceled/failed prints"
 msgstr "nur bei abgebrochenen/fehlgeschlagenen Drucken"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:129
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:130
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab_dialogs.jinja2:466
 msgid "Filament"
 msgstr "Filament"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:133
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:134
 msgid ""
 "Filament usage, spool assignment and material cost are provided by <a "
 "target=\"_newTab\" href=\"https://github.com/Ajimaru/OctoPrint-"
@@ -805,23 +809,23 @@ msgstr ""
 "SpoolManagerExtended\">Spool Manager Extended</a> (Status: <span data-"
 "bind=\"html:isSpoolManagerInstalledText\"></span>)"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:138
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:139
 msgid "Don't notify me again"
 msgstr "Nicht mehr benachrichtigen"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:142
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:143
 msgid "Currency"
 msgstr "Währung"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:144
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:145
 msgid "Currency symbol"
 msgstr "Währungssymbol"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:152
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:153
 msgid "String format"
 msgstr "Format"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:152
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:153
 #, python-format
 msgid ""
 "Format string that allows control of symbol position (%%v = value, %%s = "
@@ -830,11 +834,11 @@ msgstr ""
 "Formatstring, mit dem sich die Position des Symbols steuern lässt (%%v = "
 "Wert, %%s = Symbol)"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:159
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:160
 msgid "Printer running cost"
 msgstr "Betriebskosten des Druckers"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:161
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:162
 msgid ""
 "Spare parts cost comes from the optional <a target=\"_newTab\" "
 "href=\"https://github.com/Ajimaru/OctoPrint-"
@@ -847,27 +851,27 @@ msgstr ""
 "MaintenanceManagerProPlus\">Maintenance Manager Pro Plus</a> (Status: "
 "<span data-bind=\"html:isMaintenanceManagerInstalledText\"></span>)"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:164
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:165
 msgid "Purchase price"
 msgstr "Kaufpreis"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:164
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:165
 msgid "What the printer cost, in your currency."
 msgstr "Was der Drucker gekostet hat, in deiner Währung."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:172
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:173
 msgid "Expected lifespan"
 msgstr "Erwartete Lebensdauer"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:172
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:173
 msgid "Printing hours before the machine is written off."
 msgstr "Druckstunden, bis die Maschine abgeschrieben ist."
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:180
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:181
 msgid "Maintenance per hour"
 msgstr "Wartung pro Stunde"
 
-#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:180
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:181
 msgid "Spare parts and servicing, spread over one printing hour."
 msgstr "Ersatzteile und Wartung, umgelegt auf eine Druckstunde."
 
@@ -1468,6 +1472,42 @@ msgid ""
 msgstr ""
 "Hinweis: Nach einer Änderung dieser Option musst du den Server neu "
 "starten."
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:880
+msgid "Documentation"
+msgstr "Dokumentation"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:885
+msgid "Configuration"
+msgstr "Konfiguration"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:886
+msgid "what each setting does"
+msgstr "was jede Einstellung bewirkt"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:891
+msgid "User Guide"
+msgstr "Benutzerhandbuch"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:892
+msgid "how to use the plugin"
+msgstr "wie das Plugin benutzt wird"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:895
+msgid "About this fork"
+msgstr "Über diesen Fork"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:896
+msgid "This plugin builds on the work of its original maintainers:"
+msgstr "Dieses Plugin baut auf der Arbeit der ursprünglichen Maintainer auf:"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:899
+msgid "Forked from"
+msgstr "Fork von"
+
+#: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_settings.jinja2:904
+msgid "Original"
+msgstr "Original"
 
 #: octoprint_PrintJobHistoryExtended/templates/PrintJobHistoryExtended_tab.jinja2:13
 msgid "Calendar"

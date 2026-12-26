@@ -1,6 +1,6 @@
 # Configuration
 
-All settings live in **Settings → Print Job History Extended**, in seven tabs. The header
+All settings live in **Settings → Print Job History Extended**, in eight tabs. The header
 shows the installed version.
 
 ## General
@@ -139,6 +139,10 @@ database, and are not shared with other instances. Backups are named like
 | Setting | Default | Effect |
 | --- | --- | --- |
 | SQL Logging enabled | off | logs every SQL statement; restart OctoPrint after changing it |
+
+## Info
+
+Links to this wiki and names the original maintainers of the plugin.
 
 ## Permissions
 
