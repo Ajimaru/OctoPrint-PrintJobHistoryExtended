@@ -1,6 +1,14 @@
+<h2 style="font-size: 26px">
+    <img src="{{ url_for('plugin.PrintJobHistoryExtended.static', filename='img/printjobhistoryextended.svg') }}"
+         alt=""
+         style="width: auto;
+                height: 32px;
+                vertical-align: calc(0.36em - 16px)">
+    Print Job History Extended
+    <small style="font-size: 12px">{{ _("Version") }}: {{ plugin_PrintJobHistoryExtended_version }}</small>
+</h2>
+<hr>
 <form id="settings_printJobHistoryExtended" class="form-horizontal">
-    <h3>{{ _("Print Job History Extended") }}  <small>{{ _("Version") }}: <span data-bind="text: pluginSettings.installed_version"></span></small></h3>
-
     <!-- Shown once while data of a previous PrintJobHistory install is still unadopted -->
     <div class="alert alert-info"
          data-bind="visible: legacyMigration.status().available && !legacyMigration.status().done()">

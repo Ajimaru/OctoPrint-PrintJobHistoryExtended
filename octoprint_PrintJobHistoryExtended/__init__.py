@@ -3815,6 +3815,7 @@ class PrintJobHistoryExtendedPlugin(
         # yet
         migrationAvailable = self._isLegacyMigrationAvailable()
         return dict(
+            version=self._plugin_version,
             legacyMigrationAvailable=migrationAvailable,
             legacyMigrationPending=(
                 migrationAvailable and not self._isLegacyMigrationDone()
