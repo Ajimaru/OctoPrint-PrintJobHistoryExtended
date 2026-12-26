@@ -94,7 +94,7 @@
                         {{ _("seconds") }}
                     </div>
                 </div>
-                <hr />
+                <h5 class="pjhe_section">{{ _("Edit dialog") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
@@ -126,7 +126,7 @@
                         </label>
                     </div>
                 </div>
-                <hr />
+                <h5 class="pjhe_section">{{ _("Filament") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="">
@@ -139,7 +139,7 @@
                         </label>
                     </div>
                 </div>
-                <hr />
+                <h5 class="pjhe_section">{{ _("Currency") }}</h5>
                 <div class="control-group">
                     <label class="control-label">{{ _("Currency symbol") }}</label>
                     <div class="controls">
@@ -156,8 +156,7 @@
                                data-bind="value: pluginSettings.currencyFormat">
                     </div>
                 </div>
-                <hr />
-                <div><b>{{ _("Printer running cost") }}</b></div>
+                <h5 class="pjhe_section">{{ _("Printer running cost") }}</h5>
                 <div class="control-group">
                     <label class="control-label">{{ _("Purchase price") }}{{ help(_("What the printer cost, in your currency.")) }}</label>
                     <div class="controls">
@@ -191,10 +190,10 @@
                                data-bind="value: pluginSettings.printerWearMultiplier">
                     </div>
                 </div>
-                <hr />
-                <div>
-                    {{ _('<b>Electricity</b> — measured through the <a target="_newTab" href="https://plugins.octoprint.org/plugins/tasmota/">Tasmota</a> plugin (Status: <span data-bind="html:isTasmotaInstalledText"></span>)') }}
-                </div>
+                <h5 class="pjhe_section">{{ _("Electricity") }}</h5>
+                <p>
+                    {{ _('Measured through the <a target="_newTab" href="https://plugins.octoprint.org/plugins/tasmota/">Tasmota</a> plugin (Status: <span data-bind="html:isTasmotaInstalledText"></span>)') }}
+                </p>
                 <div class="control-group">
                     <label class="control-label">{{ _("Printer's smart plug") }}{{ help(_("Which plug powers this printer. Tasmota does not know by itself.")) }}</label>
                     <div class="controls">
@@ -240,7 +239,7 @@
                         </span>
                     </div>
                 </div>
-                <hr />
+                <h5 class="pjhe_section">{{ _("Slicer settings") }}</h5>
                 <div class="control-group">
                     <label class="">
                         {{ _("Slicer Settings expressions") }}{{ help(_("Here you can define expression which are used for parsing the slicersettings from gcode.") ~ " " ~ _("Your expression needs two groups (brackets). First group is the key and the second group is the value.")) }}&nbsp;
@@ -251,7 +250,7 @@
                     <span class="help-block">{{ _("Files stored on the printer (e.g. Moonraker, Bambu Lab) are downloaded once at the start of the print for this. Leave the field empty to skip it.") }}</span>
                 </div>
 
-                <hr />
+                <h5 class="pjhe_section">{{ _("Plugin check") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <label class="checkbox">
@@ -349,7 +348,7 @@ M300 S440 P100 ;Playing a beep
             <div class="tab-pane" id="tab-pjhe-Report">
                 {# Single - Report #}
                 <div class="control-group no-bottom-gap">
-                    <h4>{{ _("Single print job report") }}</h4>
+                    <h5 class="pjhe_section">{{ _("Single print job report") }}</h5>
                     <label class="control-label">{{ _("Print Job - Report Template") }}</label>
                     <div class="controls">
                         <div class="input-append">
@@ -404,10 +403,9 @@ M300 S440 P100 ;Playing a beep
                         </div>
                     </div>
                 </div>
-                <hr />
                 {# Multi - Report #}
                 <div class="control-group no-bottom-gap">
-                    <h4>{{ _("Multi print job report") }}</h4>
+                    <h5 class="pjhe_section">{{ _("Multi print job report") }}</h5>
                     <label class="control-label">{{ _("Print Job - Report Template") }}</label>
                     <div class="controls">
                         <div class="input-append">
@@ -513,7 +511,7 @@ M300 S440 P100 ;Playing a beep
 
             <!-- EXPORT / IMPORT - TAB -->
             <div class="tab-pane" id="tab-pjhe-Export-Import">
-                <h3>{{ _("Export") }}</h3>
+                <h5 class="pjhe_section">{{ _("Export") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <span>{{ _("<b>Print Job History Extended Database</b>: Export all data as") }} <a href="#"
@@ -537,7 +535,7 @@ M300 S440 P100 ;Playing a beep
                 <!--                        <span><b>TODO PrintHistory-Plugin</b>: Export all data from plugin as <a href="#" data-bind="attr: {href: $root.exportUrl('CSV'), css: {disabled: !$root.exportUrl('CSV')}}">CSV-File</a></span>-->
                 <!--                    </div>-->
                 <!--                </div>-->
-                <h3>{{ _("Import") }}</h3>
+                <h5 class="pjhe_section">{{ _("Import") }}</h5>
 
                 <div class="control-group">
                     <div class="controls">
@@ -662,7 +660,7 @@ M300 S440 P100 ;Playing a beep
             <!-- STORAGE - TAB -->
             <div class="tab-pane" id="tab-pjhe-Storage">
 
-                <h4>{{ _("Migration from Print Job History") }}</h4>
+                <h5 class="pjhe_section">{{ _("Migration from Print Job History") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <span data-bind="visible: legacyMigration.status().available">
@@ -679,9 +677,8 @@ M300 S440 P100 ;Playing a beep
                         </div>
                     </div>
                 </div>
-                <hr />
 
-                <h4>{{ _("Instance Name") }}</h4>
+                <h5 class="pjhe_section">{{ _("Instance Name") }}</h5>
                 <div class="control-group">
                     <label class="control-label">{{ _("OctoPrint Name") }}{{ help(_("The instance name identifies the print jobs of this OctoPrint instance in a shared external database.")) }}</label>
                     <div class="controls">
@@ -692,7 +689,7 @@ M300 S440 P100 ;Playing a beep
                     </div>
                 </div>
 
-                <h4>{{ _("Database Backend") }}</h4>
+                <h5 class="pjhe_section">{{ _("Database Backend") }}</h5>
 
                 <div class="controls">
                     <label class="radio">
@@ -710,7 +707,7 @@ M300 S440 P100 ;Playing a beep
                     <span class="help-block">{{ _("You need to save the settings before a change of the backend takes effect.") }}</span>
                 </div>
 
-                <h4>{{ _("Local SQLite3 Database") }}</h4>
+                <h5 class="pjhe_section">{{ _("Local SQLite3 Database") }}</h5>
 
                 <div class="control-group">
                     <label class="control-label">{{ _("Database file location") }}</label>
@@ -751,7 +748,7 @@ M300 S440 P100 ;Playing a beep
 
                 <!-- EXTERNAL DATABASE -->
                 <div data-bind="visible: pluginSettings.useExternal()">
-                    <h4>{{ _("External Database") }}</h4>
+                    <h5 class="pjhe_section">{{ _("External Database") }}</h5>
 
                     <div class="control-group">
                         <label class="control-label">{{ _("Type") }}</label>
@@ -828,7 +825,7 @@ M300 S440 P100 ;Playing a beep
                     </div>
                 </div>
 
-                <h4>{{ _("Database scheme") }}</h4>
+                <h5 class="pjhe_section">{{ _("Database scheme") }}</h5>
                 <div class="control-group">
                     <div class="controls">
                         <table class="table table-condensed table-hover">
