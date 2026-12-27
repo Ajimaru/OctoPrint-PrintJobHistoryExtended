@@ -206,7 +206,9 @@ English and German are included; the interface follows OctoPrint's language sett
 - `gettext` only exists once OctoPrint has started: call it inside functions or getters, never
   while a script loads.
 - Stays English: the print job report templates (users replace them with their own), CSV column
-  names (the import matches them) and messages the server sends.
+  names (the import matches them) and messages the server sends. Exception: the reasons of a
+  failed database connection (`common/ErrorMessages.py`). They are marked with `N_()`, and the
+  browser translates them.
 - Strings OctoPrint itself translates (Save, Cancel, …) take OctoPrint's German wording. All
   catalogs are merged at runtime, so a different translation would also change OctoPrint's own
   interface.

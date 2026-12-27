@@ -48,6 +48,7 @@ from octoprint_PrintJobHistoryExtended.common.ImportRefusedError import (
     ImportRefusedError,
 )
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
+from octoprint_PrintJobHistoryExtended.common.StringUtils import N_
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 from octoprint_PrintJobHistoryExtended.models.PluginMetaDataModel import (
@@ -1368,7 +1369,8 @@ class DatabaseManager:
         except Exception as e:
             self._logger.warning("Test database-connection failed: " + str(e))
             errorMessage = classifyConnectionError(
-                e, "Could not connect to the database. See octoprint.log for details."
+                e,
+                N_("Could not connect to the database. See octoprint.log for details."),
             )
         return errorMessage
 
@@ -1485,7 +1487,7 @@ class DatabaseManager:
             self._logger.warning("Could not read local database meta data: " + str(e))
             if externalSettings.useExternal == False:
                 result["success"] = False
-                result["errorMessage"] = "Could not read the local database."
+                result["errorMessage"] = N_("Could not read the local database.")
 
         # --- external database, only when one is configured
         if externalSettings.useExternal == True:
@@ -1499,7 +1501,7 @@ class DatabaseManager:
             except Exception as e:
                 result["success"] = False
                 result["errorMessage"] = classifyConnectionError(
-                    e, "Could not read external database meta data."
+                    e, N_("Could not read external database meta data.")
                 )
                 self._logger.warning(
                     "Could not read external database meta data: " + str(e)

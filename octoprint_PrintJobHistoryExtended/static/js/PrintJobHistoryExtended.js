@@ -59,6 +59,19 @@ function printJobHistoryExtendedCopyProblem(numbers) {
     return "";
 }
 
+/**
+ * The message for a failed database connection. The server sends the reason in English; the
+ * catalog has every sentence of its ErrorMessages.py.
+ *
+ * @param {string} reason - Reason from the server.
+ * @returns {string} The message in the language of the browser.
+ */
+function printJobHistoryExtendedConnectionError(reason) {
+    return _.sprintf(gettext("Connection failed: %(error)s"), {
+        error: reason ? gettext(reason) : ""
+    });
+}
+
 $(function () {
     "use strict";
 
@@ -903,7 +916,7 @@ $(function () {
             self.showDatabaseResult(
                 target,
                 false,
-                _.sprintf(gettext("Connection failed: %(error)s"), {error: errorMessage})
+                printJobHistoryExtendedConnectionError(errorMessage)
             );
         };
 
