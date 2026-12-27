@@ -179,8 +179,9 @@ template routes need OctoPrint's settings permission.
 | `/uploadPrintJobReport/<type>`, `/downloadPrintJobReportTemplate/<type>`, `/resetPrintJobReportTemplate/<type>` | POST, GET, PUT | report templates (`single`, `multi`) |
 | `/exportPrintJobHistory/<type>` | GET | CSV export |
 | `/sampleCSV`, `/importCSV` | GET, POST | CSV sample and import (`importCSVMode`: `append` or `replace`) |
-| `/downloadDatabase`, `/deleteDatabase`, `/createDatabaseBackup`, `/downloadDatabaseBackup/<name>`, `/exportDatabaseDump` | GET, DELETE, PUT | database file and backups |
-| `/testDatabaseConnection`, `/loadDatabaseMetaData`, `/copyDatabase`, `/upgradeDatabaseScheme`, `/loadKnownInstances` | PUT, GET, POST | external database |
+| `/downloadDatabase`, `/createDatabaseBackup`, `/downloadDatabaseBackup/<name>`, `/exportDatabaseDump` | GET, PUT | database file and backups |
+| `/deleteDatabase/<type>` | POST | `internal` empties the local database, `external` deletes this instance's jobs from the database in the request; both answer with the number of deleted jobs (`deletedJobCount`) |
+| `/testDatabaseConnection`, `/loadDatabaseMetaData`, `/copyDatabase`, `/upgradeDatabaseScheme`, `/loadKnownInstances` | PUT, GET, POST | external database; `activeDatabase` (`internal` or `external`) in the metadata names the one in use; copying answers with `copiedJobCount` and `skippedJobCount` (jobs that were already there) |
 | `/legacyMigrationStatus`, `/legacyDatabasePreview`, `/legacySettingsComparison`, `/migrateFromLegacy`, `/applyLegacySettings`, `/undoLegacyMigration/<kind>` | GET, PUT | migration from PrintJobHistory |
 | `/confirmMessageDialog`, `/confirmPrintJobDialog`, `/deactivatePluginCheck`, `/forceCloseEditDialog` | PUT | dialog state |
 

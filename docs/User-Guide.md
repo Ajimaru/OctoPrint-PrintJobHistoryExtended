@@ -212,6 +212,8 @@ folder.
 - If this install already has print jobs, the migration stops and asks before replacing
   anything. Replaced files are kept as `<name>.pre-migration-<timestamp>`.
 - Each migration can be **undone** (data and settings separately) from the same dialog.
+  Undoing the data puts back the database from before the migration: print jobs recorded
+  since then are lost, so the dialog asks first.
 - The plugin holds its database open while running, so a migration ends with a prompt to
   **restart OctoPrint**; the copied print jobs only appear afterwards.
 

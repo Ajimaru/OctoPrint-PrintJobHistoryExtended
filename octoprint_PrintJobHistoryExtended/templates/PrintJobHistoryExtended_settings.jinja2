@@ -4,6 +4,21 @@
                 tabindex="0"
                 role="note">?<span class="pjhe_help_text">{{ text }}</span></span>
 {%- endmacro %}
+{# database_result(target): outcome of a database action, see showDatabaseResult().
+   Only the scheme upgrade turns the box green, as in Spool Manager Extended. #}
+{% macro database_result(target) -%}
+    <div class="control-group"
+         data-bind="visible: databaseResult().text && databaseResult().target == '{{ target }}'">
+        <div class="controls">
+            <div class="help-block">
+                <div class="alert"
+                     data-bind="css: {'alert-success': databaseResult().success && databaseResult().target == 'scheme'}">
+                    <b data-bind="text: databaseResult().text, style: {color: databaseResult().success ? 'green' : 'red'}"></b>
+                </div>
+            </div>
+        </div>
+    </div>
+{%- endmacro %}
 <h2 style="font-size: 26px">
     <img src="{{ url_for('plugin.PrintJobHistoryExtended.static', filename='img/printjobhistoryextended.svg') }}"
          alt=""
@@ -664,74 +679,35 @@ M300 S440 P100 ;Playing a beep
             <!-- STORAGE - TAB -->
             <div class="tab-pane" id="tab-pjhe-Storage">
 
-                <h5 class="pjhe_section">{{ _("Migration from Print Job History") }}</h5>
-                <div class="control-group">
-                    <div class="controls">
-                        <span data-bind="visible: legacyMigration.status().available">
-                            {{ _("Copy print jobs, snapshots and settings from a previous <b>PrintJobHistory</b> installation into this plugin. The originals are kept.") }}
-                        </span>
-                        <span data-bind="visible: !legacyMigration.status().available">
-                            {{ _("No previous PrintJobHistory installation was found.") }}
-                        </span>
-                        <div style="margin-top:8px">
-                            <button class="btn"
-                                    data-bind="enable: legacyMigration.status().available, click: legacyMigration.showDialog">
-                                {{ _("Open migration dialog…") }}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
                 <h5 class="pjhe_section">{{ _("Instance Name") }}</h5>
                 <div class="control-group">
-                    <label class="control-label">{{ _("OctoPrint Name") }}{{ help(_("The instance name identifies the print jobs of this OctoPrint instance in a shared external database.")) }}</label>
+                    <label class="control-label">{{ _("OctoPrint Name") }}{{ help(_("Names this OctoPrint in the database; each instance sharing an external database needs its own.")) }}</label>
                     <div class="controls">
                         <input type="text"
-                               class="input-block-level"
+                               class="input-large"
+                               maxlength="191"
                                data-bind="value: pluginSettings.instanceName">
-                        <div class="alert">{{ _("If you change this name, the print jobs already stored under the old name will no longer be shown for this instance. You would have to rename them manually in the database.") }}</div>
+                        <span class="help-block">{{ _("Renaming starts empty: existing data stays under the old name.") }}</span>
                     </div>
                 </div>
 
-                <h5 class="pjhe_section">{{ _("Database Backend") }}</h5>
-
-                <div class="controls">
-                    <label class="radio">
-                        <input type="radio"
-                               name="externalDatabaseGroup"
-                               data-bind="checked: pluginSettings.useExternal, checkedValue: false">
-                        {{ _("Use local SQLite3 database") }}
-                    </label>
-                    <label class="radio">
-                        <input type="radio"
-                               name="externalDatabaseGroup"
-                               data-bind="checked: pluginSettings.useExternal, checkedValue: true">
-                        {{ _("Use external database") }}
-                    </label>
-                    <span class="help-block">{{ _("You need to save the settings before a change of the backend takes effect.") }}</span>
-                </div>
-
-                <h5 class="pjhe_section">{{ _("Local SQLite3 Database") }}</h5>
+                <!-- LOCAL DATABASE -->
+                <h5 class="pjhe_section">{{ _("Local SQLite3 Database") }} <i class="fa fa-spinner fa-spin"
+                                                                              data-bind="visible: (databaseBusy() || databaseLoading()) && !pluginSettings.useExternal()"></i></h5>
+                <label class="radio">
+                    <input type="radio"
+                           name="pjhe_database_backend"
+                           data-bind="checked: pluginSettings.useExternal, checkedValue: false">
+                    {{ _("Use local SQLite3 database") }}
+                </label>
 
                 <div class="control-group">
-                    <label class="control-label">{{ _("Database file location") }}</label>
+                    <label class="control-label">{{ _("Database file location") }}{{ help(_("Before a scheme upgrade and before an import, the plugin saves a copy of this file in the same folder, named by date, time and scheme version: printJobHistoryExtended-backup-20200812-0924-V12.db")) }}</label>
                     <div class="controls">
-                        <div class="input-append">
-                            <input type="text"
-                                   disabled
-                                   class="input-xlarge text-right"
-                                   data-bind="value: databaseFileLocation" />
-                            <a href="#"
-                               class="btn btn-danger"
-                               title="{{ _('ReCreate Database') }}"
-                               data-bind="click: deleteDatabaseAction"><i class="icon-trash"></i></a>
-                            <a href="#"
-                               class="btn btn-primary"
-                               title="{{ _('Download Database') }}"
-                               data-bind="attr: {href: downloadDatabaseUrl}, visible: !pluginSettings.useExternal()"
-                               target="_blank"><i class="icon-download"></i></a>
-                        </div>
-                        <span class="help-block" data-bind="visible: pluginSettings.useExternal()">{{ _("An external database is in use. Back it up with the database server's own tools (e.g. <code>mysqldump</code>).") }}</span>
+                        <input type="text"
+                               disabled
+                               class="input-xlarge text-right"
+                               data-bind="value: databaseFileLocation" />
                     </div>
                 </div>
                 <div class="control-group">
@@ -743,89 +719,126 @@ M300 S440 P100 ;Playing a beep
                                data-bind="value: snapshotFileLocation" />
                     </div>
                 </div>
-                <div class="control-group">
-                    <label class="control-label">{{ _("Database Backupname") }}</label>
+
+                <div class="control-group" data-bind="hidden: pluginSettings.useExternal">
                     <div class="controls">
-                        e.g.<code>printJobHistoryExtended-backup-V2-20191207-0924.db</code>
+                        <button class="btn btn-info"
+                                data-bind="click: testDatabaseConnection, disable: databaseBusy"
+                                style="margin-right: 5px">
+                            <i class="fas fa-plug"
+                               data-bind="css: {'fa-spin': databaseTestInProgress}"></i> {{ _("Test Connection") }}
+                        </button>
+                        <button class="btn btn-danger"
+                                title="{{ _('Delete all print jobs in the local database') }}"
+                                data-bind="click: function() {deleteDatabaseAction('internal');}, disable: databaseBusy"
+                                style="margin-right: 5px">
+                            <i class="icon-trash"></i>
+                        </button>
+                        <a href="#"
+                           class="btn btn-primary"
+                           title="{{ _('Download Database') }}"
+                           data-bind="attr: {href: downloadDatabaseUrl}"
+                           target="_blank"
+                           style="margin-right: 5px"><i class="icon-download"></i></a>
                     </div>
                 </div>
+                {{ database_result("internal") }}
 
                 <!-- EXTERNAL DATABASE -->
-                <div data-bind="visible: pluginSettings.useExternal()">
-                    <h5 class="pjhe_section">{{ _("External Database") }}</h5>
+                <h5 class="pjhe_section">{{ _("External Database") }} <i class="fa fa-spinner fa-spin"
+                                                                         data-bind="visible: (databaseBusy() || databaseLoading()) && pluginSettings.useExternal()"></i></h5>
+                <label class="radio">
+                    <input type="radio"
+                           name="pjhe_database_backend"
+                           data-bind="checked: pluginSettings.useExternal, checkedValue: true">
+                    {{ _("Use external database") }}
+                    <br>
+                    <span class="help-inline" style="color: red;">
+                        {{ _("When using an external database, you will be responsible for performing your own backups") }}
+                    </span>
+                </label>
 
-                    <div class="control-group">
-                        <label class="control-label">{{ _("Type") }}</label>
-                        <div class="controls">
-                            <select class="input-medium"
-                                    data-bind="value: pluginSettings.databaseType">
-                                <option value="mysql">{{ _("MySQL / MariaDB") }}</option>
-                            </select>
-                        </div>
+                <div class="control-group">
+                    <label class="control-label">{{ _("Type") }}</label>
+                    <div class="controls">
+                        <select class="input-medium"
+                                data-bind="value: pluginSettings.databaseType">
+                            <option value="mysql">{{ _("MySQL / MariaDB") }}</option>
+                        </select>
                     </div>
-                    <div class="control-group">
-                        <label class="control-label">{{ _("Host") }}</label>
-                        <div class="controls">
-                            <input type="text"
-                                   placeholder="e.g. 127.0.0.1"
-                                   data-bind="value: pluginSettings.databaseHost" />
-                        </div>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">{{ _("Host") }}</label>
+                    <div class="controls">
+                        <input type="text"
+                               placeholder="e.g. 127.0.0.1"
+                               data-bind="value: pluginSettings.databaseHost" />
                     </div>
-                    <div class="control-group">
-                        <label class="control-label">{{ _("Port") }}</label>
-                        <div class="controls">
-                            <input type="text"
-                                   placeholder="e.g. 3306"
-                                   data-bind="value: pluginSettings.databasePort" />
-                        </div>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">{{ _("Port") }}</label>
+                    <div class="controls">
+                        <input type="text"
+                               placeholder="e.g. 3306"
+                               data-bind="value: pluginSettings.databasePort" />
                     </div>
-                    <div class="control-group">
-                        <label class="control-label">{{ _("Database Name") }}</label>
-                        <div class="controls">
-                            <input type="text"
-                                   placeholder="{{ _('name of the existing, empty database') }}"
-                                   data-bind="value: pluginSettings.databaseName" />
-                        </div>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">{{ _("Database Name") }}</label>
+                    <div class="controls">
+                        <input type="text"
+                               placeholder="{{ _('existing database') }}"
+                               data-bind="value: pluginSettings.databaseName" />
                     </div>
-                    <div class="control-group">
-                        <label class="control-label">{{ _("User") }}</label>
-                        <div class="controls">
-                            <input type="text"
-                                   placeholder="{{ _('database user') }}"
-                                   data-bind="value: pluginSettings.databaseUser" />
-                        </div>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">{{ _("User") }}</label>
+                    <div class="controls">
+                        <input type="text"
+                               placeholder="{{ _('database user') }}"
+                               data-bind="value: pluginSettings.databaseUser" />
                     </div>
-                    <div class="control-group">
-                        <label class="control-label">{{ _("Password") }}</label>
-                        <div class="controls">
-                            <input type="password"
-                                   data-bind="value: pluginSettings.databasePassword" />
-                        </div>
-                    </div>
-
-                    <div class="control-group">
-                        <div class="controls">
-                            <button class="btn btn-info"
-                                    data-bind="click: testDatabaseConnection, enable: !databaseBusy()">{{ _("Test connection") }}</button>
-                            <button class="btn"
-                                    data-bind="click: copyDatabaseAction, enable: !databaseBusy()"
-                                    title="{{ _('Copy all print jobs from the local SQLite database to the external database') }}">{{ _("Copy local data to external database") }}</button>
-                            <button class="btn btn-warning"
-                                    data-bind="click: upgradeDatabaseSchemeAction, enable: !databaseBusy(), visible: databaseSchemeUpgradeNeeded()"
-                                    title="{{ _('Run the pending database scheme migration') }}">{{ _("Upgrade database scheme") }}</button>
-                        </div>
-                    </div>
-                    <div class="control-group"
-                         data-bind="visible: databaseSchemeUpgradeNeeded()">
-                        <div class="controls">
-                            <div class="alert">{{ _('The external database needs a scheme upgrade. It is not done automatically, because several OctoPrint instances may share this database. Make sure the other instances are not writing to it, then press "Upgrade database scheme".') }}</div>
-                        </div>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">{{ _("Password") }}</label>
+                    <div class="controls">
+                        <input type="password"
+                               data-bind="value: pluginSettings.databasePassword" />
                     </div>
                 </div>
 
-                <div class="control-group">
+                <div class="control-group"
+                     data-bind="visible: pluginSettings.useExternal">
                     <div class="controls">
-                        <span data-bind="text: databaseConnectionTestResult, css: {'text-error': !databaseConnectionTestSuccess(), 'text-success': databaseConnectionTestSuccess()}"></span>
+                        <button class="btn btn-info"
+                                data-bind="click: testDatabaseConnection, disable: databaseBusy"
+                                style="margin-right: 5px">
+                            <i class="fas fa-plug"
+                               data-bind="css: {'fa-spin': databaseTestInProgress}"></i> {{ _("Test Connection") }}
+                        </button>
+                        <button class="btn btn-danger"
+                                title="{{ _('Delete all print jobs of this instance in the external database') }}"
+                                data-bind="click: function() {deleteDatabaseAction('external');}, enable: databaseInstanceName() && !databaseBusy()"
+                                style="margin-right: 5px">
+                            <i class="icon-trash"></i>
+                        </button>
+                        <button class="btn btn-primary"
+                                data-bind="click: copyDatabaseAction, enable: databaseExternalTested() && !copyProblem() && !databaseBusy()"
+                                style="margin-right: 5px">
+                            <i class="fas fa-copy"></i> {{ _("Copy Print Jobs from Internal DB") }}
+                        </button>
+                        <button class="btn btn-primary"
+                                title="{{ _('Download SQL dump') }}"
+                                data-bind="click: downloadDatabaseDumpAction, visible: activeDatabase() == 'external', disable: databaseBusy"
+                                style="margin-right: 5px">
+                            <i class="icon-download"></i>
+                        </button>
+                    </div>
+                </div>
+                {{ database_result("external") }}
+                <div class="control-group" data-bind="visible: copyProblem">
+                    <div class="controls">
+                        <span class="help-block" data-bind="text: copyProblem"></span>
                     </div>
                 </div>
 
@@ -856,6 +869,40 @@ M300 S440 P100 ;Playing a beep
                             </tbody>
                         </table>
                         <span class="help-block">{{ _("Scheme version required by this plugin version:") }} <span data-bind="text: databaseSchemeVersionFromPlugin"></span></span>
+                    </div>
+                </div>
+                <!-- Only an external database waits for this button, the local one is upgraded at startup -->
+                <div class="control-group"
+                     data-bind="visible: databaseSchemeUpgradeNeeded() && pluginSettings.useExternal()">
+                    <div class="controls">
+                        <div class="help-block">
+                            <b style="color: orange">{{ _("The database scheme doesn't match the required scheme version. Please perform an upgrade!") }}</b>
+                        </div>
+                        <button class="btn btn-warning"
+                                data-bind="click: upgradeDatabaseSchemeAction, disable: databaseBusy">
+                            <i class="fa fa-spinner fa-spin"
+                               data-bind="visible: databaseSchemeUpgradeInProgress"></i> {{ _("Upgrade database scheme") }}
+                        </button>
+                        <span class="help-inline">{{ _("A SQL dump backup is downloaded first.") }}</span>
+                        <div class="help-block">{{ _("It is not done automatically, because several OctoPrint instances may share this database. Make sure the other instances are not writing to it.") }}</div>
+                    </div>
+                </div>
+                {{ database_result("scheme") }}
+
+                <!-- Migration from a previous "PrintJobHistory" install (before the rename) -->
+                <h5 class="pjhe_section"
+                    data-bind="visible: legacyMigration.status().available">{{ _("Migration from Print Job History") }}</h5>
+                <div class="control-group"
+                     data-bind="visible: legacyMigration.status().available">
+                    <div class="controls">
+                        <div class="help-block">
+                            <b style="color: orange">{{ _("Data from a previous Print Job History installation was found.") }}</b>
+                        </div>
+                        <button class="btn btn-warning"
+                                data-bind="click: legacyMigration.showDialog">{{ _("Open migration dialog…") }}</button>
+                        <div class="help-block">
+                            {{ _("Copy print jobs, snapshots and settings from a previous <b>PrintJobHistory</b> installation into this plugin. The originals are kept.") }}
+                        </div>
                     </div>
                 </div>
 

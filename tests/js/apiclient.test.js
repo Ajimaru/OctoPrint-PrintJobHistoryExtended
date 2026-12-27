@@ -43,3 +43,55 @@ test("backup names and report filters are encoded", () => {
         "/base/./plugin/Plugin/multiPrintJobReport?from=0&name=a%20b"
     );
 });
+
+test("deleting names the database and sends the settings of the dialog", () => {
+    const requests = [];
+    context.$ = {
+        ajax: (options) => {
+            requests.push(options);
+            const request = {
+                done: (handler) => (handler({metadata: {success: true}}), request),
+                fail: () => request
+            };
+            return request;
+        }
+    };
+    context.ko = {toJSON: JSON.stringify};
+    const answers = [];
+
+    client.callDeleteDatabase("external", {databaseName: "history"}, (data) =>
+        answers.push(data)
+    );
+
+    assert.equal(requests[0].url, "/base/plugin/Plugin/deleteDatabase/external");
+    assert.equal(requests[0].type, "POST");
+    assert.deepEqual(JSON.parse(requests[0].data), {databaseName: "history"});
+    assert.deepEqual(answers, [{metadata: {success: true}}]);
+});
+
+test("a failed request for the numbers of the databases reaches the caller", () => {
+    context.$ = {
+        ajax: () => {
+            const request = {
+                done: () => request,
+                fail: (handler) => (handler({status: 500}), request)
+            };
+            return request;
+        }
+    };
+    context.console = {warn: () => {}};
+    const failures = [];
+
+    client.callLoadDatabaseMetaData(
+        () => assert.fail("there is no answer"),
+        (request) => failures.push(request.status)
+    );
+    client.callDeleteDatabase(
+        "internal",
+        {},
+        () => assert.fail("there is no answer"),
+        (request) => failures.push(request.status)
+    );
+
+    assert.deepEqual(failures, [500, 500]);
+});

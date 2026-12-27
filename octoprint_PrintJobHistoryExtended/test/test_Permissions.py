@@ -50,7 +50,7 @@ EXPECTED_ROUTE_PERMISSIONS = {
     "/upload/snapshot/<string:snapshotFilename>": EDIT,
     "/deleteSnapshotImage/<string:snapshotFilename>": DELETE,
     "/downloadDatabase": SETTINGS,
-    "/deleteDatabase": SETTINGS,
+    "/deleteDatabase/<string:databaseType>": SETTINGS,
     "/testDatabaseConnection": SETTINGS,
     "/loadDatabaseMetaData": SETTINGS,
     "/copyDatabase": SETTINGS,

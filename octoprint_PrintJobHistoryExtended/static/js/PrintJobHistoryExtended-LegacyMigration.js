@@ -191,11 +191,21 @@ function PrintJobHistoryExtendedLegacyMigration() {
     };
 
     /**
-     * Undoes the last migration of data or settings.
+     * Undoes the last migration of data or settings; asks first when print jobs get lost.
      *
-     * @param {string} undoKind - `data` or `settings`.
+     * @param {string} undoKind - `database` or `settings`.
      */
     self.undo = function (undoKind) {
+        if (
+            undoKind === "database" &&
+            !confirm(
+                gettext(
+                    "The local database from before the migration is put back. Print jobs recorded since the migration are lost. Undo the data migration now?"
+                )
+            )
+        ) {
+            return;
+        }
         self.inProgress(true);
         self.errorMessage(null);
         self.resultMessage(null);

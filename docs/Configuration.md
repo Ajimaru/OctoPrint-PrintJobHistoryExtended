@@ -121,16 +121,33 @@ The **sample csv** link downloads a file with every column.
 
 | Section | What it does |
 | --- | --- |
-| Migration from Print Job History | opens the [migration dialog](User-Guide.md#migrating-from-printjobhistory) while an old installation is found |
-| Instance Name | identifies the jobs of this OctoPrint instance in a shared external database; renaming hides jobs stored under the old name |
-| Database Backend | local SQLite3 database (default) or an external database; save the settings before a change takes effect |
-| Local SQLite3 Database | location of the database file (delete and download buttons) and of the snapshot images |
-| External Database | type (MySQL/MariaDB), host, port, database name, user and password, with a connection test |
-| Database scheme | scheme version of each database and its number of print jobs, with an upgrade button when needed |
+| Instance Name | names this OctoPrint in the database, so each instance sharing an external database needs its own; existing jobs stay under the old name when it is changed. An empty name is filled with OctoPrint's name or the host name |
+| Local SQLite3 Database | default; shows the database file and the folder of the snapshot images, and buttons to test, empty and download the database |
+| External Database | MySQL or MariaDB: host, port, database name, user and password; buttons to test it, delete the print jobs of this instance, copy the local print jobs into it and, once it is in use, download an SQL dump of it (all instances). Saving creates missing tables |
+| Database scheme | scheme version and number of print jobs of the local and, when selected, the external database, and the scheme version this plugin needs; offers the scheme upgrade of an external database when it is older |
+| Migration from Print Job History | opens the [migration dialog](User-Guide.md#migrating-from-printjobhistory); only shown while an old installation is found |
+
+The database is selected with the radio button in its section; the change applies when the
+settings are saved. With an external database you are responsible for your own backups.
+
+Deleting works on the database it is listed under, whichever one is in use. In an external
+database only the print jobs stored under the saved name of this instance are deleted. Those
+of other names stay, also the ones from before a rename. Two OctoPrints with the same name
+are one instance to the database: deleting removes the print jobs of both.
+
+Copying needs a successful **Test Connection** first and adds the local print jobs to those
+already there; jobs that are already there are skipped. The button stays off, and the tab
+says why, while the external database holds print jobs of this instance name: delete them
+first to copy again, or give this OctoPrint a different name when they are from another one.
+It also stays off when there are no local print jobs or when one of the databases has
+another scheme version than this plugin.
 
 Snapshot images are always stored as files on this OctoPrint instance, never in the
-database, and are not shared with other instances. Backups are named like
-`printJobHistoryExtended-backup-V2-20191207-0924.db`.
+database, and are not shared with other instances.
+
+Before a scheme upgrade and before an import the local database file is copied in its
+folder, named by date, time and scheme version, like
+`printJobHistoryExtended-backup-20200812-0924-V12.db`.
 
 ## Debugging
 
