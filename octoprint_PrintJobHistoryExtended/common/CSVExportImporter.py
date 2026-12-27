@@ -12,6 +12,7 @@ import os
 import re
 
 from octoprint_PrintJobHistoryExtended.common import StringUtils
+from octoprint_PrintJobHistoryExtended.common.StringUtils import N_
 from octoprint_PrintJobHistoryExtended.models.CostModel import (
     CostModel,
     costParts,
@@ -60,11 +61,6 @@ COLUMN_SPARE_PARTS_COSTS = "Spare Parts Cost"
 COLUMN_OTHER_COSTS = "Other Cost [label:value]"
 
 MAX_REPORTED_ERRORS = 50
-
-
-def N_(text):
-    """Mark a text for the translation catalog; the template translates it."""
-    return text
 
 
 ##########################################################################################

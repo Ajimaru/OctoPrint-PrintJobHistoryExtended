@@ -831,7 +831,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         for printJob in allJobsModels:
             if printJob == None:
                 continue
-            self._databaseManager.deletePrintJob(printJob.databaseId)
+            if not self._databaseManager.deletePrintJob(printJob.databaseId):
+                # The browser was told. The others may still go, and the table is only
+                # loaded again on success.
+                continue
             snapshotFilename = CameraManager.buildSnapshotFilename(
                 printJob.printStartDateTime
             )
@@ -845,10 +848,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def put_printjob(self, databaseId):
-        """Update a print job from the request body; requires the edit permission.
+        """Store a print job from the request body; requires the edit permission.
 
         Args:
-            databaseId: Id of the print job.
+            databaseId: Id of the print job, ``null`` for a new one.
         """
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
@@ -876,6 +879,12 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         else:
             printJobModel = self._databaseManager.loadPrintJob(databaseId)
+            if printJobModel == None:
+                # Deleted in another browser or by another instance.
+                self._sendErrorMessageToClient(
+                    "Print job not saved", "PrintJob not in database anymore!"
+                )
+                return "Print job not found", 404
             # check if the startDate is changed, if true -> change snapshot image as well
             currentStartDateTime = printJobModel.printStartDateTime
             # Same rule as for the stored value: the dialog shows the minute only, so an
@@ -925,11 +934,15 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         self._updatePrintJobFromJson(printJobModel, jsonData)
 
         if databaseId == "null":
-            self._databaseManager.insertPrintJob(printJobModel)
+            isStored = self._databaseManager.insertPrintJob(printJobModel) != None
         else:
-            self._databaseManager.updatePrintJob(
+            isStored = self._databaseManager.updatePrintJob(
                 printJobModel, imageRollbackHandler, withTemperatures=True
             )
+        # The browser was told why. The dialog closes on success and would throw away what
+        # was typed.
+        if not isStored:
+            return "Could not store the print job", 500
 
         return flask.jsonify()
 

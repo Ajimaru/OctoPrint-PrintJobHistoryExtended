@@ -183,6 +183,13 @@ class PauseTestCase(unittest.TestCase):
         self.changeState("PRINTING")
         self.assertEqual(self.captureAfter(900), 900)
 
+    def test_aFinishedPrintWaitsForTheDatabase(self):
+        self.captureAfter(900)
+
+        self.plugin._databaseManager.insertPrintJob.assert_called_once_with(
+            self.printJob, patience=30
+        )
+
     def test_everyPauseIsLeftOut(self):
         self.changeState("PAUSING", 100)
         self.changeState("PAUSED", 5)

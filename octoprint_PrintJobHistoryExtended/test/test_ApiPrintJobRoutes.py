@@ -5,14 +5,18 @@
 import inspect
 import json
 import os
+from datetime import datetime
 from unittest import mock
 
 import pytest
+from peewee import OperationalError
 from werkzeug.exceptions import HTTPException
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin as Plugin
 from octoprint_PrintJobHistoryExtended.CameraManager import CameraManager
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
+from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
+from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
 
 API = "octoprint_PrintJobHistoryExtended.api.PrintJobHistoryExtendedAPI"
 
@@ -373,6 +377,35 @@ def test_delete_one_and_several_jobs(plugin, request_context, allowed, store_job
     assert plugin._databaseManager.loadAllPrintJobs() == []
 
 
+def test_the_image_stays_with_a_job_that_could_not_be_deleted(
+    plugin, request_context, allowed, store_job, fail
+):
+    images = {}
+    for day in ("12", "13"):
+        start = day + ".03.2024 10:00"
+        image = CameraManager.buildSnapshotFilename(datetime(2024, 3, int(day), 10))
+        images[store_job(start=start)] = image
+        path = plugin._cameraManager.buildSnapshotFilenameLocation(image, False)
+        with open(path, "wb") as file:
+            file.write(b"png")
+
+    query = {"databaseIds": ",".join(map(str, images))}
+    # 1205 is not repeated, so the first of the two jobs stays.
+    with fail(PrintJobModel, "delete", 1205), request_context("DELETE", query=query):
+        answer = call(plugin, "delete_printjob", 0)
+
+    # The table is only loaded again on success, and one job is gone.
+    assert status(answer) == 200
+    (job,) = plugin._databaseManager.loadAllPrintJobs()
+    present = {
+        databaseId
+        for databaseId, image in images.items()
+        if plugin._cameraManager.isSnapshotPresent(image)
+    }
+    assert present == {job.databaseId}
+    assert [message["action"] for message in sent(plugin)] == ["errorPopUp"]
+
+
 def edit(**values):
     data = {
         "userName": "tester",
@@ -435,6 +468,78 @@ def test_update_job_renames_the_snapshot_with_the_start_time(
         t.sensorName: float(t.sensorValue) for t in updated.getTemperatureModels()
     }
     assert temperatures["bed"] == 65.0
+
+
+def test_an_emptied_number_field_is_stored_as_unknown(
+    plugin, request_context, allowed, store_job
+):
+    databaseId = store_job()
+
+    with request_context("PUT", json_body=edit(usedWeight="", usedCost="", duration="")):
+        call(plugin, "put_printjob", str(databaseId))
+
+    updated = plugin._databaseManager.loadPrintJob(databaseId)
+    total = updated.getFilamentModelByToolId("total")
+    assert (updated.duration, total.usedWeight, total.usedCost) == (None, None, None)
+    assert updated.noteText == "changed"
+
+
+@pytest.mark.parametrize("isNew", [True, False])
+def test_a_job_that_was_not_stored_is_no_success(
+    plugin, request_context, allowed, store_job, fail, isNew
+):
+    databaseId = "null" if isNew else str(store_job())
+    # The dialog only closes on success, so what was typed is still there.
+    with fail(FilamentModel, "save", 1406), request_context("PUT", json_body=edit()):
+        answer = call(plugin, "put_printjob", databaseId)
+
+    assert status(answer) == 500
+    assert [message["action"] for message in sent(plugin)] == ["errorPopUp"]
+
+
+@pytest.mark.parametrize(
+    "method, handler, query",
+    [
+        ("PUT", "put_printjob", None),
+        ("DELETE", "delete_printjob", None),
+        ("DELETE", "delete_printjob", "databaseIds"),
+        ("PUT", "put_select_printjob", None),
+    ],
+)
+def test_a_missing_database_is_reported_before_a_job_is_touched(
+    plugin, request_context, allowed, store_job, server_is_gone, method, handler, query
+):
+    databaseId = store_job()
+    job = plugin._databaseManager.loadPrintJob(databaseId)
+    image = CameraManager.buildSnapshotFilename(job.printStartDateTime)
+    path = plugin._cameraManager.buildSnapshotFilenameLocation(image, False)
+    with open(path, "wb") as file:
+        file.write(b"png")
+
+    with (
+        server_is_gone(times=1),
+        request_context(
+            method,
+            query={query: databaseId} if query else None,
+            json_body=edit(printStartDateTimeFormatted="13.03.2024 09:00"),
+        ),
+        pytest.raises(OperationalError),
+    ):
+        # OctoPrint answers 500 then, and the dialog stays open.
+        call(plugin, handler, databaseId)
+
+    assert [message["action"] for message in sent(plugin)] == ["errorPopUp"]
+    assert plugin._cameraManager.isSnapshotPresent(image)
+    assert plugin._databaseManager.loadPrintJob(databaseId).noteText != "changed"
+
+
+def test_a_job_deleted_meanwhile_cannot_be_saved(plugin, request_context, allowed):
+    with request_context("PUT", json_body=edit()):
+        answer = call(plugin, "put_printjob", "999")
+
+    assert status(answer) == 404
+    assert [message["action"] for message in sent(plugin)] == ["errorPopUp"]
+    assert plugin._databaseManager.loadAllPrintJobs() == []
 
 
 def test_update_job_reports_a_failed_snapshot_rename(

@@ -63,6 +63,15 @@ class MaintenanceReportTestCase(DatabaseTestCase):
         self.assertEqual(message["databaseId"], printJob.get_id())
         self.assertEqual(json.loads(message["maintenanceReport"]), report)
 
+    def test_aReportThatWasNotStoredIsNotAnnounced(self):
+        plugin = createPlugin()
+        plugin._databaseManager.isStoring = False
+        self.waitFor(plugin, self.createStoredPrintJob())
+
+        plugin._onMaintenanceReportByPeer(maintenanceReport())
+
+        plugin._sendDataToClient.assert_not_called()
+
     def test_reportForAnotherFileIsIgnored(self):
         plugin = createPlugin()
         printJob = self.createStoredPrintJob()

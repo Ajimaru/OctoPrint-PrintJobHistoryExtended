@@ -215,7 +215,7 @@ def database_file(tmp_path, plugin):
             try:
                 manager._createDatabaseTables()
                 for job in jobs:
-                    assert manager._insertPrintJob(job)
+                    assert manager.insertPrintJob(job)
                 for statement in statements:
                     database.execute_sql(statement)
             finally:

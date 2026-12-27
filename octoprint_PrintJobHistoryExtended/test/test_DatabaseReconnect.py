@@ -7,6 +7,8 @@ from unittest import mock
 
 import pytest
 
+from octoprint_PrintJobHistoryExtended.WrappedLoggingHandler import WrappedLoggingHandler
+
 EXTERNAL = {
     "useExternal": True,
     "databaseType": "mysql",
@@ -68,3 +70,31 @@ def test_unused_external_settings_keep_the_local_database_open(save_settings, re
     save_settings(**dict(EXTERNAL, useExternal=False))
 
     reconnect.assert_not_called()
+
+
+@pytest.fixture
+def sql_logger(plugin):
+    """Peewee's logger with the handler of another plugin; as it was afterwards."""
+    logger = logging.getLogger("peewee")
+    handlers = list(logger.handlers)
+    foreign = logging.NullHandler()
+    logger.addHandler(foreign)
+    yield logger, foreign
+    plugin._databaseManager.showSQLLogging(False)
+    logger.handlers = handlers
+
+
+def test_each_statement_is_logged_once_after_reconnects(plugin, sql_logger, tmp_path):
+    logger, foreign = sql_logger
+    manager = plugin._databaseManager
+    for _ in range(3):
+        manager.closeDatabase()
+        manager.initDatabase(str(tmp_path / "data"), mock.Mock())
+    manager.showSQLLogging(True)
+
+    with mock.patch.object(manager._sqlLogger, "debug") as log:
+        manager.getDatabase().execute_sql("SELECT 42")
+
+    assert [call.args[0] for call in log.call_args_list] == ["('SELECT 42', None)"]
+    assert foreign in logger.handlers
+    assert sum(isinstance(h, WrappedLoggingHandler) for h in logger.handlers) == 1

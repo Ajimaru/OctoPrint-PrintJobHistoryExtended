@@ -48,6 +48,7 @@ from octoprint_PrintJobHistoryExtended.common.ImportRefusedError import (
     ImportRefusedError,
 )
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
+from octoprint_PrintJobHistoryExtended.common.StringUtils import N_
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 from octoprint_PrintJobHistoryExtended.models.PluginMetaDataModel import (
@@ -99,6 +100,12 @@ IMPORT_BATCH_SIZE = 50
 
 LOST_CONNECTION_ERROR_CODES = (2006, 2013, 2055)
 LOST_CONNECTION_MESSAGES = ("server has gone away", "lost connection", "broken pipe")
+# What PyMySQL raises for everything on a connection that broke before, e.g. the rollback
+# of the transaction. The error that tells why is buried by it.
+DEAD_CONNECTION_ERROR_CODE = 0
+CANNOT_CONNECT_ERROR_CODE = 2003
+# Between two attempts to reach a server that is gone, e.g. because it restarts.
+RECONNECT_PAUSE_SECONDS = 2
 
 # The server rolled a whole transaction back in favour of another one and expects it to be
 # run again. 1213 is a deadlock. 1020 comes from MariaDB, by default as of 11.6.2: another
@@ -197,6 +204,8 @@ class DatabaseManager:
         )
 
         self._database = None
+        # Replaced whenever the database is closed or connected, see _executeWithRetry().
+        self._databaseToken = object()
         self._databaseFileLocation = None
         self._sendDataToClient = None
         self._databaseSettings = DatabaseManager.DatabaseSettings()
@@ -948,6 +957,12 @@ class DatabaseManager:
             and errorArgs[0] in LOST_CONNECTION_ERROR_CODES
         ):
             return True
+        if (
+            isinstance(exception, InterfaceError)
+            and errorArgs
+            and errorArgs[0] == DEAD_CONNECTION_ERROR_CODE
+        ):
+            return True
         errorMessage = str(exception).lower()
         for lostConnectionMessage in LOST_CONNECTION_MESSAGES:
             if lostConnectionMessage in errorMessage:
@@ -1049,34 +1064,90 @@ class DatabaseManager:
 
         return allPrintJobs
 
-    def _executeWithRetry(self, operation, operationName):
-        """Run a database operation, reconnecting once if the connection was lost.
+    def _discardConnections(self, database):
+        """Close the connection of this thread and the unused ones of the pool.
+
+        The database object stays, and with it the connections other threads are using:
+        they may be in the middle of a transaction.
+        """
+        try:
+            if database.is_closed() == False:
+                database.close()
+            closeIdle = getattr(database, "close_idle", None)
+            if closeIdle != None:
+                closeIdle()
+        except Exception as e:
+            self._logger.debug("Could not close the lost connection: " + str(e))
+
+    def _executeWithRetry(self, operation, operationName, patience=0, token=None):
+        """Run a database operation, once more if the connection was lost.
 
         Only safe for single statements and for operations wrapped in their own atomic()
         block: the server rolls an interrupted transaction back, so the retry is a clean
         re-run rather than a partial duplicate. Never use this around a multi-statement
-        sequence that is not inside a transaction.
+        sequence that is not inside a transaction. The connection can also break after the
+        server stored everything, so an operation that inserts has to look first, see
+        _savePrintJob().
 
-        The connection scope sits INSIDE each attempt on purpose: a scope around the retry
-        would capture the database object from before the reconnect and then close a slot
-        on the object that was just thrown away.
+        The connection scope sits INSIDE each attempt on purpose: each one works with the
+        database that is in use by then, and nothing is held while waiting.
+
+        Args:
+            operation: Function that does the work.
+            operationName: Name for the log.
+            patience: Seconds to go on trying while the server is gone.
+            token: The _databaseToken from when the id of a stored row was read. Closing
+                the database, as new settings do, breaks the connections of other threads
+                as well, and in the next database the id is another print job.
+
+        Returns:
+            What operation() returns.
+        """
+        giveUpAt = time.monotonic() + patience
+        isRepeated = False
+        while True:
+            if token not in (None, self._databaseToken):
+                raise RuntimeError("The database was changed during " + operationName)
+            database = self._database
+            try:
+                with self._connectionScope():
+                    return operation()
+            except (OperationalError, InterfaceError) as e:
+                isLost = self._isLostConnection(e)
+                isGone = isLost or (e.args and e.args[0] == CANNOT_CONNECT_ERROR_CODE)
+                if isLost and not isRepeated:
+                    pause = 0
+                elif isGone and time.monotonic() < giveUpAt:
+                    pause = RECONNECT_PAUSE_SECONDS
+                else:
+                    raise
+                self._logger.warning(
+                    "No database connection during '%s', next attempt in %s seconds: %s",
+                    operationName,
+                    pause,
+                    e,
+                )
+            self._discardConnections(database)
+            time.sleep(pause)
+            isRepeated = True
+
+    def _read(self, operation, operationName):
+        """Run a query for the browser; a message there tells if it fails.
+
+        Without it a dialog stays open and a table empty, and nobody knows why. What
+        writes to the database reports its failure itself.
         """
         try:
-            with self._connectionScope():
-                return operation()
-        except (OperationalError, InterfaceError) as e:
-            if not self._isLostConnection(e):
-                raise
-            self._logger.warning(
-                "Lost database connection during '" + operationName + "', reconnecting..."
-            )
-            try:
-                self.closeDatabase()
-            except Exception:
-                pass  # the connection is gone anyway
-            self.connectToDatabase()
-            with self._connectionScope():
-                return operation()
+            return self._executeWithRetry(operation, operationName)
+        except Exception as e:
+            self._logger.error("Query '%s' failed: %s", operationName, e)
+            # The statistic reads within a query of its own, which reports it then.
+            if getattr(self._connectionDepth, "value", 0) == 0:
+                self.sendErrorMessageToClient(
+                    "PJH-DatabaseManager",
+                    "Could not read from the database. See OctoPrint.log for details!",
+                )
+            raise
 
     def _runTransaction(self, database, write):
         """Run write() in a transaction, again if the server gave it up for another one.
@@ -1106,12 +1177,12 @@ class DatabaseManager:
             attempt += 1
 
     def _sanitizeRowForStrictDatabase(self, model, rowDict):
-        """Make a row read from SQLite acceptable to MySQL.
+        """Make the values of a row acceptable to MySQL.
 
-        SQLite does not enforce column types, so historic rows can hold an empty string in
-        a numeric column. MySQL rejects that with "Incorrect double value: ''". Empty
-        strings in numeric and date fields therefore become NULL, which is what they
-        always meant.
+        An unknown number can be an empty string: the browser sends one for every empty
+        field, and SQLite, which does not enforce column types, has stored them. MySQL
+        rejects that with "Incorrect double value: ''". Empty strings in numeric and date
+        fields therefore become NULL, which is what they always meant.
         """
         for field in model._meta.sorted_fields:
             fieldName = field.name
@@ -1214,6 +1285,7 @@ class DatabaseManager:
                 # nothing collects those once the reference is dropped - so close it
                 # explicitly instead of leaking a whole pool per reconnect.
                 previousDatabase = self._database
+                self._databaseToken = object()
                 self._database = self._buildDatabaseConnection()
                 DatabaseManager.db = self._database
                 self._database.bind(MODELS)
@@ -1237,6 +1309,8 @@ class DatabaseManager:
         """Close the database and all pooled connections."""
         # close_all(), not close(): see _closeDatabaseObject. on_settings_save closes and
         # rebuilds the database, so a plain close() here leaked a pool per settings save.
+        # The token first: what breaks by closing must not start again.
+        self._databaseToken = object()
         self._closeDatabaseObject(self._database)
 
     def releaseThreadConnection(self):
@@ -1313,7 +1387,8 @@ class DatabaseManager:
         except Exception as e:
             self._logger.warning("Test database-connection failed: " + str(e))
             errorMessage = classifyConnectionError(
-                e, "Could not connect to the database. See octoprint.log for details."
+                e,
+                N_("Could not connect to the database. See octoprint.log for details."),
             )
         return errorMessage
 
@@ -1430,7 +1505,7 @@ class DatabaseManager:
             self._logger.warning("Could not read local database meta data: " + str(e))
             if externalSettings.useExternal == False:
                 result["success"] = False
-                result["errorMessage"] = "Could not read the local database."
+                result["errorMessage"] = N_("Could not read the local database.")
 
         # --- external database, only when one is configured
         if externalSettings.useExternal == True:
@@ -1444,7 +1519,7 @@ class DatabaseManager:
             except Exception as e:
                 result["success"] = False
                 result["errorMessage"] = classifyConnectionError(
-                    e, "Could not read external database meta data."
+                    e, N_("Could not read external database meta data.")
                 )
                 self._logger.warning(
                     "Could not read external database meta data: " + str(e)
@@ -1492,8 +1567,12 @@ class DatabaseManager:
         # self._sqlLogger.setLevel(logging.DEBUG)
         self.showSQLLogging(self.sqlLoggingEnabled)
 
-        wrappedHandler = WrappedLoggingHandler(self._sqlLogger)
-        logger.addHandler(wrappedHandler)
+        # This runs again at every reconnect. Only the own handler is replaced: other
+        # plugins log through peewee's logger as well.
+        for handler in list(logger.handlers):
+            if isinstance(handler, WrappedLoggingHandler):
+                logger.removeHandler(handler)
+        logger.addHandler(WrappedLoggingHandler(self._sqlLogger))
 
         self._createDatabase(FORCE_CREATE_TABLES)
 
@@ -2388,21 +2467,22 @@ class DatabaseManager:
                 }
             )
 
-    def insertPrintJob(self, printJobModel):
-        """Insert a new print job with its filament, costs and temperatures."""
-        return self._executeWithRetry(
-            lambda: self._insertPrintJob(printJobModel), "insertPrintJob"
-        )
+    def insertPrintJob(self, printJobModel, patience=0):
+        """Insert a new print job with its filament, costs and temperatures.
 
-    def _insertPrintJob(self, printJobModel):
+        Args:
+            printJobModel: The print job, not stored yet.
+            patience: Seconds to go on trying while the database server is gone.
+
+        Returns:
+            Id of the print job, None if it could not be stored.
+        """
         # Identify the originating instance, so a shared database stays attributable.
         if StringUtils.isEmpty(printJobModel.instanceName) == True:
             printJobModel.instanceName = self._instanceName
         try:
-            self._savePrintJob(printJobModel, withTemperatures=True)
+            self._savePrintJob(printJobModel, withTemperatures=True, patience=patience)
         except Exception as e:
-            if self._isLostConnection(e):
-                raise  # _executeWithRetry() reconnects
             self._logger.exception("Could not insert printJob into database:" + str(e))
             self.sendErrorMessageToClient(
                 "PJH-DatabaseManager",
@@ -2412,13 +2492,24 @@ class DatabaseManager:
             return None
         return printJobModel.get_id()
 
-    def _savePrintJob(self, printJobModel, withTemperatures):
+    def _savePrintJob(self, printJobModel, withTemperatures, patience=0):
         """Save a print job with its filaments and costs, all of them or nothing."""
-        rows = [*printJobModel.getFilamentModels()]
-        if withTemperatures == True:
-            rows.extend(printJobModel.getTemperatureModels())
-        if printJobModel.getCosts() != None:
-            rows.append(printJobModel.getCosts())
+        giveUpAt = time.monotonic() + patience
+        # A new print job may go to a database selected meanwhile, a stored one may not.
+        token = None if printJobModel.databaseId is None else self._databaseToken
+
+        def readRows():
+            rows = [*printJobModel.getFilamentModels()]
+            if withTemperatures == True:
+                rows.extend(printJobModel.getTemperatureModels())
+            if printJobModel.getCosts() != None:
+                rows.append(printJobModel.getCosts())
+            return rows
+
+        rows = self._executeWithRetry(readRows, "savePrintJob", patience, token)
+        for model in (printJobModel, *rows):
+            self._sanitizeRowForStrictDatabase(model, model.__data__)
+        # Found out once: a lost attempt leaves its ids behind.
         new = [model for model in (printJobModel, *rows) if model.databaseId is None]
 
         def save():
@@ -2431,27 +2522,65 @@ class DatabaseManager:
                 row.printJob = printJobModel
                 row.save()
 
-        self._runTransaction(self._database, save)
+        def saveUnlessStored():
+            if self._wasStored(printJobModel, new) == False:
+                self._runTransaction(self._database, save)
 
-    def updatePrintJob(self, printJobModel, rollbackHandler=None, withTemperatures=False):
-        """Update a print job, optionally with its temperatures."""
-        return self._executeWithRetry(
-            lambda: self._updatePrintJob(
-                printJobModel, rollbackHandler, withTemperatures
-            ),
-            "updatePrintJob",
+        self._executeWithRetry(
+            saveUnlessStored, "savePrintJob", giveUpAt - time.monotonic(), token
         )
 
-    def _updatePrintJob(
-        self, printJobModel, rollbackHandler=None, withTemperatures=False
-    ):
+    @staticmethod
+    def _wasStored(printJobModel, new):
+        """Whether the attempt before has stored the print job although it failed.
+
+        The connection can break after the server committed and before its answer
+        arrives. The last new row tells: it is there or nothing is.
+
+        Args:
+            printJobModel: The print job to save.
+            new: The models that had no id before the first attempt, in saving order.
+        """
+        if not new or new[-1].databaseId is None:
+            return False
+        # Ids can be given out again after a server restart, so an id alone is no proof.
+        # No date is compared, MySQL cuts the microseconds off.
+        if new[0] is printJobModel:
+            return (
+                PrintJobModel.select()
+                .where(
+                    PrintJobModel.databaseId == printJobModel.databaseId,
+                    PrintJobModel.instanceName == printJobModel.instanceName,
+                    PrintJobModel.fileName == printJobModel.fileName,
+                )
+                .exists()
+            )
+        model = type(new[-1])
+        return (
+            model.select()
+            .where(
+                model.databaseId == new[-1].databaseId,
+                model.printJob == printJobModel.databaseId,
+            )
+            .exists()
+        )
+
+    def updatePrintJob(self, printJobModel, rollbackHandler=None, withTemperatures=False):
+        """Update a print job, optionally with its temperatures.
+
+        Args:
+            printJobModel: The changed print job.
+            rollbackHandler: Called if the print job could not be stored.
+            withTemperatures: Store the temperatures as well.
+
+        Returns:
+            True if the print job was stored.
+        """
         try:
             # Temperatures only for the edit dialog: it is the one caller that changes
             # them. Leaving them out there silently dropped every temperature edit.
             self._savePrintJob(printJobModel, withTemperatures)
         except Exception as e:
-            if self._isLostConnection(e):
-                raise  # _executeWithRetry() reconnects
             self._logger.exception("Could not update printJob into database:" + str(e))
             # The parameter is optional, so calling it unconditionally would raise a
             # TypeError that hides the actual database error.
@@ -2460,9 +2589,11 @@ class DatabaseManager:
             self.sendErrorMessageToClient(
                 "PJH-DatabaseManager",
                 "Could not update the printjob ('"
-                + printJobModel.fileName
+                + str(printJobModel.fileName)
                 + "') into the database. See OctoPrint.log for details!",
             )
+            return False
+        return True
 
     #
     def calculatePrintJobsStatisticByQuery(self, tableQuery):
@@ -2470,8 +2601,10 @@ class DatabaseManager:
         # The scope nests with the one inside loadPrintJobsByQuery below - that is exactly
         # the case _connectionScope's depth counter exists for: the inner scope must not
         # hand the connection back while this method is still walking the results.
-        with self._connectionScope():
-            return self._calculatePrintJobsStatisticByQuery(tableQuery)
+        return self._read(
+            lambda: self._calculatePrintJobsStatisticByQuery(tableQuery),
+            "calculatePrintJobsStatisticByQuery",
+        )
 
     def _calculatePrintJobsStatisticByQuery(self, tableQuery):
 
@@ -2651,7 +2784,7 @@ class DatabaseManager:
         # elif (filterName == "onlyFailed"):
         # 	myQuery = myQuery.where(PrintJobModel.printStatusResult != "success")
 
-        return self._executeWithRetry(lambda: myQuery.count(), "countPrintJobsByQuery")
+        return self._read(lambda: myQuery.count(), "countPrintJobsByQuery")
 
     def loadPrintJobsByQuery(self, tableQuery):
         """Return one page of print jobs matching the table query."""
@@ -2698,7 +2831,7 @@ class DatabaseManager:
         # 		    startDateTime) & ( PrintJobModel.printStartDateTime < endDateTime))
         # 								 )
 
-        return self._executeWithRetry(
+        return self._read(
             lambda: self._materializePrintJobs(myQuery, "loadPrintJobsByQuery"),
             "loadPrintJobsByQuery",
         )
@@ -2814,7 +2947,7 @@ class DatabaseManager:
                 weights[jobId] = weight
             return jobs, weights
 
-        return self._executeWithRetry(doLoad, "loadCalendarJobs")
+        return self._read(doLoad, "loadCalendarJobs")
 
     def loadKnownInstanceNames(self):
         """Distinct instance names present in the database, for the filter UI."""
@@ -2826,7 +2959,7 @@ class DatabaseManager:
                     allNames.append(job.instanceName)
             return sorted(allNames)
 
-        return self._executeWithRetry(doLoad, "loadKnownInstanceNames")
+        return self._read(doLoad, "loadKnownInstanceNames")
 
     def loadSelectedPrintJobs(self, selectedDatabaseIds):
         """Return the print jobs with the given comma-separated ids."""
@@ -2841,7 +2974,7 @@ class DatabaseManager:
             .where(PrintJobModel.databaseId << databaseArray)
             .order_by(PrintJobModel.printStartDateTime.desc())
         )
-        return self._executeWithRetry(
+        return self._read(
             lambda: self._materializePrintJobs(myQuery, "loadSelectedPrintJobs"),
             "loadSelectedPrintJobs",
         )
@@ -2849,7 +2982,7 @@ class DatabaseManager:
     def loadAllPrintJobs(self):
         """Return all print jobs, newest first."""
         myQuery = PrintJobModel.select().order_by(PrintJobModel.printStartDateTime.desc())
-        return self._executeWithRetry(
+        return self._read(
             lambda: self._materializePrintJobs(myQuery, "loadAllPrintJobs"),
             "loadAllPrintJobs",
         )
@@ -2875,17 +3008,19 @@ class DatabaseManager:
                 + "' maybe not a number"
             )
             return None
-        return self._executeWithRetry(
+        return self._read(
             lambda: PrintJobModel.get_or_none(databaseIdAsInt), "loadPrintJob"
         )
 
     def deletePrintJob(self, databaseId):
-        """Delete a print job with its related rows."""
-        return self._executeWithRetry(
-            lambda: self._deletePrintJob(databaseId), "deletePrintJob"
-        )
+        """Delete a print job with its related rows.
 
-    def _deletePrintJob(self, databaseId):
+        Args:
+            databaseId: Id of the print job.
+
+        Returns:
+            True if the print job is not in the database anymore.
+        """
         databaseIdAsInt = StringUtils.transformToIntOrNone(databaseId)
         if databaseIdAsInt == None:
             self._logger.error(
@@ -2893,18 +3028,18 @@ class DatabaseManager:
                 + str(databaseId)
                 + "' maybe not a number"
             )
-            return None
-
-        database = self._database
+            return False
 
         def delete():
-            self._deletePrintJobsWithRows(database, [databaseIdAsInt])
+            database = self._database
+            self._runTransaction(
+                database,
+                lambda: self._deletePrintJobsWithRows(database, [databaseIdAsInt]),
+            )
 
         try:
-            self._runTransaction(database, delete)
+            self._executeWithRetry(delete, "deletePrintJob", token=self._databaseToken)
         except Exception as e:
-            if self._isLostConnection(e):
-                raise  # _executeWithRetry() reconnects
             self._logger.exception("Could not delete printJob from database:" + str(e))
             self.sendErrorMessageToClient(
                 "PJH-DatabaseManager",
@@ -2912,3 +3047,5 @@ class DatabaseManager:
                 + str(databaseId)
                 + "') from the database. See OctoPrint.log for details!",
             )
+            return False
+        return True

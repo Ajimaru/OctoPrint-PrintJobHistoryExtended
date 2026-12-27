@@ -39,15 +39,17 @@ SETTINGS = {
 
 
 class StoringDatabaseManager(FakeDatabaseManager):
-    def insertPrintJob(self, printJobModel):
+    def insertPrintJob(self, printJobModel, patience=0):
         printJobModel.save()
         return printJobModel.get_id()
 
     def updatePrintJob(self, printJobModel):
         printJobModel.save()
+        return True
 
     def deletePrintJob(self, databaseId):
         PrintJobModel.delete_by_id(databaseId)
+        return True
 
     def releaseThreadConnection(self):
         pass
@@ -271,6 +273,21 @@ class FalsePrintEndTestCase(DatabaseTestCase):
         self.plugin._grabImageInBackground("thumbnail", "another", "printer", PATH)
         self.plugin._cameraManager.deleteSnapshot.assert_called_once()
         self.assertEqual(self.actions(), ["printJobImageUpdated"])
+
+    def test_aJobThatCouldNotBeRemovedKeepsItsImage(self):
+        self.plugin._databaseManager.deletePrintJob = mock.Mock(return_value=False)
+        self.start()
+        self.cancel(45)
+        self.plugin._cameraManager.deleteSnapshot.reset_mock()
+        self.plugin._sendDataToClient.reset_mock()
+        self.start()
+
+        self.plugin._databaseManager.deletePrintJob.assert_called_once()
+        self.plugin._cameraManager.deleteSnapshot.assert_not_called()
+        self.assertIsNone(self.plugin._removedSnapshot)
+        self.assertNotIn("printJobRemoved", self.actions())
+        self.printToTheEnd()
+        self.assertEqual(self.jobs(), ["canceled", "success"])
 
     def test_aFailingRemovalDoesNotStopThePrintThatGoesOn(self):
         self.plugin._databaseManager.deletePrintJob = mock.Mock(side_effect=OSError)

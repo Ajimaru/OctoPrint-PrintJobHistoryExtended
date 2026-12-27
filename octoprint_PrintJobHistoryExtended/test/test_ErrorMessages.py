@@ -1,16 +1,19 @@
 """The reason of a failed database connection, as it is shown in the browser."""
 
+import os
 import socket
 import ssl
 
 import peewee
 import pytest
+from babel.messages.pofile import read_po
 from pymysql import err
 
 from octoprint_PrintJobHistoryExtended.common.ErrorMessages import (
     classifyConnectionError,
 )
 
+PACKAGE_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FALLBACK = "See octoprint.log for details."
 UNREACHABLE = "Could not reach the database server. Check host and port."
 NO_ANSWER = "The database server did not answer in time."
@@ -78,3 +81,29 @@ def error(code, text, cause=None):
 )
 def test_the_reason_is_a_sentence_without_details(exception, reason):
     assert classifyConnectionError(exception, FALLBACK) == reason
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "The database server has too many connections.",
+        "The user may not use this database, or it does not exist on the server.",
+        ACCESS_DENIED,
+        "The database does not exist on the server. Create it first.",
+        "The database server does not accept connections from this computer.",
+        UNREACHABLE,
+        "The database host is unknown. Check the host name.",
+        "The secure connection to the database server failed.",
+        "The name of the database is missing.",
+        NO_ANSWER,
+        "Could not connect to the database. See octoprint.log for details.",
+        "Could not read external database meta data.",
+        "Could not read the local database.",
+    ],
+)
+def test_the_browser_can_translate_every_reason(reason):
+    catalog = os.path.join(PACKAGE_FOLDER, "translations/de/LC_MESSAGES/messages.po")
+    with open(catalog, "rb") as file:
+        message = read_po(file).get(reason)
+
+    assert message is not None and message.string and not message.fuzzy

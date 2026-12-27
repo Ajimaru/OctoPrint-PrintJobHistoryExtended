@@ -59,6 +59,42 @@ function printJobHistoryExtendedCopyProblem(numbers) {
     return "";
 }
 
+/**
+ * The message for a failed database connection. The server sends the reason in English; the
+ * catalog has every sentence of its ErrorMessages.py.
+ *
+ * @param {string} reason - Reason from the server.
+ * @returns {string} The message in the language of the browser.
+ */
+function printJobHistoryExtendedConnectionError(reason) {
+    return _.sprintf(gettext("Connection failed: %(error)s"), {
+        error: reason ? gettext(reason) : ""
+    });
+}
+
+/**
+ * The PNotify options of a notification. Title and text are shown as plain text: they can hold
+ * file names, and everyone who may edit a print job can change those.
+ *
+ * @param {string} popupType - PNotify type.
+ * @param {string} popupTitle - Title.
+ * @param {string} message - Text.
+ * @param {boolean} [hide=false] - Hide it after a while.
+ * @returns {Object} The options; `addclass` is the same for the same notification.
+ */
+function printJobHistoryExtendedPopUpOptions(popupType, popupTitle, message, hide) {
+    var title = popupType.toUpperCase() + ": " + popupTitle;
+    return {
+        title: "PJH:" + title,
+        title_escape: true,
+        text: message,
+        text_escape: true,
+        type: popupType,
+        hide: !!hide,
+        addclass: (title + message).replace(/([^a-z0-9]+)/gi, "-")
+    };
+}
+
 $(function () {
     "use strict";
 
@@ -683,7 +719,7 @@ $(function () {
         };
 
         /**
-         * Shows a notification.
+         * Shows a notification, unless the same one is still open.
          *
          * @param {string} popupType - PNotify type.
          * @param {string} popupTitle - Title.
@@ -691,20 +727,14 @@ $(function () {
          * @param {boolean} [hide=false] - Hide it after a while.
          */
         self.showPopUp = function (popupType, popupTitle, message, hide) {
-            if (!hide) {
-                hide = false;
-            }
-
-            var title = popupType.toUpperCase() + ": " + popupTitle;
-            var popupId = (title + message).replace(/([^a-z0-9]+)/gi, "-");
-            if ($("." + popupId).length < 1) {
-                new PNotify({
-                    title: "PJH:" + title,
-                    text: message,
-                    type: popupType,
-                    hide: hide,
-                    addclass: popupId
-                });
+            var options = printJobHistoryExtendedPopUpOptions(
+                popupType,
+                popupTitle,
+                message,
+                hide
+            );
+            if ($("." + options.addclass).length < 1) {
+                new PNotify(options);
             }
         };
 
@@ -903,7 +933,7 @@ $(function () {
             self.showDatabaseResult(
                 target,
                 false,
-                _.sprintf(gettext("Connection failed: %(error)s"), {error: errorMessage})
+                printJobHistoryExtendedConnectionError(errorMessage)
             );
         };
 

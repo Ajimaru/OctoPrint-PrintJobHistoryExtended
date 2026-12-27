@@ -133,7 +133,10 @@ flowchart LR
 - **Database:** `DatabaseManager` owns the connection; the scheme version is
   `CURRENT_DATABASE_SCHEME_VERSION` (12). An older local database is backed up and upgraded
   at start-up; an external one, which several instances may share, only with the button in
-  the Storage tab.
+  the Storage tab. `_executeWithRetry()` repeats what a broken connection interrupted, on a
+  new connection and without touching those of other threads. The end of a print waits up to
+  `STORE_PRINT_JOB_TIMEOUT_IN_SECONDS` for a server that is gone. Queries for the browser go
+  through `_read()`, which sends a message there if they fail.
 - **Images** are files in `data/PrintJobHistoryExtended/snapshots/`, named after the start
   time, never stored in the database. A webcam snapshot asked for with `M118` and still in
   progress when the print ends is waited for, so that no second one replaces it.
@@ -165,7 +168,7 @@ template routes need OctoPrint's settings permission.
 | Route | Method | Purpose |
 | --- | --- | --- |
 | `/loadPrintJobHistoryByQuery` | GET | one page of jobs: `from`, `to`, `sortColumn`, `sortOrder`, `filterName`, optional `startDate`, `endDate`, `searchQuery` |
-| `/storePrintJob/<id>` | PUT | create or update a job |
+| `/storePrintJob/<id>` | PUT | create (`null` as id) or update a job; 404 if it is gone, 500 if it could not be stored |
 | `/removePrintJob/<id>` | DELETE | delete a job |
 | `/printJobReprintable/<id>` | GET | whether the job's file still exists |
 | `/selectPrintJobForPrint/<id>` | PUT | select the job's file for printing |
@@ -204,7 +207,9 @@ English and German are included; the interface follows OctoPrint's language sett
 - `gettext` only exists once OctoPrint has started: call it inside functions or getters, never
   while a script loads.
 - Stays English: the print job report templates (users replace them with their own), CSV column
-  names (the import matches them) and messages the server sends.
+  names (the import matches them) and messages the server sends. Exception: the reasons of a
+  failed database connection (`common/ErrorMessages.py`). They are marked with `N_()`, and the
+  browser translates them.
 - Strings OctoPrint itself translates (Save, Cancel, …) take OctoPrint's German wording. All
   catalogs are merged at runtime, so a different translation would also change OctoPrint's own
   interface.

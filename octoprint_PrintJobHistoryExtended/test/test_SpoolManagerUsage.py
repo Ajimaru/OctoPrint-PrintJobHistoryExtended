@@ -37,6 +37,7 @@ class FakeSettings:
 class FakeDatabaseManager:
     def __init__(self):
         self.updatedPrintJobs = []
+        self.isStoring = True
 
     def loadPrintJob(self, databaseId):
         return PrintJobModel.get_by_id(databaseId)
@@ -46,6 +47,7 @@ class FakeDatabaseManager:
         for filamentModel in printJobModel.getFilamentModels():
             filamentModel.printJob = printJobModel
             filamentModel.save()
+        return self.isStoring
 
 
 def createPlugin(spoolManager=None):
@@ -148,6 +150,15 @@ class PrintJobUsageReportTestCase(DatabaseTestCase):
         self.assertEqual(stored.getFilamentModelByToolId("total").usedLength, 5737.0)
         self.assertEqual(stored.getFilamentModelByToolId("tool0"), None)
         self.assertEqual(len(plugin._databaseManager.updatedPrintJobs), 1)
+
+    def test_usageThatWasNotStoredIsNotAnnounced(self):
+        plugin = createPlugin()
+        plugin._databaseManager.isStoring = False
+        self.waitFor(plugin, self.createStoredPrintJob())
+
+        plugin._onPrintJobUsageBookedByPeer(usageReport([None, None, None, TOOL3_USAGE]))
+
+        plugin._sendDataToClient.assert_not_called()
 
     def test_reportForAnotherFileIsIgnored(self):
         plugin = createPlugin()
