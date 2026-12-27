@@ -2547,32 +2547,50 @@ class DatabaseManager:
         # Found out once: a lost attempt leaves its ids behind.
         new = [model for model in (printJobModel, *rows) if model.databaseId is None]
 
-        def save():
-            # With the id from an attempt that was rolled back, save() would update a row
-            # that does not exist.
+        def save(database):
+            # With the id from an attempt that was rolled back, _saveRow() would update a
+            # row that does not exist.
             for model in new:
                 model.databaseId = None
-            printJobModel.save()
+            self._saveRow(database, printJobModel)
             for row in rows:
                 row.printJob = printJobModel
-                row.save()
+                self._saveRow(database, row)
 
         def saveUnlessStored():
-            if self._wasStored(printJobModel, new) == False:
-                self._runTransaction(self._database, save)
+            # The same one for all rows, whatever is selected in the settings meanwhile.
+            database = self._database
+            if self._wasStored(database, printJobModel, new) == False:
+                self._runTransaction(database, lambda: save(database))
 
         self._executeWithRetry(
             saveUnlessStored, "savePrintJob", giveUpAt - time.monotonic(), token
         )
 
     @staticmethod
-    def _wasStored(printJobModel, new):
+    def _saveRow(database, row):
+        """Insert a row, or update it if it has an id.
+
+        Unlike row.save() it names the database: the models are bound to the one in use,
+        and that can change between two rows.
+        """
+        model = type(row)
+        values = dict(row.__data__)
+        databaseId = values.pop("databaseId", None)
+        if databaseId is None:
+            row.databaseId = model.insert(values).execute(database)
+        else:
+            model.update(values).where(model.databaseId == databaseId).execute(database)
+
+    @staticmethod
+    def _wasStored(database, printJobModel, new):
         """Whether the attempt before has stored the print job although it failed.
 
         The connection can break after the server committed and before its answer
         arrives. The last new row tells: it is there or nothing is.
 
         Args:
+            database: Where to look, the one that is written to next.
             printJobModel: The print job to save.
             new: The models that had no id before the first attempt, in saving order.
         """
@@ -2588,7 +2606,7 @@ class DatabaseManager:
                     PrintJobModel.instanceName == printJobModel.instanceName,
                     PrintJobModel.fileName == printJobModel.fileName,
                 )
-                .exists()
+                .exists(database)
             )
         model = type(new[-1])
         return (
@@ -2597,7 +2615,7 @@ class DatabaseManager:
                 model.databaseId == new[-1].databaseId,
                 model.printJob == printJobModel.databaseId,
             )
-            .exists()
+            .exists(database)
         )
 
     def updatePrintJob(self, printJobModel, rollbackHandler=None, withTemperatures=False):

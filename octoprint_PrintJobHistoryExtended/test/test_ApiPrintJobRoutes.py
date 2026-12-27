@@ -490,7 +490,8 @@ def test_a_job_that_was_not_stored_is_no_success(
 ):
     databaseId = "null" if isNew else str(store_job())
     # The dialog only closes on success, so what was typed is still there.
-    with fail(FilamentModel, "save", 1406), request_context("PUT", json_body=edit()):
+    write = "insert" if isNew else "update"
+    with fail(FilamentModel, write, 1406), request_context("PUT", json_body=edit()):
         answer = call(plugin, "put_printjob", databaseId)
 
     assert status(answer) == 500

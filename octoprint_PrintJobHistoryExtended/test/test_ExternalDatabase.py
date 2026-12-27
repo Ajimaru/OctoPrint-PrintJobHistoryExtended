@@ -402,16 +402,16 @@ def test_an_older_external_database_can_be_looked_at(plugin, store_job, external
 
 def test_a_job_is_stored_although_a_dump_is_made_meanwhile(plugin, store_job, external):
     use(plugin, external)
-    save = FilamentModel.save
+    insert = FilamentModel.insert
 
-    def save_during_a_dump(filament, *args, **kwargs):
+    def insert_during_a_dump(*args, **kwargs):
         # A request has a thread of its own.
         request = threading.Thread(target=plugin._databaseManager.exportMySQLDatabaseDump)
         request.start()
         request.join()
-        return save(filament, *args, **kwargs)
+        return insert(*args, **kwargs)
 
-    with mock.patch.object(FilamentModel, "save", save_during_a_dump):
+    with mock.patch.object(FilamentModel, "insert", insert_during_a_dump):
         store_job()
 
     assert names_in_use(plugin) == [OWN]
@@ -437,7 +437,7 @@ def test_a_job_is_stored_once_after_a_conflict(
     plugin, store_job, external, fail, popup, model, code
 ):
     use(plugin, external)
-    with fail(model, "save", code):
+    with fail(model, "insert", code):
         databaseId = store_job(costs=1.0)
 
     assert job_names(plugin, external) == [OWN]
@@ -455,7 +455,7 @@ def test_a_job_that_cannot_be_stored_is_reported_once(
     plugin, store_job, external, fail, popup, code, attempts
 ):
     use(plugin, external)
-    with fail(FilamentModel, "save", code, times=99) as calls:
+    with fail(FilamentModel, "insert", code, times=99) as calls:
         assert store_job(costs=1.0) is None
 
     assert len(calls) == attempts
@@ -520,7 +520,7 @@ def read_job(plugin, databaseId):
 
 def test_a_changed_job_is_saved_once_after_a_conflict(plugin, changed_job, fail, popup):
     undo = mock.Mock()
-    with fail(CostModel, "save"):
+    with fail(CostModel, "update"):
         plugin._databaseManager.updatePrintJob(changed_job, undo, withTemperatures=True)
 
     assert read_job(plugin, changed_job.databaseId) == ("changed", ["bed", "tool0"])
@@ -530,7 +530,7 @@ def test_a_changed_job_is_saved_once_after_a_conflict(plugin, changed_job, fail,
 
 def test_a_change_that_cannot_be_saved_is_undone_once(plugin, changed_job, fail, popup):
     undo = mock.Mock()
-    with fail(CostModel, "save", times=99):
+    with fail(CostModel, "update", times=99):
         plugin._databaseManager.updatePrintJob(changed_job, undo, withTemperatures=True)
 
     assert read_job(plugin, changed_job.databaseId) == ("note for Benchy.gcode", ["bed"])
@@ -701,21 +701,21 @@ def test_a_broken_connection_does_not_disturb_another_thread(
     use(plugin, external)
     first = store_job(costs=1.0)
     database = plugin._databaseManager.getDatabase()
-    save = FilamentModel.save
+    insert = FilamentModel.insert
     loaded = []
 
     def load():
         with cut_connection("SELECT"):
             loaded.append(plugin._databaseManager.loadPrintJob(first).databaseId)
 
-    def save_while_it_breaks(filament, *args, **kwargs):
+    def insert_while_it_breaks(*args, **kwargs):
         if not loaded:
             request = threading.Thread(target=load)
             request.start()
             request.join()
-        return save(filament, *args, **kwargs)
+        return insert(*args, **kwargs)
 
-    with mock.patch.object(FilamentModel, "save", save_while_it_breaks):
+    with mock.patch.object(FilamentModel, "insert", insert_while_it_breaks):
         assert store_job(costs=1.0)
 
     assert loaded == [first]
@@ -787,6 +787,42 @@ def test_a_waiting_job_goes_to_the_database_selected_meanwhile(
     popup.assert_not_called()
 
 
+def test_a_job_and_its_rows_are_stored_in_the_same_database(
+    plugin, store_job, local, external, change_settings, popup
+):
+    use(plugin, external)
+    database = plugin._databaseManager.getDatabase()
+    execute = database.execute_sql
+    changed = []
+
+    def execute_and_change(sql, *args, **kwargs):
+        result = execute(sql, *args, **kwargs)
+        isJob = sql.replace("`", '"').startswith('INSERT INTO "pjh_printjobmodel"')
+        if isJob and not changed:
+            changed.append(True)
+            change_settings()
+        return result
+
+    with mock.patch.object(database, "execute_sql", execute_and_change):
+        assert store_job(costs=1.0)
+
+    assert changed
+    popup.assert_not_called()
+    stored = []
+    for settings in (local, external):
+        use(plugin, settings)
+        jobs = [job.databaseId for job in PrintJobModel.select()]
+        stored += jobs
+        rows = [
+            row["printJob"]
+            for model in (FilamentModel, TemperatureModel, CostModel)
+            for row in model.select().dicts()
+        ]
+        # The filaments are a total and one tool.
+        assert sorted(rows) == jobs * 4
+    assert len(stored) == 1
+
+
 TABLE = {
     "from": 0,
     "to": 10,
@@ -842,7 +878,7 @@ def test_a_failed_change_without_a_file_name_is_reported(
     plugin, changed_job, fail, popup
 ):
     changed_job.fileName = None
-    with fail(CostModel, "save", LOCK_WAIT_TIMEOUT):
+    with fail(CostModel, "update", LOCK_WAIT_TIMEOUT):
         assert plugin._databaseManager.updatePrintJob(changed_job) is False
 
     popup.assert_called_once()
