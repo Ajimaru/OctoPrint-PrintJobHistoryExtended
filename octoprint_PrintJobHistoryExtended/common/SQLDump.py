@@ -7,6 +7,10 @@ refuses the whole file.
 
 import re
 
+from octoprint_PrintJobHistoryExtended.common.ImportRefusedError import (
+    ImportRefusedError,
+)
+
 MARKER = "-- PrintJobHistoryExtended MySQL dump"
 SCHEME_VERSION = "-- schemeVersion: "
 # The tables refer to the jobs, whose table could not be replaced otherwise.
@@ -32,10 +36,6 @@ ESCAPED = re.compile(r"\\(.)|''", re.DOTALL)
 ESCAPES = {"0": "\0", "n": "\n", "r": "\r", "t": "\t", "b": "\b", "Z": "\x1a"}
 
 
-class DumpError(ValueError):
-    """The dump cannot be imported; the text tells the user why."""
-
-
 def readDump(text, models, schemeVersion):
     """Read the rows of a dump.
 
@@ -48,7 +48,8 @@ def readDump(text, models, schemeVersion):
         For each model the list of its rows, as dicts by field name.
 
     Raises:
-        DumpError: The file is no complete dump of this plugin and scheme version.
+        ImportRefusedError: The file is no complete dump of this plugin and scheme
+            version.
     """
     # Not splitlines(): the export escapes line breaks in a text, but no other
     # characters that count as one, such as U+2028.
@@ -71,8 +72,8 @@ def readDump(text, models, schemeVersion):
         row = _readInsert(statement, modelsByTable)
         if row is None:
             if not any(lines[lineNumber + statement.count("\n") :]):
-                raise DumpError(INCOMPLETE)
-            raise DumpError(
+                raise ImportRefusedError(INCOMPLETE)
+            raise ImportRefusedError(
                 "Line "
                 + str(lineNumber)
                 + " of the dump is none the plugin writes. Export it again."
@@ -82,13 +83,13 @@ def readDump(text, models, schemeVersion):
     # Older versions did not switch off the checks, nor on again at the end.
     isWrapped = OPENING[-1] in lines
     if not modelsByTable.keys() <= createdTables or (isWrapped and statement != CLOSING):
-        raise DumpError(INCOMPLETE)
+        raise ImportRefusedError(INCOMPLETE)
     return rows
 
 
 def _checkHeader(lines, schemeVersion):
     if lines[0] != MARKER:
-        raise DumpError("The file is no SQL dump of PrintJobHistoryExtended.")
+        raise ImportRefusedError("The file is no SQL dump of PrintJobHistoryExtended.")
     dumpVersion = None
     for line in lines:
         if not line.startswith("--"):
@@ -96,9 +97,9 @@ def _checkHeader(lines, schemeVersion):
         if re.fullmatch(re.escape(SCHEME_VERSION) + r"\d+", line, re.ASCII):
             dumpVersion = int(line[len(SCHEME_VERSION) :])
     if dumpVersion is None:
-        raise DumpError("The dump does not tell its database scheme version.")
+        raise ImportRefusedError("The dump does not tell its database scheme version.")
     if dumpVersion != schemeVersion:
-        raise DumpError(
+        raise ImportRefusedError(
             "The dump has database scheme version "
             + str(dumpVersion)
             + ", but this plugin needs version "
@@ -119,7 +120,7 @@ def _statements(lines):
             yield lineNumber - len(statement) + 1, "\n".join(statement)
             statement = []
     if statement:
-        raise DumpError(INCOMPLETE)
+        raise ImportRefusedError(INCOMPLETE)
 
 
 def _readInsert(statement, modelsByTable):

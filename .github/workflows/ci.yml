@@ -17,7 +17,7 @@ permissions:
 env:
   PLUGIN_PACKAGE: octoprint_PrintJobHistoryExtended
   # pip arguments for the test run, installed after OctoPrint.
-  TEST_DEPS: "peewee pillow"
+  TEST_DEPS: "peewee pillow pymysql>=1.1.1"
   TEST_PATH: "octoprint_PrintJobHistoryExtended/test"
   # "pre-commit" once the repo has a hook config, else "ruff" with RUFF_ARGS.
   LINT: pre-commit

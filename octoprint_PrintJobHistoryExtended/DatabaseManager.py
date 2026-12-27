@@ -41,6 +41,9 @@ from octoprint_PrintJobHistoryExtended.common import (
     SQLDump,
     StringUtils,
 )
+from octoprint_PrintJobHistoryExtended.common.ImportRefusedError import (
+    ImportRefusedError,
+)
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
@@ -98,10 +101,6 @@ SAFE_SQL_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 
 # List all Models
 MODELS = [PluginMetaDataModel, PrintJobModel, FilamentModel, TemperatureModel, CostModel]
-
-
-class ImportRefusedError(ValueError):
-    """An import that cannot be done; the text tells the user why."""
 
 
 def filamentsForStatistic(filaments):
@@ -2045,8 +2044,8 @@ class DatabaseManager:
         try:
             result.update(importJobs(), success=True)
             self._logger.info("Import done: %s", result)
-        except (ImportRefusedError, SQLDump.DumpError) as e:
-            result["errorMessage"] = str(e)
+        except ImportRefusedError as e:
+            result["errorMessage"] = e.reason
             self._logger.warning("Import refused: %s", e)
         except Exception:
             result["errorMessage"] = (

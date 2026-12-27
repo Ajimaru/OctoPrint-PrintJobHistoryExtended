@@ -40,7 +40,7 @@ def test_the_uploads_work_below_a_path_prefix(html):
     urls = re.findall(r'data-url="([^"]*)"', html)
 
     assert len(urls) == 2
-    for url, reportType in zip(urls, ("single", "multi"), strict=True):
+    for url, reportType in zip(urls, ("single", "multi")):
         assert url.startswith(
             "/K9/plugin.PrintJobHistoryExtended.post_uploadPrintJobReportTemplate"
         )
