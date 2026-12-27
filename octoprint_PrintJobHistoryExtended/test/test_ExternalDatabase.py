@@ -374,6 +374,50 @@ def test_a_broken_local_file_is_only_a_failure_when_it_is_selected(
     assert plugin._databaseManager.loadDatabaseMetaInformations(external)["success"]
 
 
+def test_the_database_in_use_is_told_whatever_the_dialog_describes(
+    plugin, local, external
+):
+    for inUse, name in ((external, "external"), (local, "internal")):
+        use(plugin, inUse)
+        for dialog in (None, local, external):
+            metaData = plugin._databaseManager.loadDatabaseMetaInformations(dialog)
+            assert metaData["activeDatabase"] == name
+
+
+def test_a_job_is_stored_although_a_dump_is_made_meanwhile(plugin, store_job, external):
+    use(plugin, external)
+    save = FilamentModel.save
+
+    def save_during_a_dump(filament, *args, **kwargs):
+        # A request has a thread of its own.
+        request = threading.Thread(target=plugin._databaseManager.exportMySQLDatabaseDump)
+        request.start()
+        request.join()
+        return save(filament, *args, **kwargs)
+
+    with mock.patch.object(FilamentModel, "save", save_during_a_dump):
+        store_job()
+
+    assert names_in_use(plugin) == [OWN]
+
+
+@pytest.mark.skipif(
+    "PJHE_TEST_MYSQL" not in os.environ, reason="the dump needs a MySQL server"
+)
+def test_a_dump_replaces_the_jobs_in_the_database(plugin, store_job, external):
+    use(plugin, external)
+    store(plugin, store_job, OWN, OTHER)
+    dump = plugin._databaseManager.exportMySQLDatabaseDump()["dump"]
+    store(plugin, store_job, FORMER)
+
+    database = plugin._databaseManager._buildDatabaseConnection(external, pooled=False)
+    with database.connection_context():
+        for statement in dump.strip().split(";\n"):
+            database.cursor().execute(statement)
+
+    assert job_names(plugin, external) == [OTHER, OWN]
+
+
 @pytest.mark.parametrize(
     "look", ["testDatabaseConnection", "loadDatabaseMetaInformations"]
 )

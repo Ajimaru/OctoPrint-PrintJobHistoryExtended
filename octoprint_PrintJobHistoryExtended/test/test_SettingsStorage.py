@@ -59,6 +59,19 @@ def test_copying_has_an_icon_and_needs_a_tested_connection():
     assert "enable: databaseExternalTested() && !databaseBusy()" in button
 
 
+def test_the_row_ends_with_a_dump_of_the_external_database_in_use():
+    parts = read_storage_tab().split("<button")[1:]
+    row = parts[parts.index(next(p for p in parts if "copyDatabaseAction" in p)) + 1]
+    button = row.split("</button>")[0]
+
+    # It only shows an icon.
+    assert "title=\"{{ _('Download SQL dump') }}\"" in button
+    assert 'class="icon-download"' in button
+    # The server dumps the database in use.
+    assert "visible: activeDatabase() == 'external'" in button
+    assert "disable: databaseBusy" in button
+
+
 def test_each_database_has_its_own_delete_button():
     tab = read_storage_tab()
 

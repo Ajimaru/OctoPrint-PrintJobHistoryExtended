@@ -579,6 +579,8 @@ $(function () {
         // Counts up with every request about the databases and every change of the settings
         // they depend on: an answer to an older one is not shown.
         var databaseRevision = 0;
+        // "internal" or "external": the database in use, whatever the radio shows
+        self.activeDatabase = ko.observable("");
         self.databaseInstanceName = ko.observable("");
         self.databaseSchemeVersionFromPlugin = ko.observable("-");
         self.databaseLocalSchemeVersion = ko.observable("-");
@@ -801,6 +803,7 @@ $(function () {
         self.handleDatabaseMetaDataResponse = function (metaData, revision) {
             // a failed connection test has no numbers, those of the local file still stand
             if (metaData.schemeVersionFromPlugin != null) {
+                self.activeDatabase(metaData.activeDatabase);
                 self.databaseInstanceName(metaData.instanceName);
                 self.databaseSchemeVersionFromPlugin(metaData.schemeVersionFromPlugin);
                 self.databaseLocalSchemeVersion(
@@ -1040,7 +1043,7 @@ $(function () {
                     if (blob == null || blob.size == 0) {
                         throw new Error(
                             gettext(
-                                "Backup download failed (empty file), upgrade aborted."
+                                "Backup download failed (empty file), operation aborted."
                             )
                         );
                     }
@@ -1051,6 +1054,50 @@ $(function () {
                     link.click();
                     document.body.removeChild(link);
                     URL.revokeObjectURL(link.href);
+                });
+        };
+
+        /**
+         * Downloads a dump of the external MySQL / MariaDB database in use.
+         *
+         * @returns {Promise} Settled like that of downloadBackupFile.
+         */
+        var downloadDatabaseDump = function () {
+            var now = new Date();
+            /**
+             * Pad a number below ten with a leading zero.
+             *
+             * @param {number} value - Number to pad.
+             * @returns {string} Two-digit number.
+             */
+            var pad = function (value) {
+                return (value < 10 ? "0" : "") + value;
+            };
+            var dumpFileName =
+                "printJobHistoryExtended-mysql-backup-" +
+                now.getFullYear() +
+                pad(now.getMonth() + 1) +
+                pad(now.getDate()) +
+                "-" +
+                pad(now.getHours()) +
+                pad(now.getMinutes()) +
+                ".sql";
+            return self.downloadBackupFile(
+                self.apiClient.getDatabaseDumpExportUrl(),
+                dumpFileName
+            );
+        };
+
+        /** Downloads a dump of the external database, or shows why that failed. */
+        self.downloadDatabaseDumpAction = function () {
+            self.showDatabaseResult("external", true, "");
+            self.databaseBusy(true);
+            downloadDatabaseDump()
+                .catch(function (error) {
+                    self.showDatabaseResult("external", false, error.message);
+                })
+                .then(function () {
+                    self.databaseBusy(false);
                 });
         };
 
@@ -1131,30 +1178,7 @@ $(function () {
             };
 
             if (self.pluginSettings.useExternal() == true) {
-                var now = new Date();
-                /**
-                 * Pad a number below ten with a leading zero.
-                 *
-                 * @param {number} value - Number to pad.
-                 * @returns {string} Two-digit number.
-                 */
-                var pad = function (value) {
-                    return (value < 10 ? "0" : "") + value;
-                };
-                var dumpFileName =
-                    "printJobHistoryExtended-mysql-backup-" +
-                    now.getFullYear() +
-                    pad(now.getMonth() + 1) +
-                    pad(now.getDate()) +
-                    "-" +
-                    pad(now.getHours()) +
-                    pad(now.getMinutes()) +
-                    ".sql";
-
-                self.downloadBackupFile(
-                    self.apiClient.getDatabaseDumpExportUrl(),
-                    dumpFileName
-                )
+                downloadDatabaseDump()
                     .then(function () {
                         self.apiClient.callUpgradeDatabaseScheme(
                             handleUpgradeResponse,

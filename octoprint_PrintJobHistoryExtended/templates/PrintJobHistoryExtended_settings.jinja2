@@ -833,6 +833,12 @@ M300 S440 P100 ;Playing a beep
                                 style="margin-right: 5px">
                             <i class="fas fa-copy"></i> {{ _("Copy Print Jobs from Internal DB") }}
                         </button>
+                        <button class="btn btn-primary"
+                                title="{{ _('Download SQL dump') }}"
+                                data-bind="click: downloadDatabaseDumpAction, visible: activeDatabase() == 'external', disable: databaseBusy"
+                                style="margin-right: 5px">
+                            <i class="icon-download"></i>
+                        </button>
                     </div>
                 </div>
                 {{ database_result("external") }}

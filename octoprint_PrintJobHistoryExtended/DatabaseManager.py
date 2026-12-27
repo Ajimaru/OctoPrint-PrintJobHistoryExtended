@@ -313,32 +313,30 @@ class DatabaseManager:
                 "MySQL databases.",
             }
         try:
-            if self.connectToDatabase() == False:
-                return {
-                    "success": False,
-                    "dump": None,
-                    "errorMessage": "Could not connect to the external MySQL database.",
-                }
-            return {
-                "success": True,
-                "dump": self._generateMySQLDumpText(),
-                "errorMessage": None,
-            }
+            # Rebuilding the live connection would cut off the threads working with it.
+            database = self._buildDatabaseConnection(pooled=False)
+            # One snapshot for all tables, as jobs may be stored meanwhile.
+            with database.connection_context(), database.atomic("REPEATABLE READ"):
+                dump = self._generateMySQLDumpText(database)
+            return {"success": True, "dump": dump, "errorMessage": None}
         except Exception as e:
             self._logger.exception("exportMySQLDatabaseDump")
             return {"success": False, "dump": None, "errorMessage": str(e)}
 
-    def _generateMySQLDumpText(self):
+    def _generateMySQLDumpText(self, database):
         # raw connection, needed for proper SQL value escaping
-        rawConnection = self._database.connection()
+        rawConnection = database.connection()
 
         schemeVersion = str(CURRENT_DATABASE_SCHEME_VERSION)
         try:
             schemeVersion = str(
-                PluginMetaDataModel.get(
+                PluginMetaDataModel.select()
+                .where(
                     PluginMetaDataModel.key
                     == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
-                ).value
+                )
+                .get(database)
+                .value
             )
         except Exception:
             self._logger.warning(
@@ -354,6 +352,9 @@ class DatabaseManager:
             "-- exportDate: " + now.strftime("%Y-%m-%d %H:%M:%S"),
             "",
             "SET NAMES utf8mb4;",
+            # The tables refer to the jobs, whose table could not be replaced otherwise.
+            "SET @pjh_saved_checks = @@SESSION.foreign_key_checks;",
+            "SET SESSION foreign_key_checks = 0;",
             "",
         ]
 
@@ -362,17 +363,17 @@ class DatabaseManager:
 
             dumpLines.append("DROP TABLE IF EXISTS `" + tableName + "`;")
 
-            cursor = self._database.execute_sql("SHOW CREATE TABLE `" + tableName + "`")
+            cursor = database.execute_sql("SHOW CREATE TABLE `" + tableName + "`")
             dumpLines.append(cursor.fetchone()[1] + ";")
             dumpLines.append("")
 
-            cursor = self._database.execute_sql("SHOW COLUMNS FROM `" + tableName + "`")
+            cursor = database.execute_sql("SHOW COLUMNS FROM `" + tableName + "`")
             columnNames = [
                 self._assertSafeSQLIdentifier(column[0]) for column in cursor.fetchall()
             ]
             columnList = ", ".join(["`" + columnName + "`" for columnName in columnNames])
 
-            cursor = self._database.execute_sql(
+            cursor = database.execute_sql(
                 "SELECT " + columnList + " FROM `" + tableName + "`"
             )
             for row in cursor.fetchall():
@@ -388,6 +389,7 @@ class DatabaseManager:
                 )
             dumpLines.append("")
 
+        dumpLines.append("SET SESSION foreign_key_checks = @pjh_saved_checks;")
         return "\n".join(dumpLines)
 
     def _upgradeDatabase(self, currentDatabaseSchemeVersion, targetDatabaseSchemeVersion):
@@ -1311,6 +1313,10 @@ class DatabaseManager:
         result = {
             "success": True,
             "errorMessage": None,
+            # The database in use, not the one the argument describes.
+            "activeDatabase": (
+                "external" if self._databaseSettings.useExternal else "internal"
+            ),
             "schemeVersionFromPlugin": CURRENT_DATABASE_SCHEME_VERSION,
             "localSchemeVersion": None,
             "localJobCount": None,
