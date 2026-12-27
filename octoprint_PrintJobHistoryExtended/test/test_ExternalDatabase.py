@@ -1,9 +1,7 @@
 """Testing a database, deleting its print jobs and copying the local ones into a shared
 external database.
 
-The external database is a second SQLite file here. With PJHE_TEST_MYSQL set to
-mysql://user:password@host:port/database the tests use that server instead; its tables
-are dropped.
+The external database is the one of the fixture "external" in conftest.py.
 """
 
 # pylint: disable=protected-access,redefined-outer-name
@@ -16,10 +14,8 @@ import sys
 import threading
 from datetime import datetime
 from unittest import mock
-from urllib.parse import urlsplit
 
 import pytest
-from peewee import SqliteDatabase
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin as Plugin
 from octoprint_PrintJobHistoryExtended.DatabaseManager import (
@@ -73,43 +69,6 @@ def job_names(plugin, settings):
 def names_in_use(plugin):
     """Instance names of the jobs the plugin works with."""
     return sorted(job.instanceName for job in plugin._databaseManager.loadAllPrintJobs())
-
-
-@pytest.fixture
-def local(plugin):
-    return plugin._databaseManager.getDatabaseSettings()
-
-
-@pytest.fixture
-def external(plugin, tmp_path, local):
-    """An empty external database, not in use yet."""
-    manager = plugin._databaseManager
-    settings = DatabaseManager.DatabaseSettings()
-    settings.useExternal = True
-    settings.type = "mysql"
-    settings.fileLocation = local.fileLocation
-    server = urlsplit(os.environ.get("PJHE_TEST_MYSQL", ""))
-    if server.hostname:
-        settings.host, settings.port = server.hostname, server.port
-        settings.user, settings.password = server.username, server.password
-        settings.name = server.path.lstrip("/")
-    else:
-        build = manager._buildDatabaseConnection
-
-        def build_from_files(databaseSettings=None, pooled=True):
-            wanted = databaseSettings or manager._databaseSettings
-            if wanted.useExternal:
-                return SqliteDatabase(str(tmp_path / "ext.db"), check_same_thread=False)
-            return build(databaseSettings, pooled)
-
-        manager._buildDatabaseConnection = build_from_files
-    use(plugin, settings)
-    # MySQL compares names without regard to case, SQLite has to be told to.
-    collation = None if server.hostname else "NOCASE"
-    with mock.patch.object(PrintJobModel.instanceName, "collation", collation):
-        manager.reCreateDatabase()
-    use(plugin, local)
-    return settings
 
 
 @pytest.fixture
@@ -394,6 +353,17 @@ def test_the_own_jobs_in_the_external_database_are_counted(plugin, store_job, ex
     assert metaData["externalOwnJobCount"] == 2
 
 
+def test_a_replace_tells_the_jobs_without_a_name_as_well(plugin, store_job, external):
+    # They count as own ones there, but not when the own ones are deleted.
+    use(plugin, external)
+    store(plugin, store_job, OWN, OTHER, None, "")
+
+    metaData = plugin._databaseManager.loadDatabaseMetaInformations(external)
+
+    assert metaData["externalOwnJobCount"] == 1
+    assert metaData["externalReplaceJobCount"] == 3
+
+
 def test_an_older_external_database_can_be_looked_at(plugin, store_job, external):
     # Its tables may not have the columns the names are read from.
     use(plugin, external)
@@ -411,6 +381,7 @@ def test_an_older_external_database_can_be_looked_at(plugin, store_job, external
     assert metaData["externalSchemeVersion"] == CURRENT_DATABASE_SCHEME_VERSION - 1
     assert metaData["externalJobCount"] == 1
     assert metaData["externalOwnJobCount"] is None
+    assert metaData["externalReplaceJobCount"] is None
 
 
 def test_a_job_is_stored_although_a_dump_is_made_meanwhile(plugin, store_job, external):

@@ -27,7 +27,7 @@ class DateTimeCSVFormatTest(unittest.TestCase):
         printJob = FakePrintJob()
         printJob.printStartDateTime = datetime.datetime(2025, 1, 4, 14, 19, 33)
         value = DateTimeCSVFormattorParser().formatValue(printJob, "printStartDateTime")
-        self.assertEqual(value, "2025-01-04 14:19")
+        self.assertEqual(value, "2025-01-04 14:19:33")
 
     def test_exportMissingValueIsDash(self):
         printJob = FakePrintJob()
@@ -38,10 +38,11 @@ class DateTimeCSVFormatTest(unittest.TestCase):
 
     def test_headerNamesTheIsoFormat(self):
         self.assertEqual(
-            CSVExportImporter.COLUMN_START_DATETIME, "Start Datetime [yyyy-mm-dd hh:mm]"
+            CSVExportImporter.COLUMN_START_DATETIME,
+            "Start Datetime [yyyy-mm-dd hh:mm:ss]",
         )
         self.assertEqual(
-            CSVExportImporter.COLUMN_END_DATETIME, "End Datetime [yyyy-mm-dd hh:mm]"
+            CSVExportImporter.COLUMN_END_DATETIME, "End Datetime [yyyy-mm-dd hh:mm:ss]"
         )
 
     def test_parseIsoVariants(self):
@@ -71,7 +72,7 @@ class DateTimeCSVFormatTest(unittest.TestCase):
         )
         return jobs, errors
 
-    def test_importIsoFile(self):
+    def test_importIsoFileWithoutSeconds(self):
         jobs, errors = self._importCSV(
             '"Print result [success canceled failed]","File Name",'
             '"Start Datetime [yyyy-mm-dd hh:mm]","End Datetime [yyyy-mm-dd hh:mm]",'
@@ -99,7 +100,7 @@ class DateTimeCSVFormatTest(unittest.TestCase):
 
     def test_exportRoundTrip(self):
         printJob = FakePrintJob()
-        printJob.printStartDateTime = datetime.datetime(2026, 12, 19, 8, 5)
+        printJob.printStartDateTime = datetime.datetime(2026, 12, 19, 8, 5, 7)
         text = DateTimeCSVFormattorParser().formatValue(printJob, "printStartDateTime")
         self.assertEqual(parseCSVDateTime(text), printJob.printStartDateTime)
 

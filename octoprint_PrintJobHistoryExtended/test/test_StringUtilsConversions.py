@@ -19,12 +19,40 @@ def test_seconds_to_text(seconds, text):
     assert StringUtils.secondsToText(seconds) == text
 
 
+@pytest.mark.parametrize("nothing", [None, "", "-"])
+def test_an_unknown_duration_has_no_text(nothing):
+    assert StringUtils.secondsToText(nothing) == ""
+
+
 @pytest.mark.parametrize(
     "text, seconds",
-    [("1d1h1m1s", 90061), ("1h2m3s", 3723), ("1m1s", 61), ("42s", 42), ("later", None)],
+    [
+        ("1d1h1m1s", 90061),
+        ("1h2m3s", 3723),
+        ("1m1s", 61),
+        ("42s", 42),
+        ("0s", 0),
+        ("2h3m", 7380),
+        ("1d1h", 90000),
+        ("1d30s", 86430),
+        ("45m", 2700),
+        (" 1h 2m  3s ", 3723),
+        ("2 h 3 m", 7380),
+        ("3600", 3600),
+        ("22.34", 22),
+        ("22.340769225993427", 22),
+    ],
 )
 def test_duration_to_seconds(text, seconds):
     assert StringUtils.durationToSeconds(text) == seconds
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["later", "", "h", "1m3sfoo", "3m2h", "1h1h", "2:03", "22,34", "-5", "1.5h", "nan"],
+)
+def test_anything_else_is_no_duration(text):
+    assert StringUtils.durationToSeconds(text) is None
 
 
 def test_duration_round_trip():

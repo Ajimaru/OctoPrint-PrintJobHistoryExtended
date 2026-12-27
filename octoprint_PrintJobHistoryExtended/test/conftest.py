@@ -8,16 +8,27 @@ import json
 import logging
 import os
 from unittest import mock
+from urllib.parse import urlsplit
 
 import flask
 import pytest
+from peewee import SqliteDatabase
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin
 from octoprint_PrintJobHistoryExtended.common import StringUtils
+from octoprint_PrintJobHistoryExtended.DatabaseManager import DatabaseManager
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
 from octoprint_PrintJobHistoryExtended.models.TemperatureModel import TemperatureModel
 
+PRINTER_BUSY = (
+    "is_printing",
+    "is_paused",
+    "is_pausing",
+    "is_resuming",
+    "is_cancelling",
+    "is_finishing",
+)
 PACKAGE_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -96,6 +107,8 @@ def plugin(tmp_path):
     instance._plugin_manager.get_plugin_info.return_value = None
     instance._file_manager = mock.Mock()
     instance._printer = mock.Mock()
+    for state in PRINTER_BUSY:
+        getattr(instance._printer, state).return_value = False
     instance.initialize()
     yield instance
     instance._databaseManager.closeDatabase()
@@ -187,3 +200,50 @@ def store_print_job(
         temperature.sensorValue = value
         printJob.addTemperatureModel(temperature)
     return plugin._databaseManager.insertPrintJob(printJob)
+
+
+def use_database(plugin, settings):
+    """Make a database the one in use."""
+    plugin._databaseManager.assignNewDatabaseSettings(settings)
+    assert plugin._databaseManager.connectToDatabase()
+
+
+@pytest.fixture
+def local(plugin):
+    return plugin._databaseManager.getDatabaseSettings()
+
+
+@pytest.fixture
+def external(plugin, tmp_path, local):
+    """An empty external database, not in use yet.
+
+    It is a second SQLite file. With PJHE_TEST_MYSQL set to
+    mysql://user:password@host:port/database it is that server; its tables are dropped.
+    """
+    manager = plugin._databaseManager
+    settings = DatabaseManager.DatabaseSettings()
+    settings.useExternal = True
+    settings.type = "mysql"
+    settings.fileLocation = local.fileLocation
+    server = urlsplit(os.environ.get("PJHE_TEST_MYSQL", ""))
+    if server.hostname:
+        settings.host, settings.port = server.hostname, server.port
+        settings.user, settings.password = server.username, server.password
+        settings.name = server.path.lstrip("/")
+    else:
+        build = manager._buildDatabaseConnection
+
+        def build_from_files(databaseSettings=None, pooled=True):
+            wanted = databaseSettings or manager._databaseSettings
+            if wanted.useExternal:
+                return SqliteDatabase(str(tmp_path / "ext.db"), check_same_thread=False)
+            return build(databaseSettings, pooled)
+
+        manager._buildDatabaseConnection = build_from_files
+    use_database(plugin, settings)
+    # MySQL compares names without regard to case, SQLite has to be told to.
+    collation = None if server.hostname else "NOCASE"
+    with mock.patch.object(PrintJobModel.instanceName, "collation", collation):
+        manager._createDatabaseTables()
+    use_database(plugin, local)
+    return settings

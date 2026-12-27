@@ -488,6 +488,7 @@ $(function () {
         self.loginState = parameters[0];
         self.settingsViewModel = parameters[1];
         self.accessViewModel = parameters[2];
+        self.printerStateViewModel = parameters[3];
 
         // One place to ask what the current user may do. Every guarded call below goes
         // through these, so a route whose permission changes server-side has a single
@@ -604,9 +605,6 @@ $(function () {
 
         //self.tableAttributeVisibility = ko.observable();
         self.tableAttributeVisibility = new TableAttributeVisibility();
-
-        self.csvFileUploadName = ko.observable();
-        self.csvImportInProgress = ko.observable(false);
 
         self.isPrintHistoryPluginAvailable = ko.observable(false);
         self.isSpoolManagerInstalled = ko.observable(false);
@@ -1119,84 +1117,20 @@ $(function () {
         };
 
         /**
-         * Downloads a URL as a file, rejecting on a failed or empty download.
+         * Downloads a file under the name the server gives it; rejects without a file.
          *
-         * @param {string} url - Download URL.
-         * @param {string} downloadFileName - File name to save as.
-         * @returns {Promise} Resolves once the file is saved.
+         * @param {string} url - URL of the file.
+         * @returns {Promise} Settled when the browser has the file.
          */
-        self.downloadBackupFile = function (url, downloadFileName) {
-            return fetch(url)
-                .then(function (response) {
-                    if (response.ok == false) {
-                        return response.text().then(function (text) {
-                            throw new Error(
-                                text ||
-                                    _.sprintf(
-                                        gettext(
-                                            "Backup download failed (HTTP %(status)s)"
-                                        ),
-                                        {status: response.status}
-                                    )
-                            );
-                        });
-                    }
-                    return response.blob();
-                })
-                .then(function (blob) {
-                    if (blob == null || blob.size == 0) {
-                        throw new Error(
-                            gettext(
-                                "Backup download failed (empty file), operation aborted."
-                            )
-                        );
-                    }
-                    var link = document.createElement("a");
-                    link.href = URL.createObjectURL(blob);
-                    link.download = downloadFileName;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    URL.revokeObjectURL(link.href);
-                });
-        };
-
-        /**
-         * Downloads a dump of the external MySQL / MariaDB database in use.
-         *
-         * @returns {Promise} Settled like that of downloadBackupFile.
-         */
-        var downloadDatabaseDump = function () {
-            var now = new Date();
-            /**
-             * Pad a number below ten with a leading zero.
-             *
-             * @param {number} value - Number to pad.
-             * @returns {string} Two-digit number.
-             */
-            var pad = function (value) {
-                return (value < 10 ? "0" : "") + value;
-            };
-            var dumpFileName =
-                "printJobHistoryExtended-mysql-backup-" +
-                now.getFullYear() +
-                pad(now.getMonth() + 1) +
-                pad(now.getDate()) +
-                "-" +
-                pad(now.getHours()) +
-                pad(now.getMinutes()) +
-                ".sql";
-            return self.downloadBackupFile(
-                self.apiClient.getDatabaseDumpExportUrl(),
-                dumpFileName
-            );
+        var downloadFile = function (url) {
+            return PrintJobHistoryExtendedTransfer.download(url, {gettext: gettext});
         };
 
         /** Downloads a dump of the external database, or shows why that failed. */
         self.downloadDatabaseDumpAction = function () {
             self.showDatabaseResult("external", true, "");
             self.databaseBusy(true);
-            downloadDatabaseDump()
+            downloadFile(self.apiClient.getDatabaseDumpExportUrl())
                 .catch(function (error) {
                     self.showDatabaseResult("external", false, error.message);
                 })
@@ -1282,7 +1216,7 @@ $(function () {
             };
 
             if (self.pluginSettings.useExternal() == true) {
-                downloadDatabaseDump()
+                downloadFile(self.apiClient.getDatabaseDumpExportUrl("upgrade"))
                     .then(function () {
                         self.apiClient.callUpgradeDatabaseScheme(
                             handleUpgradeResponse,
@@ -1306,9 +1240,11 @@ $(function () {
                         return;
                     }
                     var backupFileName = backupResponse.backupFileName;
-                    self.downloadBackupFile(
-                        self.apiClient.getDatabaseBackupDownloadUrl(backupFileName),
-                        backupFileName
+                    downloadFile(
+                        self.apiClient.getDatabaseBackupDownloadUrl(
+                            backupFileName,
+                            "upgrade"
+                        )
                     )
                         .then(function () {
                             self.apiClient.callUpgradeDatabaseScheme(
@@ -1395,53 +1331,169 @@ $(function () {
             tableHelper.releaseLoad();
         }
 
-        self.csvImportUploadButton = $("#settings-pjhe-importcsv-upload");
-        self.csvImportUploadData = undefined;
-        self.csvImportUploadButton.fileupload({
-            dataType: "json",
-            maxNumberOfFiles: 1,
-            autoUpload: false,
-            headers: OctoPrint.getRequestHeaders(),
-            add: function (e, data) {
-                if (data.files.length === 0) {
-                    // no files? ignore
-                    return false;
-                }
-                self.csvFileUploadName(data.files[0].name);
-                self.csvImportUploadData = data;
+        // - Export / Import tab. It works on the database in use, whatever the Storage tab
+        //   shows, so it asks the server which one that is.
+        self.transferDatabase = ko.observable("");
+        // What the tab offers to download.
+        self.transferUrls = {
+            csv: function () {
+                return self.apiClient.getExportUrl("CSV");
             },
-            done: function () {
-                self.csvImportInProgress(false);
-                self.csvFileUploadName(undefined);
-                self.csvImportUploadData = undefined;
+            example: function () {
+                return self.apiClient.getSampleCSVUrl();
             },
-            error: function () {
-                self.csvImportInProgress(false);
+            database: function () {
+                return self.apiClient.getDownloadDatabaseUrl();
+            },
+            dump: function () {
+                return self.apiClient.getDatabaseDumpExportUrl();
+            },
+            legacy: function () {
+                return self.apiClient.getExportUrl("legacyPrintHistory");
             }
-        });
+        };
+        self.transferJobCount = ko.observable("?");
+        self.transferInstanceName = ko.observable("");
 
-        /** Starts the CSV import of the chosen file. */
-        self.performCSVImportFromUpload = function () {
-            if (self.csvImportUploadData === undefined) return;
-
-            self.csvImportInProgress(true);
-            self.csvImportDialog.showDialog(function (shouldTableReload) {
-                //
-                if (shouldTableReload == true) {
-                    self.printJobHistoryExtendedTableHelper.reloadItems();
-                }
+        /** Asks for the database in use and the number of its print jobs. */
+        self.reloadTransferDatabase = function () {
+            self.apiClient.callLoadDatabaseMetaData(function (responseData) {
+                var metaData = responseData.metadata;
+                var isExternal = metaData.activeDatabase == "external";
+                self.transferDatabase(isExternal ? "mysql" : "local");
+                // A replace leaves those of other printers alone.
+                var count = isExternal
+                    ? metaData.externalReplaceJobCount
+                    : metaData.localJobCount;
+                self.transferJobCount(count == null ? "?" : count);
+                self.transferInstanceName(metaData.instanceName);
             });
-            self.csvImportUploadData.submit();
         };
 
         /**
-         * URL of the sample CSV file.
+         * Asks before print jobs are replaced.
          *
-         * @returns {string} URL.
+         * @param {File} file - The file to import.
+         * @returns {Promise<boolean>} Whether to go on.
          */
-        self.sampleCSVUrl = function () {
-            return self.apiClient.getSampleCSVUrl();
+        var confirmReplacePrintJobs = function (file) {
+            var message =
+                self.transferDatabase() == "local"
+                    ? gettext(
+                          "All %(count)s print job(s) are deleted and replaced by those in %(file)s. A backup is downloaded first."
+                      )
+                    : gettext(
+                          "All %(count)s print job(s) of %(instance)s are deleted and replaced by those of this printer in %(file)s. Print jobs of other printers stay as they are. A backup is downloaded first."
+                      );
+            return new Promise(function (resolve) {
+                showConfirmationDialog({
+                    title: gettext("Replace print jobs"),
+                    message: _.sprintf(message, {
+                        count: self.transferJobCount(),
+                        instance: "<b>" + _.escape(self.transferInstanceName()) + "</b>",
+                        file: _.escape(file.name)
+                    }),
+                    question: gettext("Do you really want to replace them?"),
+                    cancel: gettext("Keep print jobs"),
+                    proceed: gettext("Replace print jobs"),
+                    proceedClass: "danger",
+                    nofade: true,
+                    onproceed: function () {
+                        resolve(true);
+                    },
+                    onclose: function () {
+                        resolve(false);
+                    }
+                });
+            });
         };
+
+        /** Shows the print jobs and numbers after an import. */
+        var reloadAfterImport = function () {
+            self.printJobHistoryExtendedTableHelper.reloadItems();
+            self.loadKnownInstances();
+            self.reloadTransferDatabase();
+        };
+
+        /**
+         * Sends a `.db` file or a dump and tells what came of it.
+         *
+         * @param {Promise<Object>} answered - The answer of the import route.
+         * @param {string} mode - `append` or `replace`.
+         * @returns {Promise<string>} The result.
+         */
+        var importedPrintJobs = function (answered, mode) {
+            return answered.then(function (answer) {
+                if (answer.success != true) {
+                    throw new Error(answer.errorMessage || gettext("The import failed."));
+                }
+                reloadAfterImport();
+                return self.csvImportDialog.resultText(answer, mode);
+            });
+        };
+
+        self.transfer = PrintJobHistoryExtendedTransfer.create(ko, {
+            gettext: gettext,
+            database: self.transferDatabase,
+            printing: function () {
+                return self.printerStateViewModel.isBusy();
+            },
+            backup: function () {
+                return self.apiClient.callCreateImportBackup().then(function (answer) {
+                    return [answer.mandatoryBackupFile]
+                        .concat(answer.optionalBackupFiles)
+                        .map(function (fileName, index) {
+                            return {
+                                url: self.apiClient.getDatabaseBackupDownloadUrl(
+                                    fileName,
+                                    "import"
+                                ),
+                                optional: index > 0
+                            };
+                        });
+                });
+            },
+            imports: {
+                csv: {
+                    confirm: confirmReplacePrintJobs,
+                    send: function (file, mode) {
+                        // The dialog follows the import, the answer only says it started.
+                        self.csvImportDialog.showDialog(function (shouldTableReload) {
+                            if (shouldTableReload == true) {
+                                reloadAfterImport();
+                            }
+                        });
+                        return self.apiClient.callImportCSV(file, mode).then(
+                            function () {
+                                return "";
+                            },
+                            function (error) {
+                                self.csvImportDialog.closeDialog();
+                                throw error;
+                            }
+                        );
+                    }
+                },
+                database: {
+                    confirm: confirmReplacePrintJobs,
+                    send: function (file, mode) {
+                        return importedPrintJobs(
+                            self.apiClient.callImportDatabaseFile(file, mode),
+                            mode
+                        );
+                    }
+                },
+                dump: {
+                    confirm: confirmReplacePrintJobs,
+                    send: function (file, mode) {
+                        return importedPrintJobs(
+                            self.apiClient.callImportDatabaseDump(file, mode),
+                            mode
+                        );
+                    }
+                }
+            }
+        });
 
         /////// Report - Template handling
         /**
@@ -1687,12 +1739,20 @@ $(function () {
             // the name whose print jobs get deleted, it may have been changed and saved
             self.databaseInstanceName("");
             self.loadDatabaseMetaData();
+            self.transfer.reset();
+            self.reloadTransferDatabase();
         };
 
         /** Loads what the user may see and opens dialogs that waited for the binding. */
         self.onAfterBinding = function () {
             // all inits were done
             loadWhatThisUserMaySee();
+
+            // the Storage tab may have changed the number of print jobs meanwhile
+            $('a[href="#tab-pjhe-Export-Import"]').on(
+                "shown",
+                self.reloadTransferDatabase
+            );
 
             // the calendar only loads while its sub-tab is on screen
             $('#pjhe_tabs a[data-toggle="tab"]').on("shown", function (event) {
@@ -2446,7 +2506,12 @@ $(function () {
     OCTOPRINT_VIEWMODELS.push({
         construct: PrintjobhistoryExtendedViewModel,
         // ViewModels your plugin depends on, e.g. loginStateViewModel, settingsViewModel, ...
-        dependencies: ["loginStateViewModel", "settingsViewModel", "accessViewModel"],
+        dependencies: [
+            "loginStateViewModel",
+            "settingsViewModel",
+            "accessViewModel",
+            "printerStateViewModel"
+        ],
         // Elements to bind to, e.g. #settings_plugin_PrintJobHistory, #tab_plugin_PrintJobHistoryExtended, ...
         elements: [
             document.getElementById("tab_printJobHistoryExtended"),

@@ -513,7 +513,7 @@ def test_download_the_local_database(plugin, request_context, allowed, externalI
         response.close()
 
     assert response.status_code == 200
-    assert response.headers["Content-Disposition"].endswith("printJobHistoryExtended.db")
+    assert response.headers["Content-Disposition"].endswith(".db")
 
 
 def test_no_download_without_a_local_database(plugin, request_context, allowed):
