@@ -937,3 +937,85 @@ def test_a_server_that_never_answers_is_given_up(plugin, look):
             assert not thread.is_alive()
 
     assert outcome == ["The database server did not answer in time."]
+
+
+# --- A server that hangs
+
+
+@pytest.fixture
+def mysql_settings():
+    """Settings of an external database that nothing is connected to."""
+    settings = DatabaseManager.DatabaseSettings()
+    settings.useExternal = True
+    settings.type = "mysql"
+    settings.host = "127.0.0.1"
+    settings.port = 3306
+    settings.name = settings.user = settings.password = "history"
+    return settings
+
+
+def test_a_job_is_given_up_on_a_server_that_hangs(plugin, mysql_settings, popup):
+    manager = plugin._databaseManager
+    limits = {
+        "SERVER_CONNECT_TIMEOUT": 0.2,
+        "SERVER_READ_TIMEOUT": 0.2,
+        "SERVER_WRITE_TIMEOUT": 0.2,
+    }
+    stored = []
+
+    def store_in_silence():
+        manager.assignNewDatabaseSettings(mysql_settings)
+        assert manager.connectToDatabase() is False
+        popup.reset_mock()
+        stored.append(manager.insertPrintJob(new_job()))
+
+    # It takes the connection, as the system does for a server that is stuck.
+    with socket.create_server(("127.0.0.1", 0)) as silent:
+        mysql_settings.port = silent.getsockname()[1]
+        with mock.patch.multiple(databaseModule, **limits):
+            thread = threading.Thread(target=store_in_silence, daemon=True)
+            thread.start()
+            thread.join(5)
+            assert not thread.is_alive()
+
+    assert stored == [None]
+    popup.assert_called_once()
+
+
+def test_only_the_connections_in_daily_use_have_limits(plugin, mysql_settings):
+    # An import, a dump or an upgrade of the scheme may take long and must not be cut off.
+    build = plugin._databaseManager._buildDatabaseConnection
+    names = ("connect_timeout", "read_timeout", "write_timeout")
+
+    daily = build(mysql_settings).connect_params
+    long = build(mysql_settings, pooled=False).connect_params
+
+    assert [daily[name] for name in names] == [5, 30, 30]
+    assert not set(names) & set(long)
+
+
+def test_the_scheme_is_upgraded_over_a_connection_of_its_own(plugin, store_job, external):
+    use(plugin, external)
+    store(plugin, store_job, OWN)
+    manager = plugin._databaseManager
+    inUse = manager.getDatabase()
+    inUse.execute_sql("ALTER TABLE pjh_costmodel DROP COLUMN sparePartsCost")
+    PluginMetaDataModel.update(value="11").where(
+        PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+    ).execute()
+    statements = []
+    execute = inUse.execute_sql
+
+    def log(sql, *args, **kwargs):
+        statements.append(sql)
+        return execute(sql, *args, **kwargs)
+
+    with mock.patch.object(inUse, "execute_sql", log):
+        result = manager.upgradeDatabaseScheme()
+
+    assert result["success"] is True
+    assert result["schemeVersion"] == CURRENT_DATABASE_SCHEME_VERSION
+    assert not [sql for sql in statements if sql.startswith("ALTER")]
+    columns = [column.name for column in inUse.get_columns("pjh_costmodel")]
+    assert "sparePartsCost" in columns
+    assert names_in_use(plugin) == [OWN]

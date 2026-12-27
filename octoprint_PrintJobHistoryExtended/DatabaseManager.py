@@ -84,6 +84,13 @@ MATERIALIZE_WARNING_THRESHOLD = 20000
 POOL_MAX_CONNECTIONS = 16
 POOL_WAIT_TIMEOUT_IN_SECONDS = 10
 
+# Seconds to wait for the server while OctoPrint runs. Without them one that hangs, not
+# even refusing the connection, would hold up all events of OctoPrint for ever. Longer
+# than below: a print job must not be lost because the disk of the server is busy.
+SERVER_CONNECT_TIMEOUT = 5
+SERVER_READ_TIMEOUT = 30
+SERVER_WRITE_TIMEOUT = 30
+
 # Seconds to wait for a database that is only looked at, e.g. by the connection test.
 LOOK_CONNECT_TIMEOUT = 5
 LOOK_READ_TIMEOUT = 15
@@ -305,9 +312,18 @@ class DatabaseManager:
                 result["schemeVersion"] = currentDatabaseSchemeVersion
                 return result
 
-            self._upgradeDatabase(
-                currentDatabaseSchemeVersion, CURRENT_DATABASE_SCHEME_VERSION
-            )
+            if self._databaseSettings.useExternal == True:
+                # Not over the connection in use: that one gives up on a statement that
+                # takes long, and the server might go on with it.
+                database = self._buildDatabaseConnection(pooled=False)
+                with database.connection_context():
+                    self._migrate(
+                        database, self._databaseSettings, currentDatabaseSchemeVersion
+                    )
+            else:
+                self._upgradeDatabase(
+                    currentDatabaseSchemeVersion, CURRENT_DATABASE_SCHEME_VERSION
+                )
 
             schemeVersionModel = PluginMetaDataModel.get(
                 PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
@@ -447,6 +463,23 @@ class DatabaseManager:
 
         dumpLines.append(SQLDump.CLOSING)
         return "\n".join(dumpLines)
+
+    def _migrate(self, database, databaseSettings, schemeVersion):
+        """Upgrade the scheme of a database that is not the one in use, or over another
+        connection.
+
+        Args:
+            database: Connection to the database.
+            databaseSettings: Settings that describe it.
+            schemeVersion: Its scheme version.
+        """
+        # The migrations work on the database of their manager.
+        manager = DatabaseManager(self._logger, False)
+        manager._databaseSettings = databaseSettings
+        manager._databaseFileLocation = databaseSettings.fileLocation
+        manager._instanceName = self._instanceName
+        manager._database = database
+        manager._upgradeDatabase(schemeVersion, CURRENT_DATABASE_SCHEME_VERSION)
 
     def _upgradeDatabase(self, currentDatabaseSchemeVersion, targetDatabaseSchemeVersion):
 
@@ -1206,7 +1239,8 @@ class DatabaseManager:
         pooled=False returns an unpooled MySQL connection. A pool is worth its overhead
         only for the long-lived connection; building one per request means every
         short-lived reader opens its own pool, and those connections compete with the live
-        pool for the server's connection slots.
+        pool for the server's connection slots. It waits for the server without a limit:
+        a statement of an import or a scheme upgrade may take long.
         """
         if databaseSettings == None:
             databaseSettings = self._databaseSettings
@@ -1252,6 +1286,9 @@ class DatabaseManager:
             max_connections=POOL_MAX_CONNECTIONS,
             stale_timeout=280,
             timeout=POOL_WAIT_TIMEOUT_IN_SECONDS,
+            connect_timeout=SERVER_CONNECT_TIMEOUT,
+            read_timeout=SERVER_READ_TIMEOUT,
+            write_timeout=SERVER_WRITE_TIMEOUT,
             charset="utf8mb4",
         )
 
@@ -2439,14 +2476,10 @@ class DatabaseManager:
             The number of print jobs in the file.
         """
         database = SqliteDatabase(filePath)
-        # The migrations work on the database of their manager.
-        manager = DatabaseManager(self._logger, False)
-        manager._databaseSettings.fileLocation = filePath
-        manager._databaseFileLocation = filePath
-        manager._instanceName = self._instanceName
-        manager._database = database
+        databaseSettings = DatabaseManager.DatabaseSettings()
+        databaseSettings.fileLocation = filePath
         try:
-            manager._upgradeDatabase(schemeVersion, CURRENT_DATABASE_SCHEME_VERSION)
+            self._migrate(database, databaseSettings, schemeVersion)
             PrintJobModel.update(instanceName=self._instanceName).where(
                 PrintJobModel.instanceName.is_null() | (PrintJobModel.instanceName == "")
             ).execute(database)
