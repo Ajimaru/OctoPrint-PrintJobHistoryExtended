@@ -56,7 +56,19 @@ def test_copying_has_an_icon_and_needs_a_tested_connection():
     (button,) = read_buttons("Copy Print Jobs from Internal DB")
 
     assert 'class="fas fa-copy"' in button
-    assert "enable: databaseExternalTested() && !databaseBusy()" in button
+    assert (
+        "enable: databaseExternalTested() && !copyProblem() && !databaseBusy()" in button
+    )
+
+
+def test_the_tab_says_why_the_local_print_jobs_cannot_be_copied():
+    # Between the buttons of the external database and the next section.
+    tab = read_storage_tab()
+    row = tab.index("click: copyDatabaseAction")
+    hint = tab.index('<div class="control-group" data-bind="visible: copyProblem">')
+
+    assert row < hint < tab.index('{{ _("Database scheme") }}')
+    assert 'class="help-block" data-bind="text: copyProblem"' in tab[hint:]
 
 
 def test_the_row_ends_with_a_dump_of_the_external_database_in_use():

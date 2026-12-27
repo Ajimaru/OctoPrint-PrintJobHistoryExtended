@@ -136,9 +136,11 @@ of other names stay, also the ones from before a rename. Two OctoPrints with the
 are one instance to the database: deleting removes the print jobs of both.
 
 Copying needs a successful **Test Connection** first and adds the local print jobs to those
-already there; jobs that are already there are skipped. It is refused while the external
-database holds print jobs of this instance name: delete them first to copy again, or give
-this OctoPrint a different name when they are from another one.
+already there; jobs that are already there are skipped. The button stays off, and the tab
+says why, while the external database holds print jobs of this instance name: delete them
+first to copy again, or give this OctoPrint a different name when they are from another one.
+It also stays off when there are no local print jobs or when one of the databases has
+another scheme version than this plugin.
 
 Snapshot images are always stored as files on this OctoPrint instance, never in the
 database, and are not shared with other instances. Backups are named like

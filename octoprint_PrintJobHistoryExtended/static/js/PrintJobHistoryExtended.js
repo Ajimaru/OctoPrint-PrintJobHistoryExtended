@@ -5,6 +5,60 @@
  * Author: Ajimaru, based on work of OllisGit and vojtakaniok
  * License: AGPLv3
  */
+
+/**
+ * Why the local print jobs cannot be copied into an external database. What is wrong with
+ * the local database comes first: nobody should delete the external print jobs for a copy
+ * that is not possible anyway.
+ *
+ * @param {Object} numbers - `localJobs`, `localScheme`, `pluginScheme`, `externalScheme`
+ *     and `ownExternalJobs`, the external jobs stored under `instanceName`; `-` stands for
+ *     a database without the tables of the plugin. `externalInUse`: this OctoPrint already
+ *     works with the external database.
+ * @returns {string} The reason, empty if they can be copied.
+ */
+function printJobHistoryExtendedCopyProblem(numbers) {
+    var localScheme = Number(numbers.localScheme);
+    var externalScheme = Number(numbers.externalScheme);
+    var pluginScheme = Number(numbers.pluginScheme);
+    if (!(Number(numbers.localJobs) > 0)) {
+        return gettext("There are no local print jobs to copy.");
+    }
+    if (localScheme < pluginScheme) {
+        return gettext(
+            "The local database has an older scheme than this plugin. Select it and save the settings to upgrade it first."
+        );
+    }
+    if (localScheme > pluginScheme) {
+        return gettext("The local database has a newer scheme than this plugin.");
+    }
+    if (Number(numbers.ownExternalJobs) > 0) {
+        var text = _.sprintf(
+            gettext(
+                "The external database already holds print jobs of %(name)s, so the local ones cannot be copied into it."
+            ),
+            {name: numbers.instanceName}
+        );
+        // An instance using the external database finds its own print jobs there.
+        return numbers.externalInUse
+            ? text
+            : text +
+                  " " +
+                  gettext(
+                      "If they are from another OctoPrint, enter a different name above and save the settings first."
+                  );
+    }
+    if (externalScheme < pluginScheme || externalScheme > pluginScheme) {
+        return _.sprintf(
+            gettext(
+                "The local print jobs can only be copied into scheme version %(version)s."
+            ),
+            {version: pluginScheme}
+        );
+    }
+    return "";
+}
+
 $(function () {
     "use strict";
 
@@ -579,6 +633,10 @@ $(function () {
         // Counts up with every request about the databases and every change of the settings
         // they depend on: an answer to an older one is not shown.
         var databaseRevision = 0;
+        // The database settings (as JSON) the numbers of the external database belong to,
+        // and those in use, which are in the dialog when it opens.
+        var externalNumbersOf = ko.observable("");
+        var savedDatabaseSettings = "";
         // "internal" or "external": the database in use, whatever the radio shows
         self.activeDatabase = ko.observable("");
         self.databaseInstanceName = ko.observable("");
@@ -587,6 +645,8 @@ $(function () {
         self.databaseLocalJobCount = ko.observable("-");
         self.databaseExternalSchemeVersion = ko.observable("-");
         self.databaseExternalJobCount = ko.observable("-");
+        // those stored under the name of this instance
+        self.databaseExternalOwnJobCount = ko.observable("-");
         self.databaseSchemeUpgradeNeeded = ko.observable(false);
         self.knownInstanceNames = ko.observableArray([]);
 
@@ -798,9 +858,10 @@ $(function () {
          *
          * @param {Object} metaData - Answer of the database routes.
          * @param {number} revision - `databaseRevision` when it was asked for.
+         * @param {string} settings - The database settings it was asked for, as JSON.
          * @returns {boolean} Whether it still is about the database in the dialog.
          */
-        self.handleDatabaseMetaDataResponse = function (metaData, revision) {
+        self.handleDatabaseMetaDataResponse = function (metaData, revision, settings) {
             // a failed connection test has no numbers, those of the local file still stand
             if (metaData.schemeVersionFromPlugin != null) {
                 self.activeDatabase(metaData.activeDatabase);
@@ -827,6 +888,10 @@ $(function () {
             self.databaseExternalJobCount(
                 metaData.externalJobCount == null ? "-" : metaData.externalJobCount
             );
+            self.databaseExternalOwnJobCount(
+                metaData.externalOwnJobCount == null ? "-" : metaData.externalOwnJobCount
+            );
+            externalNumbersOf(settings);
             return true;
         };
 
@@ -860,7 +925,8 @@ $(function () {
                     var metaData = responseData.metadata;
                     var isCurrent = self.handleDatabaseMetaDataResponse(
                         metaData,
-                        revision
+                        revision,
+                        savedDatabaseSettings
                     );
                     // No success message, nobody asked for it. A failure explains the
                     // missing numbers.
@@ -878,10 +944,15 @@ $(function () {
         self.refreshDatabaseMetaData = function () {
             databaseRevision += 1;
             var revision = databaseRevision;
+            var databaseSettings = self.buildDatabaseSettings();
             self.apiClient.callTestDatabaseConnection(
-                self.buildDatabaseSettings(),
+                databaseSettings,
                 function (responseData) {
-                    self.handleDatabaseMetaDataResponse(responseData.metadata, revision);
+                    self.handleDatabaseMetaDataResponse(
+                        responseData.metadata,
+                        revision,
+                        ko.toJSON(databaseSettings)
+                    );
                 }
             );
         };
@@ -893,6 +964,7 @@ $(function () {
             self.databaseTestInProgress(true);
             self.forgetDatabaseResult();
             var revision = databaseRevision;
+            var databaseSettings = self.buildDatabaseSettings();
 
             /** Give the buttons back. */
             var finish = function () {
@@ -901,11 +973,16 @@ $(function () {
             };
 
             self.apiClient.callTestDatabaseConnection(
-                self.buildDatabaseSettings(),
+                databaseSettings,
                 function (responseData) {
                     finish();
                     var metaData = responseData.metadata;
-                    if (!self.handleDatabaseMetaDataResponse(metaData, revision)) {
+                    var isCurrent = self.handleDatabaseMetaDataResponse(
+                        metaData,
+                        revision,
+                        ko.toJSON(databaseSettings)
+                    );
+                    if (!isCurrent) {
                         return;
                     }
                     if (metaData.success == true) {
@@ -933,6 +1010,33 @@ $(function () {
                 }
             );
         };
+
+        // Why the local print jobs cannot be copied into the database in the dialog. Print
+        // jobs of this instance in it are a reason without a connection test as well.
+        self.copyProblem = ko.pureComputed(function () {
+            var settings = ko.toJSON(self.buildDatabaseSettings());
+            var ownExternalJobs =
+                externalNumbersOf() == settings
+                    ? Number(self.databaseExternalOwnJobCount())
+                    : 0;
+            if (
+                self.pluginSettings.useExternal() != true ||
+                !(self.databaseExternalTested() || ownExternalJobs > 0)
+            ) {
+                return "";
+            }
+            return printJobHistoryExtendedCopyProblem({
+                localJobs: self.databaseLocalJobCount(),
+                localScheme: self.databaseLocalSchemeVersion(),
+                pluginScheme: self.databaseSchemeVersionFromPlugin(),
+                externalScheme: self.databaseExternalSchemeVersion(),
+                ownExternalJobs: ownExternalJobs,
+                instanceName: self.databaseInstanceName(),
+                externalInUse:
+                    self.activeDatabase() == "external" &&
+                    settings == savedDatabaseSettings
+            });
+        });
 
         /** Opens the dialog to copy the local database to the external one. */
         self.copyDatabaseAction = function () {
@@ -1579,6 +1683,7 @@ $(function () {
         /** Starts the Storage tab afresh: current numbers, no old messages. */
         self.onSettingsShown = function () {
             self.forgetDatabaseResult();
+            savedDatabaseSettings = ko.toJSON(self.buildDatabaseSettings());
             // the name whose print jobs get deleted, it may have been changed and saved
             self.databaseInstanceName("");
             self.loadDatabaseMetaData();

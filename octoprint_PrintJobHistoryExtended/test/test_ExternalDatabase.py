@@ -384,6 +384,35 @@ def test_the_database_in_use_is_told_whatever_the_dialog_describes(
             assert metaData["activeDatabase"] == name
 
 
+def test_the_own_jobs_in_the_external_database_are_counted(plugin, store_job, external):
+    use(plugin, external)
+    store(plugin, store_job, OWN, OTHER, OWN, OWN.lower())
+
+    metaData = plugin._databaseManager.loadDatabaseMetaInformations(external)
+
+    assert metaData["externalJobCount"] == 4
+    assert metaData["externalOwnJobCount"] == 2
+
+
+def test_an_older_external_database_can_be_looked_at(plugin, store_job, external):
+    # Its tables may not have the columns the names are read from.
+    use(plugin, external)
+    store(plugin, store_job, OWN)
+    PluginMetaDataModel.update(value=CURRENT_DATABASE_SCHEME_VERSION - 1).where(
+        PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+    ).execute()
+    plugin._databaseManager.getDatabase().execute_sql(
+        "ALTER TABLE " + PrintJobModel._meta.table_name + " DROP COLUMN instanceName"
+    )
+
+    metaData = plugin._databaseManager.loadDatabaseMetaInformations(external)
+
+    assert metaData["success"] is True
+    assert metaData["externalSchemeVersion"] == CURRENT_DATABASE_SCHEME_VERSION - 1
+    assert metaData["externalJobCount"] == 1
+    assert metaData["externalOwnJobCount"] is None
+
+
 def test_a_job_is_stored_although_a_dump_is_made_meanwhile(plugin, store_job, external):
     use(plugin, external)
     save = FilamentModel.save

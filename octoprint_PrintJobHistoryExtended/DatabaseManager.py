@@ -1244,19 +1244,24 @@ class DatabaseManager:
             )
         return errorMessage
 
-    def _readSchemeVersionAndJobCount(self, databaseSettings):
-        """Read scheme version and job count over a short-lived, UNBOUND connection.
+    def _readSchemeVersionAndJobCounts(self, databaseSettings):
+        """Read scheme version, job count and the number of this instance's jobs over a
+        short-lived, UNBOUND connection.
+
+        The own jobs are only counted in an external database with the current scheme, an
+        older one may not have the columns.
 
         Deliberately raw SQL instead of the ORM: peewee's Model.bind writes the
         class-level _meta.database, which every OctoPrint worker thread shares. Reading
         through the models would mean rebinding them, and a request running concurrently
         in another thread would then silently execute against this database instead of the
-        configured one.
+        configured one. _ownPrintJobIds() names the database in its query instead.
         """
         schemeVersion = None
         jobCount = None
+        ownJobCount = None
         if self._isLocalFileMissing(databaseSettings):
-            return (schemeVersion, jobCount)
+            return (schemeVersion, jobCount, ownJobCount)
 
         metaDataTableName = self._assertSafeSQLIdentifier(
             PluginMetaDataModel._meta.table_name
@@ -1287,6 +1292,12 @@ class DatabaseManager:
 
                 cursor = database.execute_sql("SELECT COUNT(*) FROM " + printJobTableName)
                 jobCount = cursor.fetchone()[0]
+
+                if (
+                    databaseSettings.useExternal
+                    and schemeVersion == CURRENT_DATABASE_SCHEME_VERSION
+                ):
+                    ownJobCount = len(self._ownPrintJobIds(database))
             except Exception as e:
                 # A table that does not exist yet means "no data", not a failure.
                 if self._isMissingTableError(str(e)) == False:
@@ -1297,7 +1308,7 @@ class DatabaseManager:
             except Exception:
                 pass
 
-        return (schemeVersion, jobCount)
+        return (schemeVersion, jobCount, ownJobCount)
 
     def loadDatabaseMetaInformations(self, databaseSettings=None):
         """Report scheme version and job count for the local and (if configured) external
@@ -1308,7 +1319,7 @@ class DatabaseManager:
 
         This runs when the settings are opened, concurrently with history queries in other
         worker threads, so it must never rebind the global models. See
-        _readSchemeVersionAndJobCount.
+        _readSchemeVersionAndJobCounts.
         """
         result = {
             "success": True,
@@ -1322,6 +1333,8 @@ class DatabaseManager:
             "localJobCount": None,
             "externalSchemeVersion": None,
             "externalJobCount": None,
+            # stored under the name of this instance
+            "externalOwnJobCount": None,
             "schemeUpgradeNeeded": self._schemeUpgradeNeeded,
             "instanceName": self._instanceName,
         }
@@ -1333,8 +1346,8 @@ class DatabaseManager:
 
         # --- local SQLite
         try:
-            (result["localSchemeVersion"], result["localJobCount"]) = (
-                self._readSchemeVersionAndJobCount(self._localDatabaseSettings())
+            (result["localSchemeVersion"], result["localJobCount"], _) = (
+                self._readSchemeVersionAndJobCounts(self._localDatabaseSettings())
             )
         except Exception as e:
             self._logger.warning("Could not read local database meta data: " + str(e))
@@ -1345,9 +1358,11 @@ class DatabaseManager:
         # --- external database, only when one is configured
         if externalSettings.useExternal == True:
             try:
-                (result["externalSchemeVersion"], result["externalJobCount"]) = (
-                    self._readSchemeVersionAndJobCount(externalSettings)
-                )
+                (
+                    result["externalSchemeVersion"],
+                    result["externalJobCount"],
+                    result["externalOwnJobCount"],
+                ) = self._readSchemeVersionAndJobCounts(externalSettings)
             except Exception as e:
                 result["success"] = False
                 result["errorMessage"] = "Could not read external database meta data."

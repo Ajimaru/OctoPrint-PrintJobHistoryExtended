@@ -829,7 +829,7 @@ M300 S440 P100 ;Playing a beep
                             <i class="icon-trash"></i>
                         </button>
                         <button class="btn btn-primary"
-                                data-bind="click: copyDatabaseAction, enable: databaseExternalTested() && !databaseBusy()"
+                                data-bind="click: copyDatabaseAction, enable: databaseExternalTested() && !copyProblem() && !databaseBusy()"
                                 style="margin-right: 5px">
                             <i class="fas fa-copy"></i> {{ _("Copy Print Jobs from Internal DB") }}
                         </button>
@@ -842,6 +842,11 @@ M300 S440 P100 ;Playing a beep
                     </div>
                 </div>
                 {{ database_result("external") }}
+                <div class="control-group" data-bind="visible: copyProblem">
+                    <div class="controls">
+                        <span class="help-block" data-bind="text: copyProblem"></span>
+                    </div>
+                </div>
 
                 <h5 class="pjhe_section">{{ _("Database scheme") }}</h5>
                 <div class="control-group">
