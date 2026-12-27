@@ -7,16 +7,18 @@ import inspect
 import json
 import logging
 import os
+from contextlib import contextmanager
 from unittest import mock
 from urllib.parse import urlsplit
 
 import flask
 import pytest
-from peewee import SqliteDatabase
+from peewee import OperationalError, SqliteDatabase
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin
 from octoprint_PrintJobHistoryExtended.common import StringUtils
 from octoprint_PrintJobHistoryExtended.DatabaseManager import DatabaseManager
+from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
 from octoprint_PrintJobHistoryExtended.models.TemperatureModel import TemperatureModel
@@ -177,6 +179,7 @@ def store_print_job(
     status="success",
     tools=("tool0",),
     temperatures=(("bed", 60.0),),
+    costs=None,
 ):
     """Persist a print job with a total and per-tool filament entry; returns its id."""
     printJob = PrintJobModel()
@@ -213,7 +216,34 @@ def store_print_job(
         temperature.sensorName = sensorName
         temperature.sensorValue = value
         printJob.addTemperatureModel(temperature)
+    if costs is not None:
+        printJob.setCosts(CostModel(totalCosts=costs))
     return plugin._databaseManager.insertPrintJob(printJob)
+
+
+@pytest.fixture
+def fail(monkeypatch):
+    """Let the database server answer the first calls of a model's method with an error;
+    tells how often it was called."""
+    # The package offers the class under the name of its module.
+    databaseModule = inspect.getmodule(DatabaseManager)
+    monkeypatch.setattr(databaseModule, "TRANSACTION_PAUSE_SECONDS", 0)
+
+    @contextmanager
+    def fail_first(model, method, code=1213, times=1):
+        original = getattr(model, method)
+        calls = []
+
+        def call(*args, **kwargs):
+            calls.append(method)
+            if len(calls) <= times:
+                raise OperationalError(code, "try restarting transaction")
+            return original(*args, **kwargs)
+
+        with mock.patch.object(model, method, call):
+            yield calls
+
+    return fail_first
 
 
 def use_database(plugin, settings):
