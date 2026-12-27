@@ -583,7 +583,8 @@
                                 <span data-bind="visible: loginStateViewModel.hasPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB)">
                                     <span class="span5 text-left">
                                         <span data-bind="visible: !printJobEditDialog.webCamEnabled()">{{ _("WebCam not enabled!") }}</span>
-                                        <button id="printJobHistoryExtended-captureButton"
+                                        <button type="button"
+                                                id="printJobHistoryExtended-captureButton"
                                                 data-bind="visible: printJobEditDialog.webCamEnabled, click: printJobEditDialog.captureImage"
                                                 class="btn btn-success">
                                             <i class="fa fa-spinner fa-spin"
@@ -593,7 +594,8 @@
                                             <span id="printJobHistoryExtended-captureButtonText">{{ _("Capture") }}</span>
                                         </button>
                                         <!-- DEBUGGING OUTPUT  <span data-bind="text: printJobEditDialog.imageDisplayMode"></span>-->
-                                        <button id="printJobHistoryExtended-cancelCaptureButton"
+                                        <button type="button"
+                                                id="printJobHistoryExtended-cancelCaptureButton"
                                                 data-bind="click: printJobEditDialog.cancelCaptureImage,
                                                                     visible: printJobEditDialog.imageDisplayMode()=='videoStream'
                                                                             || printJobEditDialog.imageDisplayMode()=='videoStreamLoading'
@@ -682,7 +684,8 @@
                                         </span>
                                         <span class="add-on"
                                               data-bind="text: printJobEditDialog.snapshotUploadName"></span>
-                                        <button data-bind="enable: !printJobEditDialog.snapshotUploadInProgress(), click: printJobEditDialog.performSnapshotUpload"
+                                        <button type="button"
+                                                data-bind="enable: !printJobEditDialog.snapshotUploadInProgress(), click: printJobEditDialog.performSnapshotUpload"
                                                 class="btn btn-primary"><i class="fa fa-spinner fa-spin"
                                                                            data-bind="visible: printJobEditDialog.snapshotUploadInProgress"
                                                                            style="display: none"></i>{{ _("Upload") }}</button>

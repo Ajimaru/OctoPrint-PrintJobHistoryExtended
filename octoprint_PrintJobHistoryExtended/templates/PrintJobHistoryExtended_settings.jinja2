@@ -111,7 +111,8 @@
          data-bind="visible: legacyMigration.status().available && !legacyMigration.status().done()">
         <b>{{ _("Data from a previous Print Job History installation was found.") }}</b>
         {{ _("You can copy its print jobs, snapshots and settings into this plugin. The other plugin keeps its own data.") }}
-        <button class="btn btn-primary btn-small pull-right"
+        <button type="button"
+                class="btn btn-primary btn-small pull-right"
                 data-bind="click: legacyMigration.showDialog">{{ _("Migrate…") }}</button>
     </div>
 
@@ -120,7 +121,8 @@
          data-bind="visible: legacyMigration.status().restartRequired">
         <b>{{ _("Restart needed to finish the migration.") }}</b>
         {{ _("The migrated print jobs appear once the OctoPrint server has restarted.") }}
-        <button class="btn btn-primary btn-small pull-right"
+        <button type="button"
+                class="btn btn-primary btn-small pull-right"
                 data-bind="enable: !legacyMigration.restartInProgress(), click: legacyMigration.restartServer">
             {{ _("Restart OctoPrint…") }}
         </button>
@@ -478,7 +480,8 @@ M300 S440 P100 ;Playing a beep
                             <span class="add-on"
                                   data-bind="text: singlePrintJobReportTemplateUploadName"></span>
                         </div>
-                        <button class="btn btn-primary"
+                        <button type="button"
+                                class="btn btn-primary"
                                 data-bind="disable: (singlePrintJobReportTemplateInProgress() || singlePrintJobReportTemplateUploadName() == undefined), click: performSinglePrintJobReportTemplateUploadNameFromUpload"
                                 disabled="">
                             <i class="fa fa-spinner fa-spin"
@@ -492,7 +495,8 @@ M300 S440 P100 ;Playing a beep
                     <label class="control-label"></label>
                     <div class="controls">
                         <div class="input">
-                            <button title="{{ _('Create a sample print report') }}"
+                            <button type="button"
+                                    title="{{ _('Create a sample print report') }}"
                                     class="btn btn-inverse pull-center"
                                     data-bind="click: function(){ reportSamplePrintJobItem('single'); }">{{ _("Create Sample-Report") }}</button>
                         </div>
@@ -535,7 +539,8 @@ M300 S440 P100 ;Playing a beep
                             <span class="add-on"
                                   data-bind="text: multiPrintJobReportTemplateUploadName"></span>
                         </div>
-                        <button class="btn btn-primary"
+                        <button type="button"
+                                class="btn btn-primary"
                                 data-bind="disable: (multiPrintJobReportTemplateInProgress() || multiPrintJobReportTemplateUploadName() == undefined), click: performMultiPrintJobReportTemplateUploadNameFromUpload"
                                 disabled="">
                             <i class="fa fa-spinner fa-spin"
@@ -549,7 +554,8 @@ M300 S440 P100 ;Playing a beep
                     <label class="control-label"></label>
                     <div class="controls">
                         <div class="input">
-                            <button title="{{ _('Create a sample print report') }}"
+                            <button type="button"
+                                    title="{{ _('Create a sample print report') }}"
                                     class="btn btn-inverse pull-center"
                                     data-bind="click: function(){ reportSamplePrintJobItem('multi'); }">{{ _("Create Sample-Report") }}</button>
                         </div>
@@ -712,13 +718,15 @@ M300 S440 P100 ;Playing a beep
 
                 <div class="control-group" data-bind="hidden: pluginSettings.useExternal">
                     <div class="controls">
-                        <button class="btn btn-info"
+                        <button type="button"
+                                class="btn btn-info"
                                 data-bind="click: testDatabaseConnection, disable: databaseBusy"
                                 style="margin-right: 5px">
                             <i class="fas fa-plug"
                                data-bind="css: {'fa-spin': databaseTestInProgress}"></i> {{ _("Test Connection") }}
                         </button>
-                        <button class="btn btn-danger"
+                        <button type="button"
+                                class="btn btn-danger"
                                 title="{{ _('Delete all print jobs in the local database') }}"
                                 data-bind="click: function() {deleteDatabaseAction('internal');}, disable: databaseBusy"
                                 style="margin-right: 5px">
@@ -800,24 +808,28 @@ M300 S440 P100 ;Playing a beep
                 <div class="control-group"
                      data-bind="visible: pluginSettings.useExternal">
                     <div class="controls">
-                        <button class="btn btn-info"
+                        <button type="button"
+                                class="btn btn-info"
                                 data-bind="click: testDatabaseConnection, disable: databaseBusy"
                                 style="margin-right: 5px">
                             <i class="fas fa-plug"
                                data-bind="css: {'fa-spin': databaseTestInProgress}"></i> {{ _("Test Connection") }}
                         </button>
-                        <button class="btn btn-danger"
+                        <button type="button"
+                                class="btn btn-danger"
                                 title="{{ _('Delete all print jobs of this instance in the external database') }}"
                                 data-bind="click: function() {deleteDatabaseAction('external');}, enable: databaseInstanceName() && !databaseBusy()"
                                 style="margin-right: 5px">
                             <i class="icon-trash"></i>
                         </button>
-                        <button class="btn btn-primary"
+                        <button type="button"
+                                class="btn btn-primary"
                                 data-bind="click: copyDatabaseAction, enable: databaseExternalTested() && !copyProblem() && !databaseBusy()"
                                 style="margin-right: 5px">
                             <i class="fas fa-copy"></i> {{ _("Copy Print Jobs from Internal DB") }}
                         </button>
-                        <button class="btn btn-primary"
+                        <button type="button"
+                                class="btn btn-primary"
                                 title="{{ _('Download SQL dump') }}"
                                 data-bind="click: downloadDatabaseDumpAction, visible: activeDatabase() == 'external', disable: databaseBusy"
                                 style="margin-right: 5px">
@@ -868,7 +880,8 @@ M300 S440 P100 ;Playing a beep
                         <div class="help-block">
                             <b style="color: orange">{{ _("The database scheme doesn't match the required scheme version. Please perform an upgrade!") }}</b>
                         </div>
-                        <button class="btn btn-warning"
+                        <button type="button"
+                                class="btn btn-warning"
                                 data-bind="click: upgradeDatabaseSchemeAction, disable: databaseBusy">
                             <i class="fa fa-spinner fa-spin"
                                data-bind="visible: databaseSchemeUpgradeInProgress"></i> {{ _("Upgrade database scheme") }}
@@ -888,7 +901,8 @@ M300 S440 P100 ;Playing a beep
                         <div class="help-block">
                             <b style="color: orange">{{ _("Data from a previous Print Job History installation was found.") }}</b>
                         </div>
-                        <button class="btn btn-warning"
+                        <button type="button"
+                                class="btn btn-warning"
                                 data-bind="click: legacyMigration.showDialog">{{ _("Open migration dialog…") }}</button>
                         <div class="help-block">
                             {{ _("Copy print jobs, snapshots and settings from a previous <b>PrintJobHistory</b> installation into this plugin. The originals are kept.") }}
