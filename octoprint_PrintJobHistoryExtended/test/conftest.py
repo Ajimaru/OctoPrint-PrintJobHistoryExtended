@@ -7,13 +7,14 @@ import inspect
 import json
 import logging
 import os
+import threading
 from contextlib import contextmanager
 from unittest import mock
 from urllib.parse import urlsplit
 
 import flask
 import pytest
-from peewee import OperationalError, SqliteDatabase
+from peewee import InterfaceError, MySQLDatabase, OperationalError, SqliteDatabase
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin
 from octoprint_PrintJobHistoryExtended.common import StringUtils
@@ -291,3 +292,81 @@ def external(plugin, tmp_path, local):
         manager._createDatabaseTables()
     use_database(plugin, local)
     return settings
+
+
+class CutConnection:
+    """Breaks the connection of one thread to the database when it sends a statement.
+
+    Until that connection is closed everything else on it fails as well, with the error
+    PyMySQL gives then. With a MySQL server the connection is killed there.
+    """
+
+    def __init__(self, manager, statement, stored, onCut):
+        self.database = manager.getDatabase()
+        self.settings = manager.getDatabaseSettings()
+        self.connect = manager._buildDatabaseConnection
+        self.statement = statement
+        self.stored = stored
+        self.onCut = onCut
+        self.isReal = isinstance(self.database, MySQLDatabase)
+        self.thread = threading.get_ident()
+        self.isCut = False
+        self.isDead = False
+
+    def _kill(self):
+        connectionId = self.database.connection().thread_id()
+        killer = self.connect(self.settings, pooled=False)
+        with killer.connection_context():
+            killer.execute_sql("KILL %d" % connectionId)
+
+    def send(self, original, name):
+        def send(*args, **kwargs):
+            if threading.get_ident() != self.thread:
+                return original(*args, **kwargs)
+            if self.isDead:
+                raise InterfaceError(0, "")
+            statement = args[0] if name == "execute_sql" else name.upper()
+            if self.isCut or not statement.replace("`", '"').startswith(self.statement):
+                return original(*args, **kwargs)
+            self.isCut = True
+            if self.stored:
+                original(*args, **kwargs)
+            if self.isReal:
+                self._kill()
+                self.onCut()
+                if not self.stored:
+                    return original(*args, **kwargs)
+            else:
+                self.isDead = True
+                self.onCut()
+            raise OperationalError(2013, "Lost connection to MySQL server during query")
+
+        return send
+
+    def close(self, original):
+        def close(*args, **kwargs):
+            if threading.get_ident() == self.thread:
+                self.isDead = False
+            return original(*args, **kwargs)
+
+        return close
+
+
+@pytest.fixture
+def cut_connection(plugin):
+    """Break the connection to the database in use at a statement; with stored=True the
+    server still carries it out, only its answer is lost. onCut() is called then."""
+
+    @contextmanager
+    def cut_at(statement, stored=False, onCut=lambda: None):
+        database = plugin._databaseManager.getDatabase()
+        cut = CutConnection(plugin._databaseManager, statement, stored, onCut)
+        senders = {
+            name: cut.send(getattr(database, name), name)
+            for name in ("begin", "execute_sql", "commit", "rollback")
+        }
+        with mock.patch.multiple(database, close=cut.close(database.close), **senders):
+            yield cut
+        assert cut.isCut, "nothing sent " + statement
+
+    return cut_at

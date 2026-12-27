@@ -845,10 +845,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     )
     @no_firstrun_access
     def put_printjob(self, databaseId):
-        """Update a print job from the request body; requires the edit permission.
+        """Store a print job from the request body; requires the edit permission.
 
         Args:
-            databaseId: Id of the print job.
+            databaseId: Id of the print job, ``null`` for a new one.
         """
         if not Permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB.can():
             return "Insufficient rights", 403
@@ -925,11 +925,15 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         self._updatePrintJobFromJson(printJobModel, jsonData)
 
         if databaseId == "null":
-            self._databaseManager.insertPrintJob(printJobModel)
+            isStored = self._databaseManager.insertPrintJob(printJobModel) != None
         else:
-            self._databaseManager.updatePrintJob(
+            isStored = self._databaseManager.updatePrintJob(
                 printJobModel, imageRollbackHandler, withTemperatures=True
             )
+        # The browser was told why. The dialog closes on success and would throw away what
+        # was typed.
+        if not isStored:
+            return "Could not store the print job", 500
 
         return flask.jsonify()
 

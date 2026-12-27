@@ -97,6 +97,10 @@ RESTART_AFTER_CANCEL_IN_SECONDS = 60
 # How long the end of a print waits for a snapshot of the M118 command still in progress.
 M118_SNAPSHOT_TIMEOUT_IN_SECONDS = 30
 
+# How long a finished print waits for a database server that is gone, e.g. because it
+# restarts. OctoPrint has one thread for all events, so every other event waits as long.
+STORE_PRINT_JOB_TIMEOUT_IN_SECONDS = 30
+
 # OctoPrint's printer states of a print, from its start to its end.
 PRINTING_STATES = (
     "STARTING",
@@ -1491,7 +1495,8 @@ class PrintJobHistoryExtendedPlugin(
                 return
             printJobModel.maintenanceReport = json.dumps(payload)
             costsChanged = self._applySparePartsCost(printJobModel, payload)
-            self._databaseManager.updatePrintJob(printJobModel)
+            if not self._databaseManager.updatePrintJob(printJobModel):
+                return
         except Exception as e:
             self._logger.exception(
                 "Could not store the maintenance report of print job '"
@@ -1781,7 +1786,8 @@ class PrintJobHistoryExtendedPlugin(
         self._recalculateTotalFilamentModel(printJobModel)
         self._recalculateCostsInPlace(printJobModel)
 
-        self._databaseManager.updatePrintJob(printJobModel)
+        if not self._databaseManager.updatePrintJob(printJobModel):
+            return
 
         # Refresh the table and let an open dialog drop its "still measuring" hint. The
         # dialog is not re-shown: it has no dirty tracking, so that would throw away
@@ -2984,7 +2990,9 @@ class PrintJobHistoryExtendedPlugin(
 
             # store everything in the database
             self._logger.info("----- Try storing printjob model ----")
-            databaseId = self._databaseManager.insertPrintJob(self._currentPrintJobModel)
+            databaseId = self._databaseManager.insertPrintJob(
+                self._currentPrintJobModel, patience=STORE_PRINT_JOB_TIMEOUT_IN_SECONDS
+            )
             if databaseId == None:
                 self._logger.error("PrintJob not captured, see previous error log!")
                 return None

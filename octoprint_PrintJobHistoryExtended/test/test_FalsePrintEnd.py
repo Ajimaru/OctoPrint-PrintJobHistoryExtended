@@ -39,12 +39,13 @@ SETTINGS = {
 
 
 class StoringDatabaseManager(FakeDatabaseManager):
-    def insertPrintJob(self, printJobModel):
+    def insertPrintJob(self, printJobModel, patience=0):
         printJobModel.save()
         return printJobModel.get_id()
 
     def updatePrintJob(self, printJobModel):
         printJobModel.save()
+        return True
 
     def deletePrintJob(self, databaseId):
         PrintJobModel.delete_by_id(databaseId)

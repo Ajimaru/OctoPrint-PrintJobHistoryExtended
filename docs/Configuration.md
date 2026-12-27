@@ -187,6 +187,10 @@ jobs of both.
 **Test Connection** says why a connection fails, such as a wrong password, an unknown host or
 a database that does not exist. What the server answered is in `octoprint.log`.
 
+A print that ends while the database server restarts is not lost: the plugin tries for about
+30 seconds to store it. If the server stays away longer, a message in the browser says that the
+print job is missing.
+
 Copying needs a successful **Test Connection** first and adds the local print jobs to those
 already there; jobs that are already there are skipped. The button stays off, and the tab
 says why, while the external database holds print jobs of this instance name: delete them

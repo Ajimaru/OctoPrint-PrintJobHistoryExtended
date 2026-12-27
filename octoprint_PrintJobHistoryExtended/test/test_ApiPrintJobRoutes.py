@@ -13,6 +13,7 @@ from werkzeug.exceptions import HTTPException
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin as Plugin
 from octoprint_PrintJobHistoryExtended.CameraManager import CameraManager
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
+from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
 
 API = "octoprint_PrintJobHistoryExtended.api.PrintJobHistoryExtendedAPI"
 
@@ -449,6 +450,19 @@ def test_an_emptied_number_field_is_stored_as_unknown(
     total = updated.getFilamentModelByToolId("total")
     assert (updated.duration, total.usedWeight, total.usedCost) == (None, None, None)
     assert updated.noteText == "changed"
+
+
+@pytest.mark.parametrize("isNew", [True, False])
+def test_a_job_that_was_not_stored_is_no_success(
+    plugin, request_context, allowed, store_job, fail, isNew
+):
+    databaseId = "null" if isNew else str(store_job())
+    # The dialog only closes on success, so what was typed is still there.
+    with fail(FilamentModel, "save", 1406), request_context("PUT", json_body=edit()):
+        answer = call(plugin, "put_printjob", databaseId)
+
+    assert status(answer) == 500
+    assert [message["action"] for message in sent(plugin)] == ["errorPopUp"]
 
 
 def test_update_job_reports_a_failed_snapshot_rename(

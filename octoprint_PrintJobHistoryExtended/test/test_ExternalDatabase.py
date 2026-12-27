@@ -12,6 +12,8 @@ import os
 import socket
 import sys
 import threading
+import time
+from contextlib import contextmanager
 from datetime import datetime
 from unittest import mock
 
@@ -571,27 +573,232 @@ def test_the_own_jobs_are_deleted_after_a_conflict(
     assert job_names(plugin, external) == [OTHER]
 
 
-@pytest.mark.parametrize("action", ["store", "change", "delete"])
-def test_a_connection_that_is_gone_is_rebuilt(
-    plugin, store_job, changed_job, popup, action
+# --- The connection breaks
+
+
+def cuts(*statements):
+    """The connection breaks at each of the statements, and after the last one."""
+    return pytest.mark.parametrize(
+        "statement, stored",
+        [(statement, False) for statement in statements] + [(statements[-1], True)],
+    )
+
+
+@cuts(
+    "BEGIN",
+    'INSERT INTO "pjh_printjobmodel"',
+    'INSERT INTO "pjh_filamentmodel"',
+    'INSERT INTO "pjh_temperaturemodel"',
+    'INSERT INTO "pjh_costmodel"',
+    "COMMIT",
+)
+def test_a_job_is_stored_once_when_the_connection_breaks(
+    plugin, store_job, external, cut_connection, popup, statement, stored
 ):
-    manager = plugin._databaseManager
-    databaseId = changed_job.databaseId
-    gone = OperationalError(2006, "MySQL server has gone away")
-    with mock.patch.object(manager.getDatabase(), "begin", side_effect=gone):
-        if action == "store":
-            assert store_job(costs=1.0)
-        elif action == "change":
-            manager.updatePrintJob(changed_job)
-        else:
-            manager.deletePrintJob(databaseId)
+    use(plugin, external)
+    with cut_connection(statement, stored):
+        databaseId = store_job(costs=1.0)
 
     popup.assert_not_called()
-    if action == "change":
-        assert read_job(plugin, databaseId)[0] == "changed"
-    else:
-        jobs = {"store": [OWN, OWN], "delete": []}[action]
-        assert names_in_use(plugin) == jobs
+    assert job_names(plugin, external) == [OWN]
+    assert plugin._databaseManager.loadPrintJob(databaseId).fileName == "Benchy.gcode"
+    for storedModel, count in ((FilamentModel, 2), (TemperatureModel, 1), (CostModel, 1)):
+        assert storedModel.select().count() == count
+
+
+@cuts("BEGIN", 'INSERT INTO "pjh_temperaturemodel"', "COMMIT")
+def test_a_changed_job_is_saved_once_when_the_connection_breaks(
+    plugin, changed_job, cut_connection, popup, statement, stored
+):
+    undo = mock.Mock()
+    with cut_connection(statement, stored):
+        assert plugin._databaseManager.updatePrintJob(
+            changed_job, undo, withTemperatures=True
+        )
+
+    assert read_job(plugin, changed_job.databaseId) == ("changed", ["bed", "tool0"])
+    undo.assert_not_called()
+    popup.assert_not_called()
+
+
+@cuts("BEGIN", 'DELETE FROM "pjh_printjobmodel"', "COMMIT")
+def test_a_job_is_deleted_when_the_connection_breaks(
+    plugin, changed_job, external, cut_connection, popup, statement, stored
+):
+    with cut_connection(statement, stored):
+        plugin._databaseManager.deletePrintJob(changed_job.databaseId)
+
+    assert job_names(plugin, external) == []
+    popup.assert_not_called()
+
+
+@pytest.fixture
+def other_job(plugin, store_job, local, external, changed_job):
+    """A job in the local database with the id of the changed one in the external."""
+    use(plugin, local)
+    store(plugin, store_job, OTHER)
+    other = PrintJobModel.get()
+    assert other.databaseId == changed_job.databaseId
+    use(plugin, external)
+    return other
+
+
+@pytest.fixture(params=["closed", "replaced"])
+def change_settings(request, plugin, local):
+    """Another thread saves other database settings: it closes the database in use, and
+    connects to the local one a moment later."""
+
+    def save():
+        plugin._databaseManager.closeDatabase()
+        if request.param == "replaced":
+            use(plugin, local)
+
+    def run():
+        thread = threading.Thread(target=save)
+        thread.start()
+        thread.join()
+
+    return run
+
+
+def test_a_change_is_not_saved_in_a_database_selected_meanwhile(
+    plugin,
+    changed_job,
+    local,
+    external,
+    other_job,
+    cut_connection,
+    change_settings,
+    popup,
+):
+    undo = mock.Mock()
+    with cut_connection('UPDATE "pjh_printjobmodel"', onCut=change_settings):
+        assert not plugin._databaseManager.updatePrintJob(
+            changed_job, undo, withTemperatures=True
+        )
+
+    undo.assert_called_once()
+    popup.assert_called_once()
+    for settings, name in ((external, OWN), (local, OTHER)):
+        assert job_names(plugin, settings) == [name]
+        use(plugin, settings)
+        assert read_job(plugin, changed_job.databaseId) == (other_job.noteText, ["bed"])
+
+
+def test_a_broken_connection_does_not_disturb_another_thread(
+    plugin, store_job, external, cut_connection, popup
+):
+    use(plugin, external)
+    first = store_job(costs=1.0)
+    database = plugin._databaseManager.getDatabase()
+    save = FilamentModel.save
+    loaded = []
+
+    def load():
+        with cut_connection("SELECT"):
+            loaded.append(plugin._databaseManager.loadPrintJob(first).databaseId)
+
+    def save_while_it_breaks(filament, *args, **kwargs):
+        if not loaded:
+            request = threading.Thread(target=load)
+            request.start()
+            request.join()
+        return save(filament, *args, **kwargs)
+
+    with mock.patch.object(FilamentModel, "save", save_while_it_breaks):
+        assert store_job(costs=1.0)
+
+    assert loaded == [first]
+    assert job_names(plugin, external) == [OWN, OWN]
+    assert plugin._databaseManager.getDatabase() is database
+    popup.assert_not_called()
+
+
+@pytest.fixture
+def server_is_gone(plugin, monkeypatch):
+    """The server refuses the next connections; each time a function can be called."""
+    monkeypatch.setattr(databaseModule, "RECONNECT_PAUSE_SECONDS", 0.01, raising=False)
+
+    @contextmanager
+    def refuse(times, onRefusal=lambda: None):
+        database = plugin._databaseManager.getDatabase()
+        connect = database.connect
+        refused = []
+
+        def call(*args, **kwargs):
+            if len(refused) == times:
+                return connect(*args, **kwargs)
+            refused.append(2003)
+            onRefusal()
+            raise OperationalError(2003, "Can't connect to MySQL server on 'db.local'")
+
+        with mock.patch.object(database, "connect", call):
+            yield refused
+
+    return refuse
+
+
+def new_job():
+    """A print job with one filament, not stored yet."""
+    job = PrintJobModel(fileName="Benchy.gcode")
+    job.addFilamentModel(FilamentModel(toolId="total", usedWeight=3.0))
+    return job
+
+
+def test_a_job_waits_for_a_server_that_restarts(plugin, external, server_is_gone, popup):
+    use(plugin, external)
+    with server_is_gone(times=2):
+        assert plugin._databaseManager.insertPrintJob(new_job(), patience=30)
+
+    assert names_in_use(plugin) == [OWN]
+    popup.assert_not_called()
+
+
+def test_without_patience_a_missing_server_is_reported_at_once(
+    plugin, external, server_is_gone, popup
+):
+    use(plugin, external)
+    with server_is_gone(times=2) as refused:
+        assert plugin._databaseManager.insertPrintJob(new_job()) is None
+
+    assert len(refused) == 1
+    popup.assert_called_once()
+
+
+def test_a_server_that_stays_away_is_reported_once(
+    plugin, external, server_is_gone, popup
+):
+    use(plugin, external)
+    start = time.monotonic()
+    with server_is_gone(times=100000) as refused:
+        assert plugin._databaseManager.insertPrintJob(new_job(), patience=0.2) is None
+
+    assert len(refused) > 1
+    assert time.monotonic() - start < 5
+    popup.assert_called_once()
+
+
+def test_a_waiting_job_goes_to_the_database_selected_meanwhile(
+    plugin, local, external, server_is_gone, popup
+):
+    use(plugin, external)
+    with server_is_gone(times=1, onRefusal=lambda: use(plugin, local)):
+        assert plugin._databaseManager.insertPrintJob(new_job(), patience=30)
+
+    assert names_in_use(plugin) == [OWN]
+    use(plugin, external)
+    assert names_in_use(plugin) == []
+    popup.assert_not_called()
+
+
+def test_a_failed_change_without_a_file_name_is_reported(
+    plugin, changed_job, fail, popup
+):
+    changed_job.fileName = None
+    with fail(CostModel, "save", LOCK_WAIT_TIMEOUT):
+        assert plugin._databaseManager.updatePrintJob(changed_job) is False
+
+    popup.assert_called_once()
 
 
 @pytest.mark.skipif(
