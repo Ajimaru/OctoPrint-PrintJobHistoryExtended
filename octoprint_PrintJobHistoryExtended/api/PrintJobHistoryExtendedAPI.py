@@ -879,6 +879,12 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         else:
             printJobModel = self._databaseManager.loadPrintJob(databaseId)
+            if printJobModel == None:
+                # Deleted in another browser or by another instance.
+                self._sendErrorMessageToClient(
+                    "Print job not saved", "PrintJob not in database anymore!"
+                )
+                return "Print job not found", 404
             # check if the startDate is changed, if true -> change snapshot image as well
             currentStartDateTime = printJobModel.printStartDateTime
             # Same rule as for the stored value: the dialog shows the minute only, so an

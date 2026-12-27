@@ -1131,6 +1131,24 @@ class DatabaseManager:
             time.sleep(pause)
             isRepeated = True
 
+    def _read(self, operation, operationName):
+        """Run a query for the browser; a message there tells if it fails.
+
+        Without it a dialog stays open and a table empty, and nobody knows why. What
+        writes to the database reports its failure itself.
+        """
+        try:
+            return self._executeWithRetry(operation, operationName)
+        except Exception as e:
+            self._logger.error("Query '%s' failed: %s", operationName, e)
+            # The statistic reads within a query of its own, which reports it then.
+            if getattr(self._connectionDepth, "value", 0) == 0:
+                self.sendErrorMessageToClient(
+                    "PJH-DatabaseManager",
+                    "Could not read from the database. See OctoPrint.log for details!",
+                )
+            raise
+
     def _runTransaction(self, database, write):
         """Run write() in a transaction, again if the server gave it up for another one.
 
@@ -2583,8 +2601,10 @@ class DatabaseManager:
         # The scope nests with the one inside loadPrintJobsByQuery below - that is exactly
         # the case _connectionScope's depth counter exists for: the inner scope must not
         # hand the connection back while this method is still walking the results.
-        with self._connectionScope():
-            return self._calculatePrintJobsStatisticByQuery(tableQuery)
+        return self._read(
+            lambda: self._calculatePrintJobsStatisticByQuery(tableQuery),
+            "calculatePrintJobsStatisticByQuery",
+        )
 
     def _calculatePrintJobsStatisticByQuery(self, tableQuery):
 
@@ -2764,7 +2784,7 @@ class DatabaseManager:
         # elif (filterName == "onlyFailed"):
         # 	myQuery = myQuery.where(PrintJobModel.printStatusResult != "success")
 
-        return self._executeWithRetry(lambda: myQuery.count(), "countPrintJobsByQuery")
+        return self._read(lambda: myQuery.count(), "countPrintJobsByQuery")
 
     def loadPrintJobsByQuery(self, tableQuery):
         """Return one page of print jobs matching the table query."""
@@ -2811,7 +2831,7 @@ class DatabaseManager:
         # 		    startDateTime) & ( PrintJobModel.printStartDateTime < endDateTime))
         # 								 )
 
-        return self._executeWithRetry(
+        return self._read(
             lambda: self._materializePrintJobs(myQuery, "loadPrintJobsByQuery"),
             "loadPrintJobsByQuery",
         )
@@ -2927,7 +2947,7 @@ class DatabaseManager:
                 weights[jobId] = weight
             return jobs, weights
 
-        return self._executeWithRetry(doLoad, "loadCalendarJobs")
+        return self._read(doLoad, "loadCalendarJobs")
 
     def loadKnownInstanceNames(self):
         """Distinct instance names present in the database, for the filter UI."""
@@ -2939,7 +2959,7 @@ class DatabaseManager:
                     allNames.append(job.instanceName)
             return sorted(allNames)
 
-        return self._executeWithRetry(doLoad, "loadKnownInstanceNames")
+        return self._read(doLoad, "loadKnownInstanceNames")
 
     def loadSelectedPrintJobs(self, selectedDatabaseIds):
         """Return the print jobs with the given comma-separated ids."""
@@ -2954,7 +2974,7 @@ class DatabaseManager:
             .where(PrintJobModel.databaseId << databaseArray)
             .order_by(PrintJobModel.printStartDateTime.desc())
         )
-        return self._executeWithRetry(
+        return self._read(
             lambda: self._materializePrintJobs(myQuery, "loadSelectedPrintJobs"),
             "loadSelectedPrintJobs",
         )
@@ -2962,7 +2982,7 @@ class DatabaseManager:
     def loadAllPrintJobs(self):
         """Return all print jobs, newest first."""
         myQuery = PrintJobModel.select().order_by(PrintJobModel.printStartDateTime.desc())
-        return self._executeWithRetry(
+        return self._read(
             lambda: self._materializePrintJobs(myQuery, "loadAllPrintJobs"),
             "loadAllPrintJobs",
         )
@@ -2988,7 +3008,7 @@ class DatabaseManager:
                 + "' maybe not a number"
             )
             return None
-        return self._executeWithRetry(
+        return self._read(
             lambda: PrintJobModel.get_or_none(databaseIdAsInt), "loadPrintJob"
         )
 

@@ -9,6 +9,7 @@ from datetime import datetime
 from unittest import mock
 
 import pytest
+from peewee import OperationalError
 from werkzeug.exceptions import HTTPException
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin as Plugin
@@ -494,6 +495,51 @@ def test_a_job_that_was_not_stored_is_no_success(
 
     assert status(answer) == 500
     assert [message["action"] for message in sent(plugin)] == ["errorPopUp"]
+
+
+@pytest.mark.parametrize(
+    "method, handler, query",
+    [
+        ("PUT", "put_printjob", None),
+        ("DELETE", "delete_printjob", None),
+        ("DELETE", "delete_printjob", "databaseIds"),
+        ("PUT", "put_select_printjob", None),
+    ],
+)
+def test_a_missing_database_is_reported_before_a_job_is_touched(
+    plugin, request_context, allowed, store_job, server_is_gone, method, handler, query
+):
+    databaseId = store_job()
+    job = plugin._databaseManager.loadPrintJob(databaseId)
+    image = CameraManager.buildSnapshotFilename(job.printStartDateTime)
+    path = plugin._cameraManager.buildSnapshotFilenameLocation(image, False)
+    with open(path, "wb") as file:
+        file.write(b"png")
+
+    with (
+        server_is_gone(times=1),
+        request_context(
+            method,
+            query={query: databaseId} if query else None,
+            json_body=edit(printStartDateTimeFormatted="13.03.2024 09:00"),
+        ),
+        pytest.raises(OperationalError),
+    ):
+        # OctoPrint answers 500 then, and the dialog stays open.
+        call(plugin, handler, databaseId)
+
+    assert [message["action"] for message in sent(plugin)] == ["errorPopUp"]
+    assert plugin._cameraManager.isSnapshotPresent(image)
+    assert plugin._databaseManager.loadPrintJob(databaseId).noteText != "changed"
+
+
+def test_a_job_deleted_meanwhile_cannot_be_saved(plugin, request_context, allowed):
+    with request_context("PUT", json_body=edit()):
+        answer = call(plugin, "put_printjob", "999")
+
+    assert status(answer) == 404
+    assert [message["action"] for message in sent(plugin)] == ["errorPopUp"]
+    assert plugin._databaseManager.loadAllPrintJobs() == []
 
 
 def test_update_job_reports_a_failed_snapshot_rename(

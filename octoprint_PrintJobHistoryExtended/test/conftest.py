@@ -370,3 +370,28 @@ def cut_connection(plugin):
         assert cut.isCut, "nothing sent " + statement
 
     return cut_at
+
+
+@pytest.fixture
+def server_is_gone(plugin, monkeypatch):
+    """The server refuses the next connections; each time a function can be called."""
+    databaseModule = inspect.getmodule(DatabaseManager)
+    monkeypatch.setattr(databaseModule, "RECONNECT_PAUSE_SECONDS", 0.01)
+
+    @contextmanager
+    def refuse(times, onRefusal=lambda: None):
+        database = plugin._databaseManager.getDatabase()
+        connect = database.connect
+        refused = []
+
+        def call(*args, **kwargs):
+            if len(refused) == times:
+                return connect(*args, **kwargs)
+            refused.append(2003)
+            onRefusal()
+            raise OperationalError(2003, "Can't connect to MySQL server on 'db.local'")
+
+        with mock.patch.object(database, "connect", call):
+            yield refused
+
+    return refuse

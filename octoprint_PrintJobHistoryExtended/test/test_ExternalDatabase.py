@@ -13,8 +13,7 @@ import socket
 import sys
 import threading
 import time
-from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from unittest import mock
 
 import pytest
@@ -725,30 +724,6 @@ def test_a_broken_connection_does_not_disturb_another_thread(
     popup.assert_not_called()
 
 
-@pytest.fixture
-def server_is_gone(plugin, monkeypatch):
-    """The server refuses the next connections; each time a function can be called."""
-    monkeypatch.setattr(databaseModule, "RECONNECT_PAUSE_SECONDS", 0.01, raising=False)
-
-    @contextmanager
-    def refuse(times, onRefusal=lambda: None):
-        database = plugin._databaseManager.getDatabase()
-        connect = database.connect
-        refused = []
-
-        def call(*args, **kwargs):
-            if len(refused) == times:
-                return connect(*args, **kwargs)
-            refused.append(2003)
-            onRefusal()
-            raise OperationalError(2003, "Can't connect to MySQL server on 'db.local'")
-
-        with mock.patch.object(database, "connect", call):
-            yield refused
-
-    return refuse
-
-
 def new_job():
     """A print job with one filament, not stored yet."""
     job = PrintJobModel(fileName="Benchy.gcode")
@@ -810,6 +785,57 @@ def test_a_waiting_job_goes_to_the_database_selected_meanwhile(
     use(plugin, external)
     assert names_in_use(plugin) == []
     popup.assert_not_called()
+
+
+TABLE = {
+    "from": 0,
+    "to": 10,
+    "sortColumn": "printStartDateTime",
+    "sortOrder": "desc",
+    "filterName": "all",
+}
+
+
+@pytest.mark.parametrize(
+    "read, arguments",
+    [
+        ("loadPrintJob", [1]),
+        ("loadSelectedPrintJobs", ["1"]),
+        ("loadAllPrintJobs", []),
+        ("loadPrintJobsByQuery", [TABLE]),
+        ("countPrintJobsByQuery", [TABLE]),
+        ("loadCalendarJobs", [date(2024, 3, 1), date(2024, 3, 31), "all"]),
+        ("loadKnownInstanceNames", []),
+        ("calculatePrintJobsStatisticByQuery", [TABLE]),
+    ],
+)
+def test_reading_without_a_server_is_reported_once(
+    plugin, store_job, external, server_is_gone, popup, read, arguments
+):
+    use(plugin, external)
+    store_job(costs=1.0)
+    query = getattr(plugin._databaseManager, read)
+    with server_is_gone(times=1), pytest.raises(OperationalError):
+        query(*arguments)
+
+    popup.assert_called_once()
+    # The server is back.
+    query(*arguments)
+    popup.assert_called_once()
+
+
+def test_a_read_within_the_statistic_does_not_report_a_second_time(
+    plugin, store_job, external, popup
+):
+    use(plugin, external)
+    store_job(costs=1.0)
+    manager = plugin._databaseManager
+    refuse = mock.Mock(side_effect=OperationalError(1142, "SELECT command denied"))
+    with mock.patch.object(manager.getDatabase(), "execute_sql", refuse):
+        with pytest.raises(OperationalError):
+            manager.calculatePrintJobsStatisticByQuery(TABLE)
+
+    popup.assert_called_once()
 
 
 def test_a_failed_change_without_a_file_name_is_reported(
