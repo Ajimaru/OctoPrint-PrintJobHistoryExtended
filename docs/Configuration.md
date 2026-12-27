@@ -143,7 +143,10 @@ It also stays off when there are no local print jobs or when one of the database
 another scheme version than this plugin.
 
 Snapshot images are always stored as files on this OctoPrint instance, never in the
-database, and are not shared with other instances. Backups are named like
+database, and are not shared with other instances.
+
+Before a scheme upgrade and before an import the local database file is copied in its
+folder, named by date, time and scheme version, like
 `printJobHistoryExtended-backup-20200812-0924-V12.db`.
 
 ## Debugging

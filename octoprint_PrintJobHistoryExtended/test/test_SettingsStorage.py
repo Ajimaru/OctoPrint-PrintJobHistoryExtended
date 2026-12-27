@@ -136,10 +136,19 @@ def test_the_migration_is_only_there_while_an_old_installation_is_found():
     assert condition in tab[heading:button]
 
 
+def read_file_help():
+    """The "?" text at the location of the local database file."""
+    label = '{{ _("Database file location") }}{{ help(_("'
+    return read_storage_tab().split(label)[1].split('")) }}')[0]
+
+
 def test_the_backup_example_is_named_like_a_real_backup(plugin, tmp_path):
     backup = Path(plugin._databaseManager.backupDatabaseFile(str(tmp_path)))
 
-    example = read_storage_tab().split("<code>")[1].split("</code>")[0]
+    text = read_file_help()
+    assert text.startswith("Before a scheme upgrade and before an import")
+    example = text.split()[-1]
     # Same name but for the scheme version and the time.
     pattern = re.compile(r"\d{8}-\d{4}-V\d+")
     assert pattern.sub("*", example) == pattern.sub("*", backup.name)
+    assert "Backupname" not in read_storage_tab()
