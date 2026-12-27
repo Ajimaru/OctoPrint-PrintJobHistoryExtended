@@ -1582,6 +1582,8 @@ class DatabaseManager:
         """Switch the logging of peewee's SQL statements on or off."""
         import logging
 
+        # initDatabase() sets it again, also at a reconnect.
+        self.sqlLoggingEnabled = enabled
         logger = logging.getLogger("peewee")
 
         if enabled:
