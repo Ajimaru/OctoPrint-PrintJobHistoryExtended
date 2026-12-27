@@ -4,11 +4,14 @@ import copy
 import datetime
 import logging
 import os
+import pathlib
 import re
 import shutil
 import sqlite3
+import tempfile
 import threading
-from contextlib import contextmanager
+import time
+from contextlib import closing, contextmanager
 
 # Explicit imports instead of "from peewee import *": the star-import is what silently
 # made PostgresqlDatabase available, and an explicit list makes the supported backends
@@ -32,7 +35,15 @@ from playhouse.pool import PooledMySQLDatabase
 from playhouse.shortcuts import model_to_dict
 
 from octoprint_PrintJobHistoryExtended.api import TransformPrintJob2JSON
-from octoprint_PrintJobHistoryExtended.common import PrintCalendar, StringUtils
+from octoprint_PrintJobHistoryExtended.common import (
+    FileNames,
+    PrintCalendar,
+    SQLDump,
+    StringUtils,
+)
+from octoprint_PrintJobHistoryExtended.common.ImportRefusedError import (
+    ImportRefusedError,
+)
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
@@ -73,8 +84,15 @@ POOL_WAIT_TIMEOUT_IN_SECONDS = 10
 LOOK_CONNECT_TIMEOUT = 5
 LOOK_READ_TIMEOUT = 15
 
+# Seconds a copy of a SQLite database waits for others to finish writing it.
+COPY_TIMEOUT = 30
+SQLITE_DONE = 101
+
 # Print jobs named in one DELETE, so a long history does not exceed what fits into one.
 DELETE_BATCH_SIZE = 100
+
+# Rows in one INSERT of an import. Old SQLite versions take 999 values at most.
+IMPORT_BATCH_SIZE = 50
 
 LOST_CONNECTION_ERROR_CODES = (2006, 2013, 2055)
 LOST_CONNECTION_MESSAGES = ("server has gone away", "lost connection", "broken pipe")
@@ -293,9 +311,9 @@ class DatabaseManager:
                 return result
             result["backupFileName"] = os.path.basename(backupFilePath)
             result["success"] = True
-        except Exception as e:
+        except Exception:
             self._logger.exception("createLocalDatabaseBackup")
-            result["errorMessage"] = str(e)
+            result["errorMessage"] = "Could not create the database file backup."
         return result
 
     # Plain-SQL dump of the external MySQL database, so no mysqldump binary is required on
@@ -319,9 +337,13 @@ class DatabaseManager:
             with database.connection_context(), database.atomic("REPEATABLE READ"):
                 dump = self._generateMySQLDumpText(database)
             return {"success": True, "dump": dump, "errorMessage": None}
-        except Exception as e:
+        except Exception:
             self._logger.exception("exportMySQLDatabaseDump")
-            return {"success": False, "dump": None, "errorMessage": str(e)}
+            return {
+                "success": False,
+                "dump": None,
+                "errorMessage": "Could not export the database dump.",
+            }
 
     def _generateMySQLDumpText(self, database):
         # raw connection, needed for proper SQL value escaping
@@ -346,15 +368,12 @@ class DatabaseManager:
 
         now = datetime.datetime.now()
         dumpLines = [
-            "-- PrintJobHistoryExtended MySQL dump",
-            "-- schemeVersion: " + schemeVersion,
+            SQLDump.MARKER,
+            SQLDump.SCHEME_VERSION + schemeVersion,
             "-- database: " + str(self._databaseSettings.name),
             "-- exportDate: " + now.strftime("%Y-%m-%d %H:%M:%S"),
             "",
-            "SET NAMES utf8mb4;",
-            # The tables refer to the jobs, whose table could not be replaced otherwise.
-            "SET @pjh_saved_checks = @@SESSION.foreign_key_checks;",
-            "SET SESSION foreign_key_checks = 0;",
+            *SQLDump.OPENING,
             "",
         ]
 
@@ -389,7 +408,7 @@ class DatabaseManager:
                 )
             dumpLines.append("")
 
-        dumpLines.append("SET SESSION foreign_key_checks = @pjh_saved_checks;")
+        dumpLines.append(SQLDump.CLOSING)
         return "\n".join(dumpLines)
 
     def _upgradeDatabase(self, currentDatabaseSchemeVersion, targetDatabaseSchemeVersion):
@@ -464,7 +483,7 @@ class DatabaseManager:
 
         PluginMetaDataModel.update(value="12").where(
             PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
-        ).execute()
+        ).execute(self._database)
 
         self._logger.info(" Successfully 11 -> 12")
         pass
@@ -491,7 +510,7 @@ class DatabaseManager:
 
         PluginMetaDataModel.update(value="11").where(
             PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
-        ).execute()
+        ).execute(self._database)
 
         self._logger.info(" Successfully 10 -> 11")
         pass
@@ -539,7 +558,7 @@ class DatabaseManager:
 
         PluginMetaDataModel.update(value="10").where(
             PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
-        ).execute()
+        ).execute(self._database)
 
         self._logger.info(" Successfully 9 -> 10")
         pass
@@ -575,7 +594,7 @@ class DatabaseManager:
             updatedRows = (
                 PrintJobModel.update(instanceName=self._instanceName)
                 .where(PrintJobModel.instanceName.is_null())
-                .execute()
+                .execute(self._database)
             )
             self._logger.info(
                 "  assigned instance name '"
@@ -587,7 +606,7 @@ class DatabaseManager:
 
         PluginMetaDataModel.update(value="9").where(
             PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
-        ).execute()
+        ).execute(self._database)
 
         self._logger.info(" Successfully 8 -> 9")
         pass
@@ -1245,8 +1264,8 @@ class DatabaseManager:
         return errorMessage
 
     def _readSchemeVersionAndJobCounts(self, databaseSettings):
-        """Read scheme version, job count and the number of this instance's jobs over a
-        short-lived, UNBOUND connection.
+        """Read scheme version, job count, the number of this instance's jobs and of those
+        a replace deletes over a short-lived, UNBOUND connection.
 
         The own jobs are only counted in an external database with the current scheme, an
         older one may not have the columns.
@@ -1260,8 +1279,9 @@ class DatabaseManager:
         schemeVersion = None
         jobCount = None
         ownJobCount = None
+        replaceJobCount = None
         if self._isLocalFileMissing(databaseSettings):
-            return (schemeVersion, jobCount, ownJobCount)
+            return (schemeVersion, jobCount, ownJobCount, replaceJobCount)
 
         metaDataTableName = self._assertSafeSQLIdentifier(
             PluginMetaDataModel._meta.table_name
@@ -1298,6 +1318,7 @@ class DatabaseManager:
                     and schemeVersion == CURRENT_DATABASE_SCHEME_VERSION
                 ):
                     ownJobCount = len(self._ownPrintJobIds(database))
+                    replaceJobCount = len(self._replacedPrintJobIds(database))
             except Exception as e:
                 # A table that does not exist yet means "no data", not a failure.
                 if self._isMissingTableError(str(e)) == False:
@@ -1308,7 +1329,7 @@ class DatabaseManager:
             except Exception:
                 pass
 
-        return (schemeVersion, jobCount, ownJobCount)
+        return (schemeVersion, jobCount, ownJobCount, replaceJobCount)
 
     def loadDatabaseMetaInformations(self, databaseSettings=None):
         """Report scheme version and job count for the local and (if configured) external
@@ -1335,6 +1356,8 @@ class DatabaseManager:
             "externalJobCount": None,
             # stored under the name of this instance
             "externalOwnJobCount": None,
+            # deleted by an import that replaces: also those without a name
+            "externalReplaceJobCount": None,
             "schemeUpgradeNeeded": self._schemeUpgradeNeeded,
             "instanceName": self._instanceName,
         }
@@ -1346,7 +1369,7 @@ class DatabaseManager:
 
         # --- local SQLite
         try:
-            (result["localSchemeVersion"], result["localJobCount"], _) = (
+            (result["localSchemeVersion"], result["localJobCount"], _, _) = (
                 self._readSchemeVersionAndJobCounts(self._localDatabaseSettings())
             )
         except Exception as e:
@@ -1362,6 +1385,7 @@ class DatabaseManager:
                     result["externalSchemeVersion"],
                     result["externalJobCount"],
                     result["externalOwnJobCount"],
+                    result["externalReplaceJobCount"],
                 ) = self._readSchemeVersionAndJobCounts(externalSettings)
             except Exception as e:
                 result["success"] = False
@@ -1456,15 +1480,27 @@ class DatabaseManager:
         except Exception as e:
             self._logger.exception("Could not read databasescheme version:" + str(e))
         backupDatabaseFileName = (
-            "printJobHistoryExtended-backup-"
-            + currentDate
-            + "-V"
+            "printJobHistoryExtended-backup-V"
             + currentSchemeVersion
+            + "-"
+            + currentDate
             + ".db"
         )
-        backupDatabaseFilePath = os.path.join(backupFolder, backupDatabaseFileName)
-        if not os.path.exists(backupDatabaseFilePath):
-            shutil.copy(self._databaseFileLocation, backupDatabaseFilePath)
+        backupDatabaseFilePath = self._backupUpToDate(
+            backupFolder, backupDatabaseFileName
+        )
+        if backupDatabaseFilePath == None:
+            backupDatabaseFilePath = os.path.join(
+                backupFolder,
+                FileNames.unusedFileName(backupFolder, backupDatabaseFileName),
+            )
+            try:
+                self._copySQLiteFile(self._databaseFileLocation, backupDatabaseFilePath)
+            except Exception:
+                # Half a copy must not pass for the backup of this minute.
+                if os.path.exists(backupDatabaseFilePath):
+                    os.remove(backupDatabaseFilePath)
+                raise
             self._logger.info(
                 "Backup of printjobhistoryextended database created '"
                 + backupDatabaseFilePath
@@ -1477,6 +1513,60 @@ class DatabaseManager:
                 + "') is already present. No backup created."
             )
         return backupDatabaseFilePath
+
+    def _backupUpToDate(self, backupFolder, backupFileName):
+        """Path of the newest backup of this name, or None if there is none or the
+        database file was written since."""
+        newest = None
+        base, extension = os.path.splitext(backupFileName)
+        number = 1
+        candidate = os.path.join(backupFolder, backupFileName)
+        while os.path.exists(candidate):
+            newest = candidate
+            number += 1
+            candidate = os.path.join(backupFolder, f"{base}-{number}{extension}")
+        if newest is None or os.path.getmtime(newest) <= os.path.getmtime(
+            self._databaseFileLocation
+        ):
+            return None
+        return newest
+
+    @staticmethod
+    def _copySQLiteFile(sourcePath, targetPath):
+        """Copy a SQLite database with SQLite's backup API, all of it or nothing.
+
+        A plain file copy ignores other connections: it could come out torn, and copied
+        over a database in use it would be damaged by their next write. The source is
+        opened read-only, so a missing one is an error and not created.
+        """
+        giveUpAt = time.monotonic() + COPY_TIMEOUT
+
+        def waitForOthers(status, _remaining, _total):
+            if status != SQLITE_DONE and time.monotonic() > giveUpAt:
+                raise sqlite3.OperationalError("database is busy")
+
+        sourceUri = pathlib.Path(os.path.abspath(sourcePath)).as_uri() + "?mode=ro"
+        with (
+            closing(sqlite3.connect(sourceUri, uri=True, timeout=1)) as source,
+            closing(sqlite3.connect(targetPath, timeout=1)) as target,
+        ):
+            source.backup(target, progress=waitForOthers)
+
+    def readLocalDatabaseSnapshot(self):
+        """Return the content of the local database file for a download.
+
+        Taken with _copySQLiteFile(), so nobody gets a half-written database.
+
+        Returns:
+            The bytes, or None if there is no local database file.
+        """
+        if not os.path.isfile(self._databaseFileLocation):
+            return None
+        with tempfile.TemporaryDirectory() as folder:
+            snapshotFile = os.path.join(folder, "snapshot.db")
+            self._copySQLiteFile(self._databaseFileLocation, snapshotFile)
+            with open(snapshotFile, "rb") as snapshot:
+                return snapshot.read()
 
     def _createDatabase(self, forceCreateTables):
         if self.connectToDatabase() == False:
@@ -1723,7 +1813,8 @@ class DatabaseManager:
         starts = [start]
         if isinstance(start, datetime.datetime):
             # MySQL stores whole seconds, some servers round a fraction up.
-            starts.append(start + datetime.timedelta(seconds=1))
+            second = datetime.timedelta(seconds=1)
+            starts += [start + second, start - second]
         return any(
             (jobDict["instanceName"], jobDict["fileName"], candidate) in identities
             for candidate in starts
@@ -1743,11 +1834,6 @@ class DatabaseManager:
     def getDatabaseFileLocation(self):
         """Return the path of the local database file."""
         return self._databaseFileLocation
-
-    def reCreateDatabase(self):
-        """Drop all tables of the database in use and create them again."""
-        self._logger.info("ReCreating Database")
-        self._createDatabase(True)
 
     def reCreateLocalDatabase(self):
         """Empty the local database file, whichever database is in use.
@@ -1794,6 +1880,23 @@ class DatabaseManager:
         )
         return [databaseId for databaseId, name in rows if name == self._instanceName]
 
+    def _replacedPrintJobIds(self, database):
+        """Ids of the print jobs in an external database that an import replaces.
+
+        Those of this instance and those without a name. The names are compared here, see
+        _ownPrintJobIds().
+        """
+        rows = (
+            PrintJobModel.select(PrintJobModel.databaseId, PrintJobModel.instanceName)
+            .tuples()
+            .execute(database)
+        )
+        return [
+            databaseId
+            for databaseId, name in rows
+            if name == self._instanceName or StringUtils.isEmpty(name)
+        ]
+
     def deleteOwnPrintJobs(self, databaseSettings):
         """Delete this instance's print jobs from an external database.
 
@@ -1816,14 +1919,7 @@ class DatabaseManager:
             database = self._buildDatabaseConnection(databaseSettings, pooled=False)
             with database.connection_context(), database.atomic():
                 ownJobIds = self._ownPrintJobIds(database)
-                for ids in chunked(ownJobIds, DELETE_BATCH_SIZE):
-                    for key in (
-                        FilamentModel.printJob,
-                        TemperatureModel.printJob,
-                        CostModel.printJob,
-                        PrintJobModel.databaseId,
-                    ):
-                        key.model.delete().where(key.in_(ids)).execute(database)
+                self._deletePrintJobsWithRows(database, ownJobIds)
             result["deletedJobCount"] = len(ownJobIds)
             result["success"] = True
             self._logger.info(
@@ -1837,6 +1933,393 @@ class DatabaseManager:
             )
             self._logger.exception(e)
         return result
+
+    @staticmethod
+    def _deletePrintJobsWithRows(database, printJobIds):
+        for ids in chunked(printJobIds, DELETE_BATCH_SIZE):
+            for key in (
+                FilamentModel.printJob,
+                TemperatureModel.printJob,
+                CostModel.printJob,
+                PrintJobModel.databaseId,
+            ):
+                key.model.delete().where(key.in_(ids)).execute(database)
+
+    ########################################################   IMPORT INTO DATABASE IN USE
+
+    # Within the import a print job is a pair: its values, and for each model that refers
+    # to it the list of its rows.
+
+    def importPrintJobs(self, printJobs, mode, onProgress=None):
+        """Import print jobs read from a CSV file into the database in use.
+
+        Args:
+            printJobs: List of PrintJobModel, none of them stored yet.
+            mode: ``replace`` or ``append``, see _writeImport().
+            onProgress: Called with the number of each job before it is written.
+
+        Returns:
+            A dict with ``success``, ``errorMessage``, ``importedPrintJobCount``,
+            ``skippedExistingCount`` and ``skippedOtherInstanceCount``.
+        """
+
+        def rowOf(model):
+            return model_to_dict(model, backrefs=False, recurse=False)
+
+        jobs = [
+            (
+                rowOf(printJob),
+                {
+                    FilamentModel: map(rowOf, printJob.getFilamentModels()),
+                    TemperatureModel: map(rowOf, printJob.getTemperatureModels()),
+                    CostModel: [rowOf(printJob.getCosts())]
+                    if printJob.getCosts()
+                    else [],
+                },
+            )
+            for printJob in printJobs
+        ]
+        return self._runImport(lambda: self._writeImport(jobs, mode, onProgress))
+
+    def restoreFromSQLiteFile(self, uploadedFilePath, mode):
+        """Import a database file of this plugin into the local database.
+
+        Replace makes the file the new database, upgraded to the current scheme if it is
+        older. Append adds its print jobs, see _writeImport(). The file itself is only
+        read.
+
+        Args:
+            uploadedFilePath: Path of the file.
+            mode: ``replace`` or ``append``.
+
+        Returns:
+            A dict as from importPrintJobs().
+        """
+        return self._runImport(lambda: self._importSQLiteFile(uploadedFilePath, mode))
+
+    def importMySQLDatabaseDump(self, dumpText, mode):
+        """Import a dump of exportMySQLDatabaseDump() into the external database.
+
+        Args:
+            dumpText: Content of the dump.
+            mode: ``replace`` or ``append``, see _writeImport().
+
+        Returns:
+            A dict as from importPrintJobs().
+        """
+
+        def importDump():
+            if (
+                self._databaseSettings.useExternal == False
+                or self._databaseSettings.type != SettingsKeys.KEY_DATABASE_TYPE_MYSQL
+            ):
+                raise ImportRefusedError(
+                    "A SQL dump can only be imported into an external MySQL / MariaDB "
+                    "database."
+                )
+            rows = SQLDump.readDump(dumpText, MODELS, CURRENT_DATABASE_SCHEME_VERSION)
+            return self._writeImport(self._jobsFromRows(rows), mode)
+
+        return self._runImport(importDump)
+
+    def loadPrintJobStarts(self):
+        """Return when the print jobs in the database in use started, as a set."""
+        query = PrintJobModel.select(PrintJobModel.printStartDateTime).tuples()
+        starts = self._executeWithRetry(lambda: list(query), "loadPrintJobStarts")
+        # SQLite hands a time it cannot read out as text.
+        return {start for (start,) in starts if isinstance(start, datetime.datetime)}
+
+    def _runImport(self, importJobs):
+        # The counts importJobs() returns as result, or why it could not be done.
+        result = {
+            "success": False,
+            "errorMessage": None,
+            "importedPrintJobCount": 0,
+            "skippedExistingCount": 0,
+            "skippedOtherInstanceCount": 0,
+        }
+        if self._copyDatabaseLock.acquire(blocking=False) == False:
+            result["errorMessage"] = "Another import or copy is still running."
+            return result
+        try:
+            result.update(importJobs(), success=True)
+            self._logger.info("Import done: %s", result)
+        except ImportRefusedError as e:
+            result["errorMessage"] = e.reason
+            self._logger.warning("Import refused: %s", e)
+        except Exception:
+            result["errorMessage"] = (
+                "The import failed, nothing was changed. See octoprint.log for details."
+            )
+            self._logger.exception("Import failed")
+        finally:
+            self._copyDatabaseLock.release()
+        return result
+
+    @staticmethod
+    def _jobsFromRows(rows):
+        """Print jobs from the rows of each table, as dicts by field name."""
+        jobs = {}
+        for jobRow in rows[PrintJobModel]:
+            jobs[jobRow["databaseId"]] = (
+                jobRow,
+                {FilamentModel: [], TemperatureModel: [], CostModel: []},
+            )
+        for model in (FilamentModel, TemperatureModel, CostModel):
+            for row in rows[model]:
+                if row["printJob"] in jobs:
+                    jobs[row["printJob"]][1][model].append(row)
+        return list(jobs.values())
+
+    def _writeImport(self, jobs, mode, onProgress=None):
+        """Write print jobs into the database in use, all of them or none.
+
+        Replace deletes the print jobs that are there. An external database may be shared:
+        there only the jobs of this instance are deleted, and only its own are taken from
+        the file. Append leaves out the jobs that are there already. A print job without
+        an instance name counts as one of this instance.
+
+        The connection is not bound to the models: requests running meanwhile keep using
+        their own.
+
+        Returns:
+            The counts for the result of _runImport().
+        """
+        jobCount = len(jobs)
+        if jobCount == 0:
+            raise ImportRefusedError("The file holds no print jobs.")
+        for job, _ in jobs:
+            if StringUtils.isEmpty(job["instanceName"]):
+                job["instanceName"] = self._instanceName
+
+        replace = mode == SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE
+        if replace and self._databaseSettings.useExternal:
+            if StringUtils.isEmpty(self._instanceName):
+                raise ImportRefusedError("This OctoPrint instance has no name.")
+            jobs = [job for job in jobs if job[0]["instanceName"] == self._instanceName]
+            if len(jobs) == 0:
+                raise ImportRefusedError(
+                    "The file holds no print jobs of this OctoPrint instance. Nothing "
+                    "was changed."
+                )
+
+        database = self._buildDatabaseConnection(pooled=False)
+        with database.connection_context(), database.atomic():
+            self._requireCurrentScheme(database)
+            if replace:
+                self._deleteReplacedPrintJobs(database)
+                newJobs = self._withoutRepetitions(jobs)
+            else:
+                newJobs = self._withoutRepetitions(self._missingJobs(database, jobs))
+            self._insertPrintJobsWithRows(database, newJobs, onProgress)
+        return {
+            "importedPrintJobCount": len(newJobs),
+            "skippedExistingCount": len(jobs) - len(newJobs),
+            "skippedOtherInstanceCount": jobCount - len(jobs),
+        }
+
+    @staticmethod
+    def _requireCurrentScheme(database):
+        rows = (
+            PluginMetaDataModel.select(PluginMetaDataModel.value)
+            .where(
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+            )
+            .tuples()
+            .execute(database)
+        )
+        for (schemeVersion,) in rows:
+            if str(schemeVersion) != str(CURRENT_DATABASE_SCHEME_VERSION):
+                raise ImportRefusedError(
+                    "The database in use has scheme version "
+                    + str(schemeVersion)
+                    + ", but this plugin needs version "
+                    + str(CURRENT_DATABASE_SCHEME_VERSION)
+                    + ". Upgrade the database first."
+                )
+
+    def _deleteReplacedPrintJobs(self, database):
+        if self._databaseSettings.useExternal == False:
+            # Rows whose job is long gone as well, SQLite uses its id again.
+            for model in (FilamentModel, TemperatureModel, CostModel, PrintJobModel):
+                model.delete().execute(database)
+            return
+        self._deletePrintJobsWithRows(database, self._replacedPrintJobIds(database))
+
+    def _missingJobs(self, database, jobs):
+        """The print jobs that are not in the database yet."""
+        present = {
+            (self._instanceName if StringUtils.isEmpty(name) else name, fileName, start)
+            for name, fileName, start in self._readJobIdentities(database)
+        }
+        presentMinutes = {
+            (name, fileName, start.replace(second=0))
+            for name, fileName, start in present
+            if isinstance(start, datetime.datetime)
+        }
+
+        def isPresent(job):
+            # With zero seconds the file may only hold the minute.
+            identity = (
+                job["instanceName"],
+                job["fileName"],
+                self._withoutFraction(job["printStartDateTime"]),
+            )
+            return self._isJobAmong(present, job) or identity in presentMinutes
+
+        return [job for job in jobs if not isPresent(job[0])]
+
+    @staticmethod
+    def _withoutRepetitions(jobs):
+        """Each print job once.
+
+        More than what tells the jobs in a database apart is compared: two prints within
+        a minute look alike in a file that only holds minutes.
+        """
+        jobsByValues = {}
+        for job in jobs:
+            values = tuple(
+                job[0][name]
+                for name in (
+                    "instanceName",
+                    "fileName",
+                    "printStartDateTime",
+                    "printEndDateTime",
+                    "duration",
+                    "printStatusResult",
+                )
+            )
+            jobsByValues.setdefault(values, job)
+        return list(jobsByValues.values())
+
+    def _insertPrintJobsWithRows(self, database, jobs, onProgress):
+        """Insert print jobs with their rows under new ids."""
+        rowsByModel = {FilamentModel: [], TemperatureModel: [], CostModel: []}
+        for number, (job, jobRows) in enumerate(jobs, 1):
+            if onProgress is not None:
+                onProgress(number)
+            job.pop("databaseId", None)
+            self._sanitizeRowForStrictDatabase(PrintJobModel, job)
+            databaseId = PrintJobModel.insert(job).execute(database)
+            for model, rows in jobRows.items():
+                for row in rows:
+                    row.pop("databaseId", None)
+                    row["printJob"] = databaseId
+                    self._sanitizeRowForStrictDatabase(model, row)
+                    rowsByModel[model].append(row)
+        for model, rows in rowsByModel.items():
+            for batch in chunked(rows, IMPORT_BATCH_SIZE):
+                model.insert_many(batch).execute(database)
+
+    def _importSQLiteFile(self, uploadedFilePath, mode):
+        if self._databaseSettings.useExternal:
+            raise ImportRefusedError(
+                "A database file can only be imported into the local database."
+            )
+        with tempfile.TemporaryDirectory() as folder:
+            filePath = os.path.join(folder, "import.db")
+            shutil.copyfile(uploadedFilePath, filePath)
+            schemeVersion = self._readUploadedSchemeVersion(filePath)
+            if mode != SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE:
+                if schemeVersion != CURRENT_DATABASE_SCHEME_VERSION:
+                    raise ImportRefusedError(
+                        "The file has database scheme version "
+                        + str(schemeVersion)
+                        + ", but Append needs version "
+                        + str(CURRENT_DATABASE_SCHEME_VERSION)
+                        + ". Replace upgrades older files."
+                    )
+                return self._writeImport(self._readJobsFromFile(filePath), mode)
+
+            jobCount = self._makeFileCurrent(filePath, schemeVersion)
+            self._copySQLiteFile(filePath, self._databaseFileLocation)
+            self._schemeUpgradeNeeded = False
+            return {"importedPrintJobCount": jobCount}
+
+    @staticmethod
+    def _readUploadedSchemeVersion(filePath):
+        """Check that a file is a sound database of this plugin and return its scheme
+        version."""
+        schemeVersion = None
+        tables = {}
+        try:
+            with closing(sqlite3.connect(filePath)) as connection:
+                # A file may come from a server that keeps a separate journal.
+                connection.execute("PRAGMA journal_mode = DELETE").fetchone()
+                if connection.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                    raise sqlite3.DatabaseError("quick_check failed")
+                for model in MODELS:
+                    table = model._meta.table_name
+                    columns = connection.execute(
+                        "SELECT name FROM pragma_table_info(?)", (table,)
+                    )
+                    tables[model] = {name for (name,) in columns}
+                if tables[PluginMetaDataModel] and tables[PrintJobModel]:
+                    row = connection.execute(
+                        "SELECT value FROM pjh_pluginmetadatamodel WHERE key = ?",
+                        (PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,),
+                    ).fetchone()
+                    if row and re.fullmatch(r"[1-9]\d*", str(row[0]).strip(), re.ASCII):
+                        schemeVersion = int(row[0])
+        except sqlite3.DatabaseError as e:
+            raise ImportRefusedError(
+                "The file is no SQLite database, or it is damaged."
+            ) from e
+
+        if schemeVersion is not None and schemeVersion > CURRENT_DATABASE_SCHEME_VERSION:
+            raise ImportRefusedError(
+                "The file has database scheme version "
+                + str(schemeVersion)
+                + ", but this plugin only knows version "
+                + str(CURRENT_DATABASE_SCHEME_VERSION)
+                + ". Update the plugin first."
+            )
+        if schemeVersion is None or (
+            schemeVersion == CURRENT_DATABASE_SCHEME_VERSION
+            and not all(set(m._meta.columns) <= tables[m] for m in MODELS)
+        ):
+            raise ImportRefusedError(
+                "The file is no database of PrintJobHistoryExtended."
+            )
+        return schemeVersion
+
+    def _makeFileCurrent(self, filePath, schemeVersion):
+        """Upgrade the scheme of a database file and give its nameless print jobs the name
+        of this instance.
+
+        Returns:
+            The number of print jobs in the file.
+        """
+        database = SqliteDatabase(filePath)
+        # The migrations work on the database of their manager.
+        manager = DatabaseManager(self._logger, False)
+        manager._databaseSettings.fileLocation = filePath
+        manager._databaseFileLocation = filePath
+        manager._instanceName = self._instanceName
+        manager._database = database
+        try:
+            manager._upgradeDatabase(schemeVersion, CURRENT_DATABASE_SCHEME_VERSION)
+            PrintJobModel.update(instanceName=self._instanceName).where(
+                PrintJobModel.instanceName.is_null() | (PrintJobModel.instanceName == "")
+            ).execute(database)
+            return PrintJobModel.select().count(database)
+        finally:
+            database.close()
+
+    def _readJobsFromFile(self, filePath):
+        database = SqliteDatabase(filePath)
+        with database.connection_context():
+            return self._jobsFromRows(
+                {
+                    model: list(model.select().dicts().execute(database))
+                    for model in (
+                        PrintJobModel,
+                        FilamentModel,
+                        TemperatureModel,
+                        CostModel,
+                    )
+                }
+            )
 
     def insertPrintJob(self, printJobModel):
         """Insert a new print job with its filament, costs and temperatures."""
@@ -1973,8 +2456,8 @@ class DatabaseManager:
             if tempJobFileSize == None:
                 tempJobFileSize = 0
             fileSize = fileSize + tempJobFileSize
-            if job.duration != None:
-                duration = duration + job.duration
+            # An empty text in SQLite counts as no duration as well.
+            duration = duration + (job.duration or 0)
             statusResult = job.printStatusResult
 
             if statusResult in statusDict:

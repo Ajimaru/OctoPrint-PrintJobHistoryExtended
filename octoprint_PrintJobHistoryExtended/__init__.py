@@ -26,6 +26,7 @@ from octoprint.util.version import get_octoprint_version_string, is_octoprint_co
 
 from octoprint_PrintJobHistoryExtended.common import (
     CameraSettingsMigration,
+    CSVExportImporter,
     DateTimeUtils,
     PrintJobUtils,
     StringUtils,
@@ -3845,6 +3846,7 @@ class PrintJobHistoryExtendedPlugin(
                 migrationAvailable and not self._isLegacyMigrationDone()
             ),
             legacySettingsAvailable=self._hasLegacySettings(),
+            csvColumns=CSVExportImporter.columnList(),
         )
 
     ##~~ AssetPlugin mixin
@@ -3862,6 +3864,7 @@ class PrintJobHistoryExtendedPlugin(
                 "js/PrintJobHistoryExtended-MessageConfirmDialog.js",
                 "js/PrintJobHistoryExtended-EditJobDialog.js",
                 "js/PrintJobHistoryExtended-ImportDialog.js",
+                "js/PrintJobHistoryExtended-transfer.js",
                 "js/PrintJobHistoryExtended-StatisticDialog.js",
                 "js/PrintJobHistoryExtended-SettingsCompareDialog.js",
                 "js/PrintJobHistoryExtended-ComponentFactory.js",
@@ -4493,10 +4496,13 @@ class PrintJobHistoryExtendedPlugin(
             "appliedSettings": len(selectedValues),
         }
 
-    # Increase upload-size (default 100kb) for uploading images
+    # Increase upload-size (default 100kb) for uploading images and imports
     def bodysize_hook(self, current_max_body_sizes, *args, **kwargs):
-        """Allow uploads of up to 20 MB on the plugin's upload routes."""
-        return [("POST", r"/upload/", 20 * 1024 * 1024)]  # size in bytes
+        """Allow images of up to 20 MB and imports of up to 100 MB."""
+        return [("POST", r"/upload/", 20 * 1024 * 1024)] + [
+            ("POST", route, 100 * 1024 * 1024)
+            for route in ("/importCSV", "/importDatabaseFile", "/importDatabaseDump")
+        ]
 
     # A commented-out route_hook registering a "mysnapshot" UrlProxyHandler used to sit
     # here. It was never enabled, yet the edit dialog requested that route to freeze the

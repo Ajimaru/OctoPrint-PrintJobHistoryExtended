@@ -66,24 +66,32 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
      * URL to download a database backup.
      *
      * @param {string} backupFileName - Backup file name.
+     * @param {string} [purpose] - `import` or `upgrade`: what it was made for.
      * @returns {string} URL.
      */
-    this.getDatabaseBackupDownloadUrl = function (backupFileName) {
+    this.getDatabaseBackupDownloadUrl = function (backupFileName, purpose) {
         return (
             "./plugin/" +
             this.pluginId +
             "/downloadDatabaseBackup/" +
-            encodeURIComponent(backupFileName)
+            encodeURIComponent(backupFileName) +
+            (purpose ? "?purpose=" + purpose : "")
         );
     };
 
     /**
      * URL to export a dump of the database.
      *
+     * @param {string} [purpose] - `upgrade` to name it as the backup before one.
      * @returns {string} URL.
      */
-    this.getDatabaseDumpExportUrl = function () {
-        return "./plugin/" + this.pluginId + "/exportDatabaseDump";
+    this.getDatabaseDumpExportUrl = function (purpose) {
+        return (
+            "./plugin/" +
+            this.pluginId +
+            "/exportDatabaseDump" +
+            (purpose ? "?purpose=" + purpose : "")
+        );
     };
 
     /**
@@ -411,6 +419,69 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
                     errorHandler(jqXHR);
                 }
             });
+    };
+
+    /**
+     * Backs up the database in use before an import, into the plugin data folder.
+     *
+     * @returns {Promise<Object>} `mandatoryBackupFile` and `optionalBackupFiles`.
+     */
+    this.callCreateImportBackup = function () {
+        return PrintJobHistoryExtendedTransfer.request(
+            this.baseUrl + "plugin/" + this.pluginId + "/createImportBackup",
+            {method: "PUT", headers: OctoPrint.getRequestHeaders("PUT")},
+            {gettext: gettext}
+        );
+    };
+
+    /**
+     * Send a file to an import route.
+     *
+     * @param {string} route - Route.
+     * @param {File} file - The file.
+     * @param {Object} fields - Further form fields.
+     * @returns {Promise<Object>} The answer.
+     */
+    var _importFile = function (route, file, fields) {
+        return PrintJobHistoryExtendedTransfer.upload(
+            baseUrl + "plugin/" + pluginId + "/" + route,
+            file,
+            fields,
+            {gettext: gettext, headers: OctoPrint.getRequestHeaders("POST")}
+        );
+    };
+
+    /**
+     * Starts the import of a CSV file; its progress comes as `csvImportStatus` messages.
+     *
+     * @param {File} file - CSV file.
+     * @param {string} importMode - `append` or `replace`.
+     * @returns {Promise<Object>} The answer.
+     */
+    this.callImportCSV = function (file, importMode) {
+        return _importFile("importCSV", file, {importCSVMode: importMode});
+    };
+
+    /**
+     * Restores the local database from a `.db` file.
+     *
+     * @param {File} file - Database file.
+     * @param {string} importMode - `append` or `replace`.
+     * @returns {Promise<Object>} The answer.
+     */
+    this.callImportDatabaseFile = function (file, importMode) {
+        return _importFile("importDatabaseFile", file, {importMode: importMode});
+    };
+
+    /**
+     * Imports an SQL dump into the external database.
+     *
+     * @param {File} file - Dump file.
+     * @param {string} importMode - `append` or `replace`.
+     * @returns {Promise<Object>} The answer.
+     */
+    this.callImportDatabaseDump = function (file, importMode) {
+        return _importFile("importDatabaseDump", file, {importMode: importMode});
     };
 
     /**

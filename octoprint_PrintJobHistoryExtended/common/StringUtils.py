@@ -18,7 +18,13 @@ def multiple_replace(text, adict):
 
 # see https://stackoverflow.com/questions/4048651/python-function-to-convert-seconds-into-minutes-hours-and-days/4048773  # noqa: E501
 def secondsToText(secs):
-    """Return a number of seconds as compact text such as ``1d2h3m4s``."""
+    """Return a number of seconds as compact text such as ``1d2h3m4s``.
+
+    Returns an empty string if ``secs`` is not a number, as for a print job without a
+    duration.
+    """
+    if not isinstance(secs, (int, float)):
+        return ""
     result = ""
     days = int(secs // 86400)
     hours = int((secs - days * 86400) // 3600)
@@ -46,51 +52,27 @@ def secondsToText(secs):
     return result
 
 
-dayPattern = re.compile("([0-9]*)d([0-9]*)h([0-9]*)m([0-9]*)s")
-hourPattern = re.compile("([0-9]*)h([0-9]*)m([0-9]*)s")
-minutePattern = re.compile("([0-9]*)m([0-9]*)s")
-secondPattern = re.compile("([0-9]*)s")
+durationPattern = re.compile(
+    r"(?:(\d+) ?d)? ?(?:(\d+) ?h)? ?(?:(\d+) ?m)? ?(?:(\d+) ?s)?", re.ASCII
+)
+secondsPattern = re.compile(r"(\d+)(?:\.\d*)?", re.ASCII)
 
 
 def durationToSeconds(duration):
-    """Parse a duration such as ``1d2h3m4s`` into seconds, or None if it does not
-    match.
-    """
-    result = None
+    """Parse a duration into whole seconds, or None if it is none.
 
-    matchedDay = dayPattern.match(duration)
-    matchedHour = hourPattern.match(duration)
-    matchedMinute = minutePattern.match(duration)
-    matchedSecond = secondPattern.match(duration)
-    if matchedDay:
-        day = int(matchedDay.group(1))
-        hour = int(matchedDay.group(2))
-        minute = int(matchedDay.group(3))
-        second = int(matchedDay.group(4))
-        result = day * 24 * 60 * 60
-        result += hour * 60 * 60
-        result += minute * 60
-        result += second
-        pass
-    elif matchedHour:
-        hour = int(matchedHour.group(1))
-        minute = int(matchedHour.group(2))
-        second = int(matchedHour.group(3))
-        result = hour * 60 * 60
-        result += minute * 60
-        result += second
-        pass
-    elif matchedMinute:
-        minute = int(matchedMinute.group(1))
-        second = int(matchedMinute.group(2))
-        result = minute * 60
-        result += second
-        pass
-    elif matchedSecond:
-        second = int(matchedSecond.group(1))
-        result = second
-        pass
-    return result
+    Reads ``1d2h3m4s``, also with units left out or spaces in between, and plain seconds
+    such as ``3600`` or ``22.34``.
+    """
+    duration = " ".join(duration.split())
+    matched = secondsPattern.fullmatch(duration)
+    if matched is not None:
+        return int(matched.group(1))
+    matched = durationPattern.fullmatch(duration)
+    if matched is None or not any(matched.groups()):
+        return None
+    day, hour, minute, second = (int(value or 0) for value in matched.groups())
+    return ((day * 24 + hour) * 60 + minute) * 60 + second
 
 
 from datetime import timedelta

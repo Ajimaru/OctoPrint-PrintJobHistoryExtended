@@ -5,8 +5,10 @@ Read routes need the view permission, changes the edit, delete or settings
 permission.
 """
 
+import io
 import json
 import os
+import re
 import shutil
 import sqlite3
 import tempfile
@@ -34,6 +36,7 @@ from octoprint_PrintJobHistoryExtended.api import (
 from octoprint_PrintJobHistoryExtended.CameraManager import CameraManager
 from octoprint_PrintJobHistoryExtended.common import (
     CSVExportImporter,
+    FileNames,
     PrintCalendar,
     PrintJobUtils,
     StringUtils,
@@ -340,19 +343,26 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         self,
         importStatus,
         currenLineNumber,
-        backupFilePath,
-        backupSnapshotFilePath,
-        successMessages,
+        importMode,
         errorCollection,
+        backupFilePath="",
+        backupSnapshotFilePath="",
+        result=None,
     ):
+        # The browser puts the counts into words, in the language of the user.
+        counts = result or {}
         self._sendDataToClient(
             dict(
                 action="csvImportStatus",
                 importStatus=importStatus,
                 currenLineNumber=currenLineNumber,
+                importMode=importMode,
+                importedPrintJobCount=counts.get("importedPrintJobCount", 0),
+                skippedExistingCount=counts.get("skippedExistingCount", 0),
+                skippedOtherInstanceCount=counts.get("skippedOtherInstanceCount", 0),
                 backupFilePath=backupFilePath,
                 backupSnapshotFilePath=backupSnapshotFilePath,
-                successMessages=successMessages,
+                successMessages="",
                 errorCollection=errorCollection,
             )
         )
@@ -366,60 +376,47 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
     def _createSamplePrintModel(self, fileName="OllisBenchy.gcode"):
         p1 = PrintJobModel()
+        p1.instanceName = self._databaseManager.getInstanceName() or "MyPrinter"
         p1.userName = "Olli"
         p1.printStatusResult = "success"
-        p1.printStartDateTime = datetime.now()
-        p1.printEndDateTime = datetime.now() + timedelta(minutes=123)
-        p1.duration = (p1.printEndDateTime - p1.printStartDateTime).total_seconds()
+        p1.duration = 5025
+        p1.printStartDateTime = datetime(2026, 1, 31, 14, 30, 12)
+        p1.printEndDateTime = p1.printStartDateTime + timedelta(seconds=p1.duration)
         p1.fileName = fileName
-        p1.filePathName = "/_archive/OllisBenchy.gcode"
-        p1.fileSize = 123456
-        p1.printedLayers = "45 / 45"
-        p1.printedHeight = "0.4 / 23.8"
-        p1.noteText = "Geiles Teil!!"
+        p1.filePathName = "boats/" + fileName
+        p1.fileSize = 2345678
+        p1.printedLayers = "240 / 240"
+        p1.printedHeight = "48.0 / 48.0"
+        p1.noteText = 'Printed for Anna, "smooth" bed plate'
 
-        t1 = TemperatureModel()
-        t1.sensorName = "bed"
-        t1.sensorValue = "53"
-        p1.addTemperatureModel(t1)
-        t2 = TemperatureModel()
-        t2.sensorName = "tool0"
-        t2.sensorValue = "210"
-        p1.addTemperatureModel(t2)
+        for sensorName, sensorValue in (("bed", "60.0"), ("tool0", "215.0")):
+            temperature = TemperatureModel()
+            temperature.sensorName = sensorName
+            temperature.sensorValue = sensorValue
+            p1.addTemperatureModel(temperature)
 
-        f1 = FilamentModel()
-        f1.toolId = "tool0"
-        f1.vendor = "Ollis-Factory"
-        f1.spoolName = "My best spool"
-        f1.material = "PLA"
-        f1.diameter = 1.75
-        f1.density = 1.24
-        f1.usedLength = 1345.0
-        f1.calculatedLength = 1456.0
-        f1.usedWeight = 321.0
-        f1.usedCost = 1.34
-        p1.addFilamentModel(f1)
-
-        f2 = FilamentModel()
-        f2.toolId = "total"
-        f2.vendor = "Ollis-Factory"
-        f2.spoolName = "My best spool"
-        f2.material = "PLA"
-        f2.diameter = 1.75
-        f2.density = 1.24
-        f2.usedLength = 1345.0
-        f2.calculatedLength = 1456.0
-        f2.usedWeight = 321.0
-        f2.usedCost = 1.34
-        p1.addFilamentModel(f2)
+        for toolId in ("tool0", "total"):
+            filament = FilamentModel()
+            filament.toolId = toolId
+            filament.vendor = "Ollis-Factory"
+            filament.spoolName = "My best spool"
+            filament.material = "PLA"
+            filament.diameter = 1.75
+            filament.density = 1.24
+            filament.usedLength = 4302.5
+            filament.calculatedLength = 4289.7
+            filament.usedWeight = 12.83
+            filament.usedCost = 0.26
+            p1.addFilamentModel(filament)
 
         c1 = CostModel()
-        c1.filamentCost = 3.123
-        c1.electricityCost = 0.89
-        c1.printerCost = 1.234
-        c1.sparePartsCost = 0.42
+        c1.filamentCost = 0.26
+        c1.electricityCost = 0.03
+        c1.printerCost = 0.15
+        c1.sparePartsCost = 0.04
         c1.otherCostLabel = "Delivery"
-        c1.otherCost = 22.67
+        c1.otherCost = 2.5
+        c1.totalCosts = sumOfCostParts(c1)
         c1.withDefaultSpoolValues = True
         p1.setCosts(c1)
 
@@ -1036,17 +1033,22 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/downloadDatabase", methods=["GET"])
     @no_firstrun_access
     def get_download_database(self):
-        """Download the local SQLite database file; requires the settings permission."""
+        """Download a consistent copy of the local SQLite database; requires the settings
+        permission."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
-        databaseFile = self._databaseManager.getDatabaseFileLocation()
-        if not os.path.isfile(databaseFile):
+        try:
+            snapshot = self._databaseManager.readLocalDatabaseSnapshot()
+        except Exception:
+            self._logger.exception("Could not copy the local database for a download")
+            return flask.make_response("Could not read the local database.", 500)
+        if snapshot is None:
             return flask.make_response("There is no local database file.", 404)
 
         return send_file(
-            databaseFile,
+            io.BytesIO(snapshot),
             mimetype="application/octet-stream",
-            download_name="printJobHistoryExtended.db",
+            download_name=FileNames.exportFileName("database", "db"),
             as_attachment=True,
         )
 
@@ -1150,6 +1152,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     def get_download_database_backup(self, backupFileName):
         """Download a database backup file; the name may not leave the backup folder.
 
+        The query parameter ``purpose`` (``import`` or ``upgrade``) names the download of
+        a database file after what the backup was made for.
+
         Args:
             backupFileName: Name of the backup file.
         """
@@ -1170,7 +1175,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         return send_file(
             backupFilePath,
             mimetype="application/octet-stream",
-            download_name=backupFileName,
+            download_name=FileNames.backupDownloadName(
+                backupFileName, flask.request.args.get("purpose")
+            ),
             as_attachment=True,
         )
 
@@ -1179,22 +1186,29 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
     @octoprint.plugin.BlueprintPlugin.route("/exportDatabaseDump", methods=["GET"])
     @no_firstrun_access
     def get_export_database_dump(self):
-        """Download a dump of the external MySQL database."""
+        """Download a dump of the external MySQL database.
+
+        The query parameter ``purpose=upgrade`` names it as backup before a scheme
+        upgrade.
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
         exportResult = self._databaseManager.exportMySQLDatabaseDump()
         if exportResult["success"] == False:
             return flask.make_response("Database dump export failed.", 400)
 
-        fileName = (
-            "printJobHistoryExtended-mysql-"
-            + datetime.now().strftime("%Y%m%d-%H%M")
-            + ".sql"
-        )
+        content = "sql-dump"
+        if flask.request.args.get("purpose") == "upgrade":
+            schemeVersion = re.search(
+                r"^-- schemeVersion: (\d+)$", exportResult["dump"], re.MULTILINE
+            )
+            content = "backup-before-upgrade" + (
+                "-V" + schemeVersion.group(1) if schemeVersion else ""
+            )
         return flask.Response(
             exportResult["dump"],
             mimetype="application/sql",
-            headers={"Content-Disposition": "attachment; filename=" + fileName},
+            headers=FileNames.attachment(FileNames.exportFileName(content, "sql")),
         )
 
     ####################################################################   KNOWN INSTANCES
@@ -1264,7 +1278,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             return "Insufficient rights", 403
 
         if exportType == "CSV":
+            content = "print-jobs"
             if "databaseIds" in flask.request.values:
+                content = "print-jobs-selected"
                 selectedDatabaseIds = flask.request.values["databaseIds"]
                 allJobsModels = self._databaseManager.loadSelectedPrintJobs(
                     selectedDatabaseIds
@@ -1289,11 +1305,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             return Response(
                 CSVExportImporter.transform2CSV(allJobsModels),
                 mimetype="text/csv",
-                headers={
-                    "Content-Disposition": "attachment; "
-                    "filename=OctoprintPrintJobHistory.csv"
-                },
-            )  # TODO add timestamp
+                headers=FileNames.attachment(FileNames.exportFileName(content, "csv")),
+            )
 
         else:
             if exportType == "legacyPrintHistory":
@@ -1310,22 +1323,156 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
-        allJobsModels = list()
-
-        printModel = self._createSamplePrintModel()
-        allJobsModels.append(printModel)
-
-        # allJobsModels = self._databaseManager.loadAllPrintJobs()
-        # allJobsDict = TransformPrintJob2JSON.transformAllPrintJobModels(allJobsModels)
-        # csvContent = Transform2CSV.transform2CSV(allJobsDict)
-        # csvContent = CSVExportImporter.transform2CSV(allJobsModels)
-
         return Response(
-            CSVExportImporter.transform2CSV(allJobsModels),
+            CSVExportImporter.transform2CSV([self._createSamplePrintModel()]),
             mimetype="text/csv",
-            headers={
-                "Content-Disposition": "attachment; filename=PrintJobHistory-SAMPLE.csv"
-            },
+            headers=FileNames.attachment(
+                FileNames.PLUGIN_NAME + "-print-jobs-example.csv"
+            ),
+        )
+
+    ################################################   WHAT ALL IMPORTS HAVE IN COMMON
+
+    def _refusedWhilePrinting(self):
+        # The answer to an import that must not run now, else None: the job of a running
+        # print is stored when it ends, and its picture is taken meanwhile.
+        printer = self._printer
+        if (
+            printer.is_printing()
+            or printer.is_paused()
+            or printer.is_pausing()
+            or printer.is_resuming()
+            or printer.is_cancelling()
+            or printer.is_finishing()
+        ):
+            return flask.make_response(
+                "Import is not possible while the printer is printing or paused.", 409
+            )
+        return None
+
+    def _uploadedImport(self, modeField):
+        # (path of the uploaded file, import mode, None), or (None, None, answer).
+        sourceLocation = self._uploadedFileLocation()
+        if sourceLocation is None:
+            return (
+                None,
+                None,
+                flask.make_response("Invalid request, no file provided", 400),
+            )
+        importMode = flask.request.form.get(modeField)
+        if importMode not in (
+            SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE,
+            SettingsKeys.KEY_IMPORTCSV_MODE_APPEND,
+        ):
+            return None, None, flask.make_response("Invalid import mode", 400)
+        return sourceLocation, importMode, None
+
+    @staticmethod
+    def _snapshotNamesOfPrintJobs(databaseManager):
+        return {
+            CameraManager.buildSnapshotFilename(start)
+            for start in databaseManager.loadPrintJobStarts()
+        }
+
+    def _importWithSnapshotCleanup(
+        self, importMode, importPrintJobs, databaseManager, cameraManager, backupFolder
+    ):
+        """Import print jobs; a Replace also deletes the snapshots of the jobs that are
+        gone.
+
+        A cleanup that fails is only logged, the print jobs are imported by then.
+
+        Args:
+            importMode: ``replace`` or ``append``.
+            importPrintJobs: Function that does the import and returns its result.
+            databaseManager: Database of the print jobs.
+            cameraManager: Manager of the snapshots.
+            backupFolder: Folder for the zip file with the snapshots.
+
+        Returns:
+            The result of the import and the path of the zip file, empty if no snapshot
+            had to be deleted.
+        """
+        namesBefore = set()
+        try:
+            if importMode == SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE:
+                namesBefore = self._snapshotNamesOfPrintJobs(databaseManager)
+        except Exception:
+            self._logger.exception("Could not find out whose snapshots to delete")
+
+        result = importPrintJobs()
+
+        backupSnapshotFilePath = None
+        if result["success"] and len(namesBefore) > 0:
+            try:
+                backupSnapshotFilePath = cameraManager.deleteSnapshotsAfterBackup(
+                    namesBefore - self._snapshotNamesOfPrintJobs(databaseManager),
+                    backupFolder,
+                )
+            except Exception:
+                self._logger.exception("Could not delete the snapshots without a job")
+        return result, backupSnapshotFilePath or ""
+
+    ##################################################################   PRE-IMPORT BACKUP
+    # The frontend calls this first, downloads the files with /downloadDatabaseBackup and
+    # only then sends the import.
+    @octoprint.plugin.BlueprintPlugin.route("/createImportBackup", methods=["PUT"])
+    @no_firstrun_access
+    def put_create_import_backup(self):
+        """Save the database in use before an import.
+
+        ``mandatoryBackupFile`` is a copy of the local database or a dump of the external
+        one, ``optionalBackupFiles`` the print jobs as CSV, if that was possible.
+        """
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
+        refused = self._refusedWhilePrinting()
+        if refused is not None:
+            return refused
+
+        databaseManager = self._databaseManager
+        backupFolder = os.path.dirname(databaseManager.getDatabaseFileLocation())
+
+        def writeBackup(extension, lines):
+            fileName = FileNames.unusedFileName(
+                backupFolder, FileNames.exportFileName("backup-before-import", extension)
+            )
+            with open(
+                os.path.join(backupFolder, fileName), "w", encoding="utf-8", newline=""
+            ) as backupFile:
+                backupFile.writelines(lines)
+            return fileName
+
+        mandatoryBackupFile = None
+        try:
+            if databaseManager.getDatabaseSettings().useExternal:
+                exportResult = databaseManager.exportMySQLDatabaseDump()
+                if exportResult["success"]:
+                    mandatoryBackupFile = writeBackup("sql", [exportResult["dump"]])
+            else:
+                backupResult = databaseManager.createLocalDatabaseBackup()
+                mandatoryBackupFile = backupResult["backupFileName"]
+        except Exception:
+            self._logger.exception("Could not create the backup before an import")
+        if mandatoryBackupFile is None:
+            return flask.make_response(
+                "Could not create the backup before the import.", 400
+            )
+
+        optionalBackupFiles = []
+        try:
+            allJobsModels = databaseManager.loadAllPrintJobs()
+            optionalBackupFiles.append(
+                writeBackup("csv", CSVExportImporter.transform2CSV(allJobsModels))
+            )
+        except Exception:
+            self._logger.warning("No CSV backup before the import", exc_info=True)
+
+        return flask.jsonify(
+            {
+                "mandatoryBackupFile": mandatoryBackupFile,
+                "optionalBackupFiles": optionalBackupFiles,
+            }
         )
 
     ########################################################   UPLOAD CSV FILE (in Thread)
@@ -1341,135 +1488,147 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         logger,
     ):
         errorCollection = list()
-
-        # - parsing
-        # - backup
-        # - append or replace
+        backupDatabaseFilePath = None
+        backupSnapshotFilePath = ""
+        result = None
 
         def updateParsingStatus(lineNumber):
-            # importStatus, currenLineNumber, backupFilePath, backupSnapshotFilePath,
-            # successMessages, errorCollection
             sendCSVUploadStatusToClient(
-                "running", lineNumber, "", "", "", errorCollection
+                "running", lineNumber, importCSVMode, errorCollection
             )
 
-        resultOfPrintJobs = CSVExportImporter.parseCSV(
-            path, updateParsingStatus, errorCollection, logger
-        )
-
-        if len(errorCollection) != 0:
-            successMessage = "Some error(s) occurs during parsing! No jobs imported!"
-            sendCSVUploadStatusToClient(
-                "finished", "", "", "", successMessage, errorCollection
+        try:
+            resultOfPrintJobs = CSVExportImporter.parseCSV(
+                path, updateParsingStatus, errorCollection, logger
             )
-            return
+            if len(errorCollection) == 0 and len(resultOfPrintJobs) == 0:
+                errorCollection.append("Nothing to import!")
 
-        importModeText = "append"
-        backupDatabaseFilePath = None
-        backupSnapshotFilePath = None
-        if len(resultOfPrintJobs) > 0:
-            # we could import some jobs
-
-            # - backup
-            backupDatabaseFilePath = databaseManager.backupDatabaseFile(backupFolder)
-            backupSnapshotFilePath = cameraManager.backupAllSnapshots(backupFolder)
-
-            # - import mode append/replace
-            if SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE == importCSVMode:
-                # delete old database and init a clean database
-                databaseManager.reCreateDatabase()
-                cameraManager.reCreateSnapshotFolder()
-
-                importModeText = "fully replaced"
-
-            # - insert all printjobs in database. One transaction for the whole import: a
-            #   transaction per row means a network round trip per row, which is unusable
-            #   against an external database.
-            currentPrintJobNumber = 0
-            with databaseManager.getDatabase().atomic():
-                for printJob in resultOfPrintJobs:
-                    currentPrintJobNumber = currentPrintJobNumber + 1
-                    updateParsingStatus(currentPrintJobNumber)
-                    databaseManager.insertPrintJob(printJob)
-                    # print(printJob)
-            pass
-        else:
-            errorCollection.append("Nothing to import!")
-
-        successMessage = ""
-        if len(errorCollection) == 0:
-            successMessage = (
-                "All data is successful "
-                + importModeText
-                + " with '"
-                + str(len(resultOfPrintJobs))
-                + "' print jobs."
+            if len(errorCollection) == 0:
+                # None for an external database, the browser has got a dump of it
+                backupDatabaseFilePath = databaseManager.backupDatabaseFile(backupFolder)
+                result, backupSnapshotFilePath = self._importWithSnapshotCleanup(
+                    importCSVMode,
+                    lambda: databaseManager.importPrintJobs(
+                        resultOfPrintJobs, importCSVMode, updateParsingStatus
+                    ),
+                    databaseManager,
+                    cameraManager,
+                    backupFolder,
+                )
+                if not result["success"]:
+                    errorCollection.append(result["errorMessage"])
+        except Exception:
+            logger.exception("CSV import failed")
+            errorCollection.append(
+                "The import failed, nothing was changed. See octoprint.log for details."
             )
-        else:
-            successMessage = (
-                "Some error(s) occurs! Maybe you need to manually rollback the database!"
-            )
-
-        if backupDatabaseFilePath == None:
-            # No file backup exists when an external database is in use.
-            backupDatabaseFilePath = ""
 
         sendCSVUploadStatusToClient(
             "finished",
             "",
-            backupDatabaseFilePath,
-            backupSnapshotFilePath,
-            successMessage,
+            importCSVMode,
             errorCollection,
+            backupFilePath=backupDatabaseFilePath or "",
+            backupSnapshotFilePath=backupSnapshotFilePath,
+            result=result,
         )
-        pass
 
     @octoprint.plugin.BlueprintPlugin.route("/importCSV", methods=["POST"])
     @no_firstrun_access
     def post_csvUpload(self):
-        """Import print jobs from an uploaded CSV file."""
+        """Import print jobs from an uploaded CSV file into the database in use.
+
+        The import runs in a thread and reports with ``csvImportStatus`` messages.
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
+        refused = self._refusedWhilePrinting()
+        if refused is not None:
+            return refused
+        sourceLocation, importMode, invalid = self._uploadedImport("importCSVMode")
+        if invalid is not None:
+            return invalid
 
-        sourceLocation = self._uploadedFileLocation()
-        if sourceLocation:
-            importMode = flask.request.form["importCSVMode"]
+        # because we process in separate thread we need to create our own temp file,
+        # the uploaded temp file will be deleted after this request-call
+        archive = tempfile.NamedTemporaryFile(delete=False)
+        archive.close()
+        shutil.copy(sourceLocation, archive.name)
 
-            # because we process in separate thread we need to create our own temp file,
-            # the uploaded temp file will be deleted after this request-call
-            archive = tempfile.NamedTemporaryFile(delete=False)
-            archive.close()
-            shutil.copy(sourceLocation, archive.name)
-            sourceLocation = archive.name
-
-            thread = threading.Thread(
-                target=self._processCSVUploadAsync,
-                args=(
-                    sourceLocation,
-                    importMode,
-                    self._databaseManager,
-                    self._cameraManager,
-                    self.get_plugin_data_folder(),
-                    self._sendCSVUploadStatusToClient,
-                    self._logger,
-                ),
-            )
-            thread.daemon = True
-            thread.start()
-
-            # targetLocation =
-            #     self._cameraManager.buildSnapshotFilenameLocation(snapshotFilename,
-            #     False)
-            # os.rename(sourceLocation, targetLocation)
-            pass
-        else:
-            return flask.make_response(
-                "Invalid request, neither a file nor a path of a file to restore "
-                "provided",
-                400,
-            )
+        thread = threading.Thread(
+            target=self._processCSVUploadAsync,
+            args=(
+                archive.name,
+                importMode,
+                self._databaseManager,
+                self._cameraManager,
+                self.get_plugin_data_folder(),
+                self._sendCSVUploadStatusToClient,
+                self._logger,
+            ),
+        )
+        thread.daemon = True
+        thread.start()
 
         return flask.jsonify(started=True)
+
+    ########################################################   IMPORT DATABASE FILE / DUMP
+
+    def _answerOfImport(self, importMode, importPrintJobs):
+        result, _ = self._importWithSnapshotCleanup(
+            importMode,
+            importPrintJobs,
+            self._databaseManager,
+            self._cameraManager,
+            self.get_plugin_data_folder(),
+        )
+        metadata = self._databaseManager.loadDatabaseMetaInformations(None)
+        return flask.jsonify(dict(result, metadata=metadata))
+
+    @octoprint.plugin.BlueprintPlugin.route("/importDatabaseFile", methods=["POST"])
+    @no_firstrun_access
+    def post_import_database_file(self):
+        """Import an uploaded ``.db`` file into the local database."""
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
+        refused = self._refusedWhilePrinting()
+        if refused is not None:
+            return refused
+        sourceLocation, importMode, invalid = self._uploadedImport("importMode")
+        if invalid is not None:
+            return invalid
+
+        return self._answerOfImport(
+            importMode,
+            lambda: self._databaseManager.restoreFromSQLiteFile(
+                sourceLocation, importMode
+            ),
+        )
+
+    @octoprint.plugin.BlueprintPlugin.route("/importDatabaseDump", methods=["POST"])
+    @no_firstrun_access
+    def post_import_dump(self):
+        """Import an uploaded SQL dump of this plugin into the external database."""
+        if not Permissions.SETTINGS.can():
+            return "Insufficient rights", 403
+        refused = self._refusedWhilePrinting()
+        if refused is not None:
+            return refused
+        sourceLocation, importMode, invalid = self._uploadedImport("importMode")
+        if invalid is not None:
+            return invalid
+
+        try:
+            with open(sourceLocation, encoding="utf-8-sig") as dumpFile:
+                dumpText = dumpFile.read()
+        except UnicodeDecodeError:
+            return flask.make_response("The file is not UTF-8 encoded.", 400)
+
+        return self._answerOfImport(
+            importMode,
+            lambda: self._databaseManager.importMySQLDatabaseDump(dumpText, importMode),
+        )
 
     ################################################### EXPORT of PrintHistory.db - Plugin
     # @octoprint.plugin.BlueprintPlugin.route("/exportPrintHistory", methods=["GET"])
@@ -1513,7 +1672,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                     filamentModel.calculatedLength = value
                     continue
                 if fieldName == "printTime":
-                    printJob.duration = int(value)
+                    printJob.duration = int(value) if value is not None else None
                     continue
                 if fieldName == "success":
                     if value == 1:
@@ -1538,10 +1697,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
                 printJob.addFilamentModel(filamentModel)
 
             # Calculate endtime
-            endDateTime = printJob.printStartDateTime + timedelta(
-                seconds=printJob.duration
-            )
-            printJob.printEndDateTime = endDateTime
+            if printJob.duration is not None:
+                printJob.printEndDateTime = printJob.printStartDateTime + timedelta(
+                    seconds=printJob.duration
+                )
 
             allJobsModels.append(printJob)
         # history_dict = [dict(
@@ -1554,7 +1713,9 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         return Response(
             CSVExportImporter.transform2CSV(allJobsModels),
             mimetype="text/csv",
-            headers={"Content-Disposition": "attachment; filename=PrintHistory.csv"},
+            headers=FileNames.attachment(
+                FileNames.exportFileName("print-history-jobs", "csv")
+            ),
         )
 
     #################################################################### PRINTJOB - REPORT

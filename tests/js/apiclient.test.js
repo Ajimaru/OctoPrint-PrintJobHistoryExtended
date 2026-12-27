@@ -44,6 +44,45 @@ test("backup names and report filters are encoded", () => {
     );
 });
 
+test("a backup is named after what it was made for", () => {
+    assert.equal(
+        client.getDatabaseBackupDownloadUrl("a.db", "import"),
+        "./plugin/Plugin/downloadDatabaseBackup/a.db?purpose=import"
+    );
+    assert.equal(
+        client.getDatabaseDumpExportUrl("upgrade"),
+        "./plugin/Plugin/exportDatabaseDump?purpose=upgrade"
+    );
+});
+
+test("the imports send the file and the mode", () => {
+    const uploads = [];
+    context.gettext = (text) => text;
+    context.OctoPrint = {getRequestHeaders: (method) => ({for: method})};
+    context.PrintJobHistoryExtendedTransfer = {
+        upload: (url, file, fields, options) =>
+            uploads.push([url, file, JSON.stringify(fields), options.headers.for])
+    };
+    client.callImportCSV("a.csv", "append");
+    client.callImportDatabaseFile("a.db", "replace");
+    client.callImportDatabaseDump("a.sql", "append");
+    assert.deepEqual(uploads, [
+        ["/base/plugin/Plugin/importCSV", "a.csv", '{"importCSVMode":"append"}', "POST"],
+        [
+            "/base/plugin/Plugin/importDatabaseFile",
+            "a.db",
+            '{"importMode":"replace"}',
+            "POST"
+        ],
+        [
+            "/base/plugin/Plugin/importDatabaseDump",
+            "a.sql",
+            '{"importMode":"append"}',
+            "POST"
+        ]
+    ]);
+});
+
 test("deleting names the database and sends the settings of the dialog", () => {
     const requests = [];
     context.$ = {

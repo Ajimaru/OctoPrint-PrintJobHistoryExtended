@@ -13,6 +13,8 @@ import zipfile
 from octoprint.webcams import get_snapshot_webcam
 from PIL import Image, ImageFile
 
+from octoprint_PrintJobHistoryExtended.common import FileNames
+
 SNAPSHOT_BACKUP_FILENAME = "snapshots-backup-{timestamp}.zip"
 
 
@@ -108,23 +110,42 @@ class CameraManager:
         self._logger.info("Snapshot '" + imageLocation + "' deleted")
 
     def backupAllSnapshots(self, targetBackupFolder):
-        """Copy all snapshots into a dated folder below ``targetBackupFolder``."""
+        """Zip all snapshots into a dated file in ``targetBackupFolder``.
+
+        Returns:
+            The path of the zip file.
+        """
 
         now = datetime.datetime.now()
         currentDate = now.strftime("%Y%m%d-%H%M")
         backupZipFileName = SNAPSHOT_BACKUP_FILENAME.format(timestamp=currentDate)
-        backupZipFilePath = os.path.join(targetBackupFolder, backupZipFileName)
+        backupZipFilePath = os.path.join(
+            targetBackupFolder,
+            FileNames.unusedFileName(targetBackupFolder, backupZipFileName),
+        )
 
         self._createZipFile(backupZipFilePath, self._snapshotStoragePath)
 
         return backupZipFilePath
 
-    def reCreateSnapshotFolder(self):
-        """Delete the snapshot folder with all images and create it again."""
-        # delete current folder and recreate the folder
+    def deleteSnapshotsAfterBackup(self, snapshotFilenames, targetBackupFolder):
+        """Delete snapshots, once all snapshots are saved with backupAllSnapshots().
 
-        shutil.rmtree(self._snapshotStoragePath)
-        os.makedirs(self._snapshotStoragePath)
+        Args:
+            snapshotFilenames: Names as from buildSnapshotFilename(); those without a
+                file are left out.
+            targetBackupFolder: Folder of the zip file.
+
+        Returns:
+            The path of the zip file, or None if there was nothing to delete.
+        """
+        present = [name for name in snapshotFilenames if self.isSnapshotPresent(name)]
+        if len(present) == 0:
+            return None
+        backupZipFilePath = self.backupAllSnapshots(targetBackupFolder)
+        for snapshotFilename in present:
+            self.deleteSnapshot(snapshotFilename)
+        return backupZipFilePath
 
     def _createZipFile(self, zipname, path):
         # function to create a zip file Parameters: zipname - name of the zip file; path -

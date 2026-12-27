@@ -51,10 +51,10 @@ dependencies are `peewee`, `pillow`, and `pymysql` with `cryptography` for MySQL
 | `models/` | Print job, filament, temperature, cost and metadata models (tables `pjh_<model>`). |
 | `CameraManager.py` | Webcam snapshots, slicer previews and uploaded images as files. |
 | `services/` | Print job service and slicer settings comparison. |
-| `common/` | Settings keys, slicer settings reader (local and printer-hosted files), CSV export and import, camera settings migration, string and date helpers. |
+| `common/` | Settings keys, slicer settings reader (local and printer-hosted files), CSV export and import, SQL dump reader, names of downloaded files, camera settings migration, string and date helpers. |
 | `templates/` | Tab, dialogs, settings, legacy migration dialog and the two default report templates. |
 | `static/js/PrintJobHistoryExtended.js` | Main view model: table, dialogs, settings, plugin messages. |
-| `static/js/PrintJobHistoryExtended-*.js` | API client and one file per dialog (edit, statistic, compare, import, plugin check, message, legacy migration). |
+| `static/js/PrintJobHistoryExtended-*.js` | API client, one file per dialog (edit, statistic, compare, import, plugin check, message, legacy migration) and the shared Export / Import tab (`-transfer.js`). |
 | `static/js/TableItemHelper.js`, `ResetSettingsUtilV3.js` | Paging, sorting and filtering of the table; the settings reset button. |
 | `static/js/settings_help.js`                             | The "?" icons with help texts in the settings (`help()` macro in the template). |
 | `test/` | pytest suite. |
@@ -178,8 +178,9 @@ template routes need OctoPrint's settings permission.
 | `/singlePrintJobReport/<id>`, `/multiPrintJobReport` | GET | rendered reports (`sample` for sample data) |
 | `/uploadPrintJobReport/<type>`, `/downloadPrintJobReportTemplate/<type>`, `/resetPrintJobReportTemplate/<type>` | POST, GET, PUT | report templates (`single`, `multi`) |
 | `/exportPrintJobHistory/<type>` | GET | CSV export |
-| `/sampleCSV`, `/importCSV` | GET, POST | CSV sample and import (`importCSVMode`: `append` or `replace`) |
-| `/downloadDatabase`, `/createDatabaseBackup`, `/downloadDatabaseBackup/<name>`, `/exportDatabaseDump` | GET, PUT | database file and backups |
+| `/sampleCSV`, `/importCSV` | GET, POST | CSV sample and import (`file`, `importCSVMode`: `append` or `replace`); the progress comes as `csvImportStatus` |
+| `/importDatabaseFile`, `/importDatabaseDump` | POST | import of a `.db` file (local database) or an SQL dump (external database): `file`, `importMode`; answers with `importedPrintJobCount`, `skippedExistingCount` and `skippedOtherInstanceCount` |
+| `/downloadDatabase`, `/createDatabaseBackup`, `/createImportBackup`, `/downloadDatabaseBackup/<name>`, `/exportDatabaseDump` | GET, PUT | database file and backups; `purpose` (`import`, `upgrade`) names the download |
 | `/deleteDatabase/<type>` | POST | `internal` empties the local database, `external` deletes this instance's jobs from the database in the request; both answer with the number of deleted jobs (`deletedJobCount`) |
 | `/testDatabaseConnection`, `/loadDatabaseMetaData`, `/copyDatabase`, `/upgradeDatabaseScheme`, `/loadKnownInstances` | PUT, GET, POST | external database; `activeDatabase` (`internal` or `external`) in the metadata names the one in use; copying answers with `copiedJobCount` and `skippedJobCount` (jobs that were already there) |
 | `/legacyMigrationStatus`, `/legacyDatabasePreview`, `/legacySettingsComparison`, `/migrateFromLegacy`, `/applyLegacySettings`, `/undoLegacyMigration/<kind>` | GET, PUT | migration from PrintJobHistory |
@@ -199,6 +200,7 @@ English and German are included; the interface follows OctoPrint's language sett
 - Templates mark text with `{{ _("…") }}`, the JavaScript with `gettext()`. Sentences with
   values use placeholders, `_.sprintf(gettext("… %(name)s …"), {name: …})`, never concatenated
   pieces. In templates a literal `%` is written `%%`.
+- The Export / Import module receives gettext as `t()`; `babel.cfg` extracts it as a keyword.
 - `gettext` only exists once OctoPrint has started: call it inside functions or getters, never
   while a script loads.
 - Stays English: the print job report templates (users replace them with their own), CSV column

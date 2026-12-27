@@ -102,18 +102,66 @@ Reports are rendered from Jinja templates, one for a single print job and one fo
 
 ![Export and import tab of the plugin settings](../assets/img/settings-export-import.png)
 
-- **Export** downloads all print jobs as a CSV file.
-- **Import** uploads a CSV file and either **appends** it (default) or **replaces** the
-  current database. A backup of the database is created before every import; spools in
-  Spool Manager Extended are not changed.
+The tab works on the **database in use**, named at its top. Another one selected in the
+Storage tab counts once the settings are saved. The tab is built the same way in Spool
+Manager Extended, Print Job History Extended and Maintenance Manager Pro Plus.
 
-The delimiter is a comma, a header row is required and the column order doesn't matter.
-Mandatory columns are `Print result [success canceled failed]`, `File Name`,
-`Start Datetime [yyyy-mm-dd hh:mm]` and `Duration`; columns with other names are skipped.
-Dates are written as ISO 8601 (`2026-12-19 14:05`), so spreadsheets read them the same way
-in every language. Files from older versions, with `dd.mm.yyyy` dates and the
-`[dd.mm.yyyy hh:mm]` headers, can still be imported.
-The **sample csv** link downloads a file with every column.
+| Export | Content |
+| --- | --- |
+| CSV file | all print jobs, for a spreadsheet or for the CSV import; from an external database those of all printers |
+| Database file (.db) | a complete copy of the local database |
+| SQL dump (.sql) | a complete copy of the plugin's tables in the external MySQL / MariaDB database |
+| Legacy: Print History | the print jobs of the Print History plugin as a CSV file, while that plugin is installed |
+
+| Import | Takes the print jobs from |
+| --- | --- |
+| CSV Import | a CSV file |
+| Database File Restore (.db) | a copy of the local database; Replace also accepts one of an older version |
+| SQL Dump Import (.sql) | an SQL dump of this plugin with the same database scheme version |
+
+- **Append** keeps all print jobs and adds those of the file. Jobs that are already there (same
+  instance name, file and start time) are skipped, those of other printers keep their name.
+- **Replace** deletes the print jobs first, after a question that names their number. In the
+  local database these are all of them. In an external database only the print jobs of this
+  printer are replaced, by those of the same name in the file; print jobs of other printers
+  stay as they are, and those in the file are left out. Jobs without an instance name count as
+  jobs of this printer.
+- Before every import, a backup of the database in use is created and downloaded. If that
+  fails, nothing is imported.
+- If a file has an error, nothing is imported and the print jobs are as before. Errors in a
+  CSV file are listed with row and column.
+- Replace also deletes the pictures of print jobs that no longer exist. The pictures are saved
+  as a zip file in the plugin's data folder before. A picture belongs to the second its print
+  started: a CSV file of an older version only has minutes, so its print jobs lose their
+  pictures with Replace.
+- While the printer is printing or paused, imports are refused. A file may have up to 100 MB.
+- Spools in Spool Manager Extended are not changed.
+
+### CSV format
+
+- One header row, then one row per print job; separator comma, encoding UTF-8 (files saved by
+  Excel as "CSV UTF-8" work too). Empty rows are skipped.
+- The columns may be in any order and unknown ones are skipped. Mandatory are
+  `Print result [success canceled failed]`, `Start Datetime [yyyy-mm-dd hh:mm:ss]`,
+  `Duration` and `File Name`. The tab lists every column, **Download example CSV** has a value
+  in each.
+- Numbers have a decimal point, dates are ISO 8601 (`2026-12-19 14:05:30`). Files of older
+  versions, without seconds or with `dd.mm.yyyy` dates and headers, can still be imported.
+- A duration is written like `1d2h3m4s` or `2h3m`, or as a number of seconds; `-` if it is
+  not known.
+- An empty cell or a `-` stands for no value.
+- Pictures and the filament of each tool are not in a CSV file. The database file and the SQL
+  dump hold everything but the pictures.
+
+### File names
+
+| File | Name |
+| --- | --- |
+| Exports | `PrintJobHistoryExtended-print-jobs-20261227-1430.csv`, `…-database-….db`, `…-sql-dump-….sql` |
+| Only the selected jobs | `PrintJobHistoryExtended-print-jobs-selected-….csv` |
+| Example and legacy CSV | `PrintJobHistoryExtended-print-jobs-example.csv`, `…-print-history-jobs-….csv` |
+| Backup before an import | `PrintJobHistoryExtended-backup-before-import-….db`, `.sql` or `.csv` |
+| Backup before a scheme upgrade | `PrintJobHistoryExtended-backup-before-upgrade-V12-….db` or `.sql` |
 
 ## Storage
 
@@ -146,8 +194,8 @@ Snapshot images are always stored as files on this OctoPrint instance, never in 
 database, and are not shared with other instances.
 
 Before a scheme upgrade and before an import the local database file is copied in its
-folder, named by date, time and scheme version, like
-`printJobHistoryExtended-backup-20200812-0924-V12.db`.
+folder, named by scheme version, date and time, like
+`printJobHistoryExtended-backup-V12-20200812-0924.db`.
 
 ## Debugging
 

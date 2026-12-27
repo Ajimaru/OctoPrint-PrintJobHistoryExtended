@@ -142,13 +142,15 @@ def read_file_help():
     return read_storage_tab().split(label)[1].split('")) }}')[0]
 
 
+def test_the_help_of_the_database_file_tells_about_the_backups():
+    assert read_file_help().startswith("Before a scheme upgrade and before an import")
+    assert "Backupname" not in read_storage_tab()
+
+
 def test_the_backup_example_is_named_like_a_real_backup(plugin, tmp_path):
     backup = Path(plugin._databaseManager.backupDatabaseFile(str(tmp_path)))
 
-    text = read_file_help()
-    assert text.startswith("Before a scheme upgrade and before an import")
-    example = text.split()[-1]
+    example = read_file_help().split()[-1]
     # Same name but for the scheme version and the time.
-    pattern = re.compile(r"\d{8}-\d{4}-V\d+")
+    pattern = re.compile(r"V\d+-\d{8}-\d{4}")
     assert pattern.sub("*", example) == pattern.sub("*", backup.name)
-    assert "Backupname" not in read_storage_tab()

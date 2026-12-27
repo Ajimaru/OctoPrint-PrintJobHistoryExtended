@@ -252,7 +252,6 @@ def test_sample_csv(plugin, request_context, allowed):
         response = call(plugin, "get_sampleCSV")
 
     assert "OllisBenchy.gcode" in text(response)
-    assert "SAMPLE" in response.headers["Content-Disposition"]
 
 
 class RecordingThread:
@@ -310,32 +309,34 @@ def run_import(plugin, path, mode):
 
 
 @pytest.mark.parametrize(
-    "mode, expected_jobs, wording",
+    "mode, imported, skipped",
     [
-        (SettingsKeys.KEY_IMPORTCSV_MODE_APPEND, 4, "append"),
-        (SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE, 2, "fully replaced"),
+        (SettingsKeys.KEY_IMPORTCSV_MODE_APPEND, 1, 1),
+        (SettingsKeys.KEY_IMPORTCSV_MODE_REPLACE, 2, 0),
     ],
 )
-def test_csv_round_trip_import(plugin, store_job, tmp_path, mode, expected_jobs, wording):
+def test_csv_round_trip_import(plugin, store_job, tmp_path, mode, imported, skipped):
     # a job with the bed temperature only, and one with two tools
     store_job(
         fileName="One.gcode", start="10.03.2024 10:00", temperatures=(("bed", 60.0),)
     )
-    store_job(
+    second = store_job(
         fileName="Two.gcode",
         start="11.03.2024 10:00",
         temperatures=(("bed", 55.0), ("tool0", 210.0), ("tool1", 205.0)),
     )
     path = tmp_path / "export.csv"
     export_csv(plugin, path)
+    plugin._databaseManager.deletePrintJob(second)
 
     status_message = run_import(plugin, path, mode)
 
     assert status_message["importStatus"] == "finished"
-    assert wording in status_message["successMessages"]
+    assert status_message["importedPrintJobCount"] == imported
+    assert status_message["skippedExistingCount"] == skipped
     assert status_message["errorCollection"] == []
     allJobs = plugin._databaseManager.loadAllPrintJobs()
-    assert len(allJobs) == expected_jobs
+    assert len(allJobs) == 2
     assert os.path.exists(status_message["backupFilePath"])
     temperatures = {
         (
@@ -371,9 +372,6 @@ def test_csv_import_stops_on_parse_errors(plugin, tmp_path):
 
     status_message = run_import(plugin, path, SettingsKeys.KEY_IMPORTCSV_MODE_APPEND)
 
-    assert status_message["successMessages"].startswith(
-        "Some error(s) occurs during parsing"
-    )
     assert status_message["errorCollection"]
     assert plugin._databaseManager.loadAllPrintJobs() == []
 

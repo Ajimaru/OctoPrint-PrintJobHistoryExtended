@@ -90,19 +90,60 @@ function PrintJobHistoryExtendedImportDialog() {
 
     /////////////////////////////////////////////////////////////////////////////////////////////////// UPDATE TEXT
     /**
+     * Tells what an import has done.
+     *
+     * @param {Object} result - `importedPrintJobCount`, `skippedExistingCount` and
+     *     `skippedOtherInstanceCount` of the server.
+     * @param {string} importMode - `append` or `replace`.
+     * @returns {string} Result.
+     */
+    this.resultText = function (result, importMode) {
+        var texts = [
+            [
+                importMode == "replace"
+                    ? gettext(
+                          "The print jobs were replaced by %(count)s print job(s) of the file."
+                      )
+                    : gettext("%(count)s print job(s) were added."),
+                result.importedPrintJobCount
+            ]
+        ];
+        if (result.skippedExistingCount > 0) {
+            texts.push([
+                gettext("%(count)s were already there."),
+                result.skippedExistingCount
+            ]);
+        }
+        if (result.skippedOtherInstanceCount > 0) {
+            texts.push([
+                gettext("%(count)s of other printers were left out."),
+                result.skippedOtherInstanceCount
+            ]);
+        }
+        return texts
+            .map(function (text) {
+                return _.sprintf(text[0], {count: text[1]});
+            })
+            .join(" ");
+    };
+
+    /**
      * Shows a status update pushed by the server (`csvImportStatus`).
      *
-     * @param {Object} importData - Status, line number, backup paths and messages.
+     * @param {Object} importData - Status, line number, backup paths, counts and errors.
      */
     this.updateText = function (importData) {
         var errorMessage = "";
 
         if (importData.importStatus) {
-            self.importStatus(importData.importStatus);
+            self.importStatus(
+                importData.importStatus == "finished"
+                    ? gettext("finished")
+                    : gettext("running")
+            );
             switch (importData.importStatus) {
                 case "running":
                     self.currentLineNumber(importData.currenLineNumber);
-                    self.successMessages(importData.successMessages);
                     errorMessage = importData.errorCollection.join("\n");
                     self.errorMessages(errorMessage);
                     self.importInProgress(true);
@@ -112,15 +153,16 @@ function PrintJobHistoryExtendedImportDialog() {
                     self.importInProgress(false);
                     self.backupFilePath(importData.backupFilePath);
                     self.backupSnapshotFilePath(importData.backupSnapshotFilePath);
-                    self.successMessages(importData.successMessages);
+                    self.currentLineNumber("");
+                    self.successMessages(
+                        importData.errorCollection.length > 0
+                            ? gettext("No print jobs were imported.")
+                            : self.resultText(importData, importData.importMode)
+                    );
                     errorMessage = importData.errorCollection.join("\n");
                     self.errorMessages(errorMessage);
 
                     self.shouldTableReload = true;
-
-                    // enable close button in dialog
-                    //                            self.csvImportStatusDialog.modal('hide');
-                    //                            self.csvImportInProgress(false);
                     break;
                 default:
             }
