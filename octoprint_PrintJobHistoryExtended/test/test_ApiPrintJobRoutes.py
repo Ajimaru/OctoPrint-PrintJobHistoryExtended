@@ -558,6 +558,48 @@ def test_update_job_reports_a_failed_snapshot_rename(
     )
 
 
+@pytest.mark.parametrize("hasRows", [True, False])
+def test_a_job_is_changed_without_reading_from_the_database_again(
+    plugin, request_context, allowed, store_job, hasRows
+):
+    # The connection could break then, outside of what repeats a query and reports it.
+    if hasRows:
+        databaseId = store_job(costs=1.0)
+    else:
+        databaseId = PrintJobModel.create(fileName="Imported.gcode").databaseId
+    job = plugin._databaseManager.loadPrintJob(databaseId)
+
+    gone = OperationalError(2013, "Lost connection to MySQL server during query")
+    database = plugin._databaseManager.getDatabase()
+    with mock.patch.object(database, "execute_sql", side_effect=gone):
+        with request_context("PUT"):
+            plugin._updatePrintJobFromJson(job, edit(usedWeight="7.5"))
+
+    assert plugin._databaseManager.updatePrintJob(job, withTemperatures=True)
+    updated = plugin._databaseManager.loadPrintJob(databaseId)
+    assert updated.getFilamentModelByToolId("total").usedWeight == 7.5
+    assert updated.getCosts().totalCosts == pytest.approx(1.65)
+
+
+def test_the_image_keeps_its_name_when_the_change_cannot_be_read(
+    plugin, request_context, allowed, store_job
+):
+    databaseId = store_job()
+    job = plugin._databaseManager.loadPrintJob(databaseId)
+    image = plugin._cameraManager.buildSnapshotFilenameLocation(
+        CameraManager.buildSnapshotFilename(job.printStartDateTime), False
+    )
+    with open(image, "wb") as file:
+        file.write(b"png")
+
+    changed = edit(printStartDateTimeFormatted="13.03.2024 09:00")
+    with mock.patch.object(plugin, "_updatePrintJobFromJson", side_effect=ValueError):
+        with request_context("PUT", json_body=changed), pytest.raises(ValueError):
+            call(plugin, "put_printjob", str(databaseId))
+
+    assert os.path.exists(image)
+
+
 def test_force_close_edit_dialog(plugin, request_context, allowed):
     with request_context("PUT"):
         call(plugin, "put_forceCloseEditDialog")

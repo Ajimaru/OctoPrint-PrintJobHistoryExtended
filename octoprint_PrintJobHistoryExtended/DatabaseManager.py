@@ -3034,7 +3034,8 @@ class DatabaseManager:
         # return allDict
 
     def loadPrintJob(self, databaseId):
-        """Return a print job by id, or None if the id is invalid or unknown."""
+        """Return a print job by id with all its rows, or None if the id is invalid or
+        unknown."""
         databaseIdAsInt = StringUtils.transformToIntOrNone(databaseId)
         if databaseIdAsInt == None:
             self._logger.error(
@@ -3043,9 +3044,11 @@ class DatabaseManager:
                 + "' maybe not a number"
             )
             return None
-        return self._read(
-            lambda: PrintJobModel.get_or_none(databaseIdAsInt), "loadPrintJob"
+        query = PrintJobModel.select().where(PrintJobModel.databaseId == databaseIdAsInt)
+        printJobs = self._read(
+            lambda: self._materializePrintJobs(query, "loadPrintJob"), "loadPrintJob"
         )
+        return printJobs[0] if printJobs else None
 
     def deletePrintJob(self, databaseId):
         """Delete a print job with its related rows.

@@ -892,23 +892,8 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             newStartDateTime = self._readDateTimeFromJson(
                 "printStartDateTimeFormatted", jsonData, currentStartDateTime
             )
-            changed = currentStartDateTime != newStartDateTime
-            if changed:
+            if currentStartDateTime != newStartDateTime:
                 oldStartDateTimeIfChanged = currentStartDateTime
-                try:
-                    self._cameraManager.renameSnapshotFilename(
-                        oldStartDateTimeIfChanged, newStartDateTime
-                    )
-                except Exception as error:
-                    self._logger.error(error)
-                    message = str(error)
-                    self._sendDataToClient(
-                        dict(
-                            action="errorPopUp",
-                            title="could not rename snapshot image to new startdatetime",
-                            message=message,
-                        )
-                    )
 
         def imageRollbackHandler():
             if oldStartDateTimeIfChanged != None:
@@ -932,6 +917,24 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         # transfer values from ui to the model
         self._updatePrintJobFromJson(printJobModel, jsonData)
+
+        # Only now, right before it is stored: if anything goes wrong earlier, nobody
+        # would give the image its old name back.
+        if oldStartDateTimeIfChanged != None:
+            try:
+                self._cameraManager.renameSnapshotFilename(
+                    oldStartDateTimeIfChanged, newStartDateTime
+                )
+            except Exception as error:
+                self._logger.error(error)
+                message = str(error)
+                self._sendDataToClient(
+                    dict(
+                        action="errorPopUp",
+                        title="could not rename snapshot image to new startdatetime",
+                        message=message,
+                    )
+                )
 
         if databaseId == "null":
             isStored = self._databaseManager.insertPrintJob(printJobModel) != None
