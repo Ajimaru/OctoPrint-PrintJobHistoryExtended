@@ -418,29 +418,75 @@ def test_a_dump_replaces_the_jobs_in_the_database(plugin, store_job, external):
     assert job_names(plugin, external) == [OTHER, OWN]
 
 
-@pytest.mark.parametrize(
-    "look", ["testDatabaseConnection", "loadDatabaseMetaInformations"]
-)
-def test_a_server_that_never_answers_is_given_up(plugin, look):
+def look_at(plugin, look, port, name="history"):
+    """The reason why a database on this computer cannot be looked at."""
     settings = DatabaseManager.DatabaseSettings()
     settings.useExternal = True
     settings.type = "mysql"
     settings.host = "127.0.0.1"
-    settings.name = settings.user = settings.password = "history"
+    settings.port = port
+    settings.name = name
+    settings.user = settings.password = "history"
+    outcome = getattr(plugin._databaseManager, look)(settings)
+    if look == "testDatabaseConnection":
+        return outcome
+    assert outcome["success"] is False
+    return outcome["errorMessage"]
+
+
+LOOKS = pytest.mark.parametrize(
+    "look", ["testDatabaseConnection", "loadDatabaseMetaInformations"]
+)
+
+
+@LOOKS
+def test_a_closed_port_is_named_as_the_reason(plugin, look, caplog):
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        port = server.getsockname()[1]
+
+    reason = look_at(plugin, look, port)
+
+    assert reason == "Could not reach the database server. Check host and port."
+    # The details are only in the log.
+    assert "127.0.0.1" in caplog.text
+
+
+@LOOKS
+@pytest.mark.parametrize("name", ["", None])
+def test_a_missing_name_is_named_as_the_reason(plugin, look, name):
+    assert look_at(plugin, look, 3306, name) == "The name of the database is missing."
+
+
+@pytest.mark.parametrize(
+    "look, reason",
+    [
+        (
+            "testDatabaseConnection",
+            "Could not connect to the database. See octoprint.log for details.",
+        ),
+        ("loadDatabaseMetaInformations", "Could not read external database meta data."),
+    ],
+)
+def test_an_unknown_reason_is_only_in_the_log(plugin, look, reason, caplog):
+    refuse = mock.Mock(side_effect=ValueError("secret detail"))
+    with mock.patch.object(plugin._databaseManager, "_buildConnectionToLook", refuse):
+        assert look_at(plugin, look, 3306) == reason
+
+    assert "secret detail" in caplog.text
+
+
+@LOOKS
+def test_a_server_that_never_answers_is_given_up(plugin, look):
     outcome = []
-
-    def run():
-        outcome.append(getattr(plugin._databaseManager, look)(settings))
-
     limits = {"LOOK_CONNECT_TIMEOUT": 0.2, "LOOK_READ_TIMEOUT": 0.2}
     with socket.create_server(("127.0.0.1", 0)) as silent:
-        settings.port = silent.getsockname()[1]
+        port = silent.getsockname()[1]
         with mock.patch.multiple(databaseModule, **limits):
-            thread = threading.Thread(target=run, daemon=True)
+            thread = threading.Thread(
+                target=lambda: outcome.append(look_at(plugin, look, port)), daemon=True
+            )
             thread.start()
             thread.join(5)
             assert not thread.is_alive()
 
-    assert outcome[0]
-    if look == "loadDatabaseMetaInformations":
-        assert outcome[0]["success"] is False
+    assert outcome == ["The database server did not answer in time."]

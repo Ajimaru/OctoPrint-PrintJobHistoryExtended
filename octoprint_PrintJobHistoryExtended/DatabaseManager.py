@@ -41,6 +41,9 @@ from octoprint_PrintJobHistoryExtended.common import (
     SQLDump,
     StringUtils,
 )
+from octoprint_PrintJobHistoryExtended.common.ErrorMessages import (
+    classifyConnectionError,
+)
 from octoprint_PrintJobHistoryExtended.common.ImportRefusedError import (
     ImportRefusedError,
 )
@@ -1273,9 +1276,8 @@ class DatabaseManager:
             testDatabase.close()
         except Exception as e:
             self._logger.warning("Test database-connection failed: " + str(e))
-            errorMessage = (
-                "Failed to connect to the database. Please verify the "
-                "settings and server availability."
+            errorMessage = classifyConnectionError(
+                e, "Could not connect to the database. See octoprint.log for details."
             )
         return errorMessage
 
@@ -1405,7 +1407,9 @@ class DatabaseManager:
                 ) = self._readSchemeVersionAndJobCounts(externalSettings)
             except Exception as e:
                 result["success"] = False
-                result["errorMessage"] = "Could not read external database meta data."
+                result["errorMessage"] = classifyConnectionError(
+                    e, "Could not read external database meta data."
+                )
                 self._logger.warning(
                     "Could not read external database meta data: " + str(e)
                 )

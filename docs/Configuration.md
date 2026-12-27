@@ -183,6 +183,9 @@ database only the print jobs stored under the saved name of this instance are de
 of other names stay, also the ones from before a rename. Two OctoPrints with the same name
 are one instance to the database: deleting removes the print jobs of both.
 
+**Test Connection** says why a connection fails, such as a wrong password, an unknown host or
+a database that does not exist. What the server answered is in `octoprint.log`.
+
 Copying needs a successful **Test Connection** first and adds the local print jobs to those
 already there; jobs that are already there are skipped. The button stays off, and the tab
 says why, while the external database holds print jobs of this instance name: delete them
