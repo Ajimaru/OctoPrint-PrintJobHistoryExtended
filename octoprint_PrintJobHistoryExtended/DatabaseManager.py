@@ -129,6 +129,10 @@ SAFE_SQL_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 MODELS = [PluginMetaDataModel, PrintJobModel, FilamentModel, TemperatureModel, CostModel]
 
 
+class _PrintJobGoneError(Exception):
+    """The print job to change is not in the database anymore."""
+
+
 def filamentsForStatistic(filaments):
     """Filament entries of one job to count in the statistic.
 
@@ -2530,8 +2534,9 @@ class DatabaseManager:
     def _savePrintJob(self, printJobModel, withTemperatures, patience=0):
         """Save a print job with its filaments and costs, all of them or nothing."""
         giveUpAt = time.monotonic() + patience
+        isNew = printJobModel.databaseId is None
         # A new print job may go to a database selected meanwhile, a stored one may not.
-        token = None if printJobModel.databaseId is None else self._databaseToken
+        token = None if isNew else self._databaseToken
 
         def readRows():
             rows = [*printJobModel.getFilamentModels()]
@@ -2553,6 +2558,12 @@ class DatabaseManager:
             for model in new:
                 model.databaseId = None
             self._saveRow(database, printJobModel)
+            # Asked after the UPDATE: from then on nobody else can delete the row. What
+            # the UPDATE counts does not tell, MySQL leaves out rows that stay the same.
+            if not isNew and not PrintJobModel.select().where(
+                PrintJobModel.databaseId == printJobModel.databaseId
+            ).exists(database):
+                raise _PrintJobGoneError()
             for row in rows:
                 row.printJob = printJobModel
                 self._saveRow(database, row)
@@ -2634,17 +2645,26 @@ class DatabaseManager:
             # them. Leaving them out there silently dropped every temperature edit.
             self._savePrintJob(printJobModel, withTemperatures)
         except Exception as e:
-            self._logger.exception("Could not update printJob into database:" + str(e))
+            if isinstance(e, _PrintJobGoneError):
+                self._logger.warning(
+                    "Could not update printJob '%s', it was deleted meanwhile",
+                    printJobModel.databaseId,
+                )
+                message = "PrintJob not in database anymore!"
+            else:
+                self._logger.exception(
+                    "Could not update printJob into database:" + str(e)
+                )
+                message = (
+                    "Could not update the printjob ('"
+                    + str(printJobModel.fileName)
+                    + "') into the database. See OctoPrint.log for details!"
+                )
             # The parameter is optional, so calling it unconditionally would raise a
             # TypeError that hides the actual database error.
             if rollbackHandler != None:
                 rollbackHandler()
-            self.sendErrorMessageToClient(
-                "PJH-DatabaseManager",
-                "Could not update the printjob ('"
-                + str(printJobModel.fileName)
-                + "') into the database. See OctoPrint.log for details!",
-            )
+            self.sendErrorMessageToClient("PJH-DatabaseManager", message)
             return False
         return True
 

@@ -473,6 +473,35 @@ def changed_job(plugin, store_job, external):
     return job
 
 
+def test_a_change_of_a_job_deleted_meanwhile_is_reported(
+    plugin, changed_job, external, popup
+):
+    undo = mock.Mock()
+    assert plugin._databaseManager.deletePrintJob(changed_job.databaseId)
+
+    # Its new temperature must not stay behind without it.
+    assert not plugin._databaseManager.updatePrintJob(
+        changed_job, undo, withTemperatures=True
+    )
+
+    undo.assert_called_once()
+    popup.assert_called_once_with(
+        "PJH-DatabaseManager", "PrintJob not in database anymore!"
+    )
+    assert job_names(plugin, external) == []
+    for model in (FilamentModel, TemperatureModel, CostModel):
+        assert model.select().count() == 0
+
+
+def test_saving_a_job_without_a_change_is_a_success(plugin, store_job, external, popup):
+    # MySQL counts only the rows that an UPDATE really changed.
+    use(plugin, external)
+    job = plugin._databaseManager.loadPrintJob(store_job(costs=1.0))
+
+    assert plugin._databaseManager.updatePrintJob(job, withTemperatures=True)
+    popup.assert_not_called()
+
+
 def test_a_job_with_unknown_values_can_be_changed(
     plugin, store_job, external, request_context, popup
 ):
