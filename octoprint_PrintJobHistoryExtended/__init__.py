@@ -3579,6 +3579,10 @@ class PrintJobHistoryExtendedPlugin(
         """Save the settings and reconnect when the database settings changed."""
         databaseSettingsBefore = str(self._buildDatabaseSettingsFromPluginSettings())
 
+        nameKey = SettingsKeys.SETTINGS_KEY_INSTANCE_NAME
+        if nameKey in data:
+            data[nameKey] = (data[nameKey] or "").strip()
+
         # default save function
         octoprint.plugin.SettingsPlugin.on_settings_save(self, data)
 
@@ -3588,9 +3592,8 @@ class PrintJobHistoryExtendedPlugin(
         )
         self._databaseManager.showSQLLogging(sqlLoggingEnabled)
 
-        self._databaseManager.setInstanceName(
-            self._settings.get([SettingsKeys.SETTINGS_KEY_INSTANCE_NAME])
-        )
+        # A name that was cleared is derived again, jobs are never stored without one.
+        self._databaseManager.setInstanceName(self._resolveInstanceName())
 
         # Reconnect when the database configuration changed, so the user does not have to
         # restart the server after entering the connection details.

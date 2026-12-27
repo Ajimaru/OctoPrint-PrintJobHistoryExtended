@@ -23,6 +23,7 @@ from peewee import (
     InterfaceError,
     MySQLDatabase,
     OperationalError,
+    SchemaManager,
     SqliteDatabase,
     chunked,
     fn,
@@ -67,6 +68,13 @@ MATERIALIZE_WARNING_THRESHOLD = 20000
 # for ever.
 POOL_MAX_CONNECTIONS = 16
 POOL_WAIT_TIMEOUT_IN_SECONDS = 10
+
+# Seconds to wait for a database that is only looked at, e.g. by the connection test.
+LOOK_CONNECT_TIMEOUT = 5
+LOOK_READ_TIMEOUT = 15
+
+# Print jobs named in one DELETE, so a long history does not exceed what fits into one.
+DELETE_BATCH_SIZE = 100
 
 LOST_CONNECTION_ERROR_CODES = (2006, 2013, 2055)
 LOST_CONNECTION_MESSAGES = ("server has gone away", "lost connection", "broken pipe")
@@ -1100,6 +1108,27 @@ class DatabaseManager:
             charset="utf8mb4",
         )
 
+    def _buildConnectionToLook(self, databaseSettings):
+        """Create a connection to look at a database, e.g. to test it.
+
+        It gives up on a port that accepts connections but never answers, which would
+        otherwise keep the request waiting for ever.
+        """
+        database = self._buildDatabaseConnection(databaseSettings, pooled=False)
+        if isinstance(database, MySQLDatabase):
+            database.connect_params.update(
+                connect_timeout=LOOK_CONNECT_TIMEOUT, read_timeout=LOOK_READ_TIMEOUT
+            )
+        return database
+
+    @staticmethod
+    def _isLocalFileMissing(databaseSettings):
+        """Whether the settings describe a local database that does not exist yet;
+        connecting would make an empty file."""
+        return databaseSettings.useExternal == False and not os.path.isfile(
+            databaseSettings.fileLocation
+        )
+
     def connectToDatabase(self, sendErrorPopUp=True):
         """(Re)build the connection from the current settings and bind the models to
         it."""
@@ -1158,13 +1187,17 @@ class DatabaseManager:
             # A dead connection may refuse to close cleanly - it is gone either way.
             self._logger.debug("Could not release the thread's connection: " + str(e))
 
-    def isExternalDatabase(self):
-        """Return whether an external database is in use."""
-        return self._databaseSettings.useExternal == True
-
     def isSchemeUpgradeNeeded(self):
         """Return whether the database schema needs an upgrade."""
         return self._schemeUpgradeNeeded
+
+    def _localDatabaseSettings(self):
+        """The settings of the local database file, whichever database is in use."""
+        localSettings = copy.copy(self._databaseSettings)
+        localSettings.useExternal = False
+        localSettings.type = SettingsKeys.KEY_DATABASE_TYPE_SQLITE
+        localSettings.fileLocation = self._databaseFileLocation
+        return localSettings
 
     def getDatabaseSettings(self):
         """Return a copy of the database settings."""
@@ -1195,8 +1228,10 @@ class DatabaseManager:
         # and nothing is stored on self, so the live connection is untouched even on
         # failure.
         errorMessage = None
+        if self._isLocalFileMissing(databaseSettings):
+            return None
         try:
-            testDatabase = self._buildDatabaseConnection(databaseSettings, pooled=False)
+            testDatabase = self._buildConnectionToLook(databaseSettings)
             testDatabase.connect(reuse_if_open=True)
             testDatabase.close()
         except Exception as e:
@@ -1218,13 +1253,15 @@ class DatabaseManager:
         """
         schemeVersion = None
         jobCount = None
+        if self._isLocalFileMissing(databaseSettings):
+            return (schemeVersion, jobCount)
 
         metaDataTableName = self._assertSafeSQLIdentifier(
             PluginMetaDataModel._meta.table_name
         )
         printJobTableName = self._assertSafeSQLIdentifier(PrintJobModel._meta.table_name)
 
-        database = self._buildDatabaseConnection(databaseSettings, pooled=False)
+        database = self._buildConnectionToLook(databaseSettings)
         try:
             database.connect(reuse_if_open=True)
 
@@ -1267,7 +1304,7 @@ class DatabaseManager:
         databaseSettings: candidate external settings to probe, or None to use the stored
             ones.
 
-        This runs on every page load, concurrently with ordinary history queries in other
+        This runs when the settings are opened, concurrently with history queries in other
         worker threads, so it must never rebind the global models. See
         _readSchemeVersionAndJobCount.
         """
@@ -1289,16 +1326,15 @@ class DatabaseManager:
         )
 
         # --- local SQLite
-        localSettings = copy.copy(currentSettings)
-        localSettings.useExternal = False
-        localSettings.type = SettingsKeys.KEY_DATABASE_TYPE_SQLITE
-        localSettings.fileLocation = self._databaseFileLocation
         try:
             (result["localSchemeVersion"], result["localJobCount"]) = (
-                self._readSchemeVersionAndJobCount(localSettings)
+                self._readSchemeVersionAndJobCount(self._localDatabaseSettings())
             )
         except Exception as e:
             self._logger.warning("Could not read local database meta data: " + str(e))
+            if externalSettings.useExternal == False:
+                result["success"] = False
+                result["errorMessage"] = "Could not read the local database."
 
         # --- external database, only when one is configured
         if externalSettings.useExternal == True:
@@ -1477,7 +1513,8 @@ class DatabaseManager:
 
         The copy is additive: the external database is never emptied, because it may
         already hold the print jobs of other OctoPrint instances. Only the tables that do
-        not exist yet are created.
+        not exist yet are created. Jobs that are already there are skipped: those recorded
+        under a former name of this instance stay when its print jobs are deleted.
 
         Deliberately NOT wrapped in _connectionScope: this manages its own connections and
         swaps self._database while it runs, so a scope would capture and close the wrong
@@ -1489,6 +1526,7 @@ class DatabaseManager:
             "success": False,
             "errorMessage": None,
             "copiedJobCount": 0,
+            "skippedJobCount": 0,
             "totalJobCountAfterCopy": None,
         }
 
@@ -1497,11 +1535,7 @@ class DatabaseManager:
 
         try:
             # ---------- phase A: read everything from the local SQLite database
-            localSettings = copy.copy(backupDatabaseSettings)
-            localSettings.useExternal = False
-            localSettings.type = SettingsKeys.KEY_DATABASE_TYPE_SQLITE
-            localSettings.fileLocation = self._databaseFileLocation
-            self._databaseSettings = localSettings
+            self._databaseSettings = self._localDatabaseSettings()
 
             if self.connectToDatabase(sendErrorPopUp=False) == False:
                 result["errorMessage"] = "Could not connect to the local database."
@@ -1566,22 +1600,17 @@ class DatabaseManager:
                     value=CURRENT_DATABASE_SCHEME_VERSION,
                 )
 
-            # Refuse a second copy from the same instance: the jobs carry no stable
-            # external id, so copying again would simply duplicate all of them.
-            existingOwnJobCount = (
-                PrintJobModel.select()
-                .where(PrintJobModel.instanceName == self._instanceName)
-                .count()
-            )
-            if existingOwnJobCount > 0:
+            # Two instances with the same name would mix their print jobs.
+            ownJobCount = len(self._ownPrintJobIds(self._database))
+            if ownJobCount > 0:
                 result["errorMessage"] = (
-                    "The external database already contains "
-                    + str(existingOwnJobCount)
-                    + " print job(s) for instance '"
+                    "The external database already holds "
+                    + str(ownJobCount)
+                    + " print job(s) of '"
                     + self._instanceName
-                    + "'. Copying again would "
-                    "create duplicates. Delete those jobs first if you really want to "
-                    "copy again."
+                    + "'. If they are from this OctoPrint, delete them first to copy "
+                    "again. If they are from another OctoPrint, give this one a "
+                    "different name."
                 )
                 return result
 
@@ -1589,10 +1618,14 @@ class DatabaseManager:
             # keys, so a half-finished copy would leave orphaned child rows behind.
             with self._database.atomic():
                 printJobIdMapping = {}
+                existingJobs = self._readJobIdentities(self._database)
                 for jobDict in allJobs:
                     oldDatabaseId = jobDict.pop("databaseId")
                     if StringUtils.isEmpty(jobDict.get("instanceName")) == True:
                         jobDict["instanceName"] = self._instanceName
+                    if self._isJobAmong(existingJobs, jobDict):
+                        result["skippedJobCount"] += 1
+                        continue
                     newDatabaseId = PrintJobModel.insert(jobDict).execute()
                     printJobIdMapping[oldDatabaseId] = newDatabaseId
 
@@ -1607,7 +1640,7 @@ class DatabaseManager:
                         oldPrintJobId = childRow.get("printJob")
                         if oldPrintJobId not in printJobIdMapping:
                             # Orphaned row in the source database, nothing to attach it
-                            # to.
+                            # to, or its job was skipped.
                             continue
                         childRow["printJob"] = printJobIdMapping[oldPrintJobId]
                         remappedRows.append(childRow)
@@ -1648,6 +1681,40 @@ class DatabaseManager:
 
         return result
 
+    @staticmethod
+    def _readJobIdentities(database):
+        """What tells the print jobs in a database apart: name of the instance and of the
+        file, and the second the print started."""
+        rows = PrintJobModel.select(
+            PrintJobModel.instanceName,
+            PrintJobModel.fileName,
+            PrintJobModel.printStartDateTime,
+        ).tuples()
+        return {
+            (instanceName, fileName, DatabaseManager._withoutFraction(start))
+            for instanceName, fileName, start in rows.execute(database)
+        }
+
+    @staticmethod
+    def _isJobAmong(identities, jobDict):
+        """Whether a print job is among those of _readJobIdentities()."""
+        start = DatabaseManager._withoutFraction(jobDict["printStartDateTime"])
+        starts = [start]
+        if isinstance(start, datetime.datetime):
+            # MySQL stores whole seconds, some servers round a fraction up.
+            starts.append(start + datetime.timedelta(seconds=1))
+        return any(
+            (jobDict["instanceName"], jobDict["fileName"], candidate) in identities
+            for candidate in starts
+        )
+
+    @staticmethod
+    def _withoutFraction(value):
+        # SQLite hands a time it cannot read out as text.
+        if isinstance(value, datetime.datetime):
+            return value.replace(microsecond=0)
+        return value
+
     def getDatabase(self):
         """Return the peewee database object."""
         return self._database
@@ -1657,9 +1724,94 @@ class DatabaseManager:
         return self._databaseFileLocation
 
     def reCreateDatabase(self):
-        """Drop all tables and create them again."""
+        """Drop all tables of the database in use and create them again."""
         self._logger.info("ReCreating Database")
         self._createDatabase(True)
+
+    def reCreateLocalDatabase(self):
+        """Empty the local database file, whichever database is in use.
+
+        Returns:
+            A dict with ``success`` and ``errorMessage``.
+        """
+        result = {"success": False, "errorMessage": None}
+        try:
+            database = self._buildDatabaseConnection(self._localDatabaseSettings())
+            with database.connection_context(), database.atomic():
+                # drop_tables() and create_tables() would act on the database the models
+                # are bound to, which is the one in use.
+                for model in reversed(MODELS):
+                    SchemaManager(model, database).drop_all()
+                for model in MODELS:
+                    SchemaManager(model, database).create_all()
+                PluginMetaDataModel.insert(
+                    key=PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION,
+                    value=CURRENT_DATABASE_SCHEME_VERSION,
+                ).execute(database)
+            result["success"] = True
+            self._logger.info("Local database emptied")
+        except Exception as e:
+            result["errorMessage"] = "Could not empty the local database."
+            self._logger.exception(e)
+        return result
+
+    def _ownPrintJobIds(self, database):
+        """Ids of this instance's print jobs in a database.
+
+        The names are compared here as well: to MySQL they are the same when they differ
+        only in case, accents or trailing spaces, but those are other instances.
+        """
+        rows = (
+            PrintJobModel.select(PrintJobModel.databaseId, PrintJobModel.instanceName)
+            .where(PrintJobModel.instanceName == self._instanceName)
+            .tuples()
+            .execute(database)
+        )
+        return [databaseId for databaseId, name in rows if name == self._instanceName]
+
+    def deleteOwnPrintJobs(self, databaseSettings):
+        """Delete this instance's print jobs from an external database.
+
+        The database may be shared, so the jobs of other instances stay. The connection
+        is not bound to the models: requests running meanwhile keep using the database in
+        use.
+
+        Args:
+            databaseSettings: Settings of the external database.
+
+        Returns:
+            A dict with ``success``, ``errorMessage`` and ``deletedJobCount``.
+        """
+        result = {"success": False, "errorMessage": None, "deletedJobCount": 0}
+        if StringUtils.isEmpty(self._instanceName):
+            result["errorMessage"] = "This OctoPrint instance has no name."
+            return result
+
+        try:
+            database = self._buildDatabaseConnection(databaseSettings, pooled=False)
+            with database.connection_context(), database.atomic():
+                ownJobIds = self._ownPrintJobIds(database)
+                for ids in chunked(ownJobIds, DELETE_BATCH_SIZE):
+                    for key in (
+                        FilamentModel.printJob,
+                        TemperatureModel.printJob,
+                        CostModel.printJob,
+                        PrintJobModel.databaseId,
+                    ):
+                        key.model.delete().where(key.in_(ids)).execute(database)
+            result["deletedJobCount"] = len(ownJobIds)
+            result["success"] = True
+            self._logger.info(
+                "Deleted %s print jobs of '%s' from the external database",
+                len(ownJobIds),
+                self._instanceName,
+            )
+        except Exception as e:
+            result["errorMessage"] = (
+                "Could not delete the print jobs from the external database."
+            )
+            self._logger.exception(e)
+        return result
 
     def insertPrintJob(self, printJobModel):
         """Insert a new print job with its filament, costs and temperatures."""

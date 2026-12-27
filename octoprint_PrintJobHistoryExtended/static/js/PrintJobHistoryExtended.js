@@ -567,9 +567,18 @@ $(function () {
         self.snapshotFileLocation = ko.observable();
 
         // database backend / external database
-        self.databaseConnectionTestResult = ko.observable("");
-        self.databaseConnectionTestSuccess = ko.observable(true);
+        // outcome of the last test or action, shown next to its target: "internal" or
+        // "external" for a database, "scheme" for the scheme upgrade
+        self.databaseResult = ko.observable({target: "", success: true, text: ""});
         self.databaseBusy = ko.observable(false);
+        self.databaseLoading = ko.observable(false);
+        self.databaseTestInProgress = ko.observable(false);
+        // copying to the external database needs a connection test that went well
+        self.databaseExternalTested = ko.observable(false);
+        // Counts up with every request about the databases and every change of the settings
+        // they depend on: an answer to an older one is not shown.
+        var databaseRevision = 0;
+        self.databaseInstanceName = ko.observable("");
         self.databaseSchemeVersionFromPlugin = ko.observable("-");
         self.databaseLocalSchemeVersion = ko.observable("-");
         self.databaseLocalJobCount = ko.observable("-");
@@ -663,30 +672,107 @@ $(function () {
             return webcam != null ? webcam.displayName : "";
         });
 
-        /** Deletes all print jobs after asking. */
-        self.deleteDatabaseAction = function () {
-            var confirmMessage = gettext(
-                "Do you really want to delete all Print Job History data?"
+        /**
+         * Shows the outcome of a database action next to what it is about.
+         *
+         * @param {string} target - `internal`, `external` or `scheme`.
+         * @param {boolean} success - Green when true, else red.
+         * @param {string} text - Text; empty clears the last one.
+         */
+        self.showDatabaseResult = function (target, success, text) {
+            self.databaseResult({target: target, success: success, text: text});
+        };
+
+        /** Clears what is known of the database described in the dialog. */
+        self.forgetDatabaseResult = function () {
+            databaseRevision += 1;
+            self.databaseExternalTested(false);
+            self.showDatabaseResult("", true, "");
+        };
+
+        /**
+         * Deletes the print jobs in a database after asking.
+         *
+         * @param {string} databaseType - `internal` empties the local database, `external`
+         *     deletes the print jobs of this instance.
+         */
+        self.deleteDatabaseAction = function (databaseType) {
+            var message = gettext(
+                "All print jobs in the local database will be deleted. This cannot be undone."
             );
-            if (self.pluginSettings.useExternal() == true) {
-                // A shared external database holds the history of every connected instance.
-                confirmMessage = _.sprintf(
+            if (databaseType == "external") {
+                message = _.sprintf(
                     gettext(
-                        "WARNING: an external database is in use.\n\n" +
-                            "This deletes the print jobs of ALL OctoPrint instances connected to " +
-                            "%(database)s, not just this one.\n\n" +
-                            "Do you really want to continue?"
+                        "All print jobs of %(instance)s in the external database %(database)s will be deleted, also those of another OctoPrint with the same name. Print jobs of other names are kept. This cannot be undone."
                     ),
-                    {database: self.pluginSettings.databaseName()}
+                    {
+                        instance: "<b>" + _.escape(self.databaseInstanceName()) + "</b>",
+                        database:
+                            "<b>" + _.escape(self.pluginSettings.databaseName()) + "</b>"
+                    }
                 );
             }
-            var result = confirm(confirmMessage);
-            if (result == true) {
-                self.apiClient.callDeleteDatabase(function () {
+            showConfirmationDialog({
+                title: gettext("Delete print jobs"),
+                message: message,
+                question: gettext("Do you really want to delete them?"),
+                cancel: gettext("Keep print jobs"),
+                proceed: gettext("Delete print jobs"),
+                proceedClass: "danger",
+                nofade: true,
+                onproceed: function () {
+                    deleteDatabase(databaseType);
+                }
+            });
+        };
+
+        /**
+         * Deletes the print jobs in a database and shows the outcome.
+         *
+         * @param {string} databaseType - `internal` or `external`.
+         */
+        var deleteDatabase = function (databaseType) {
+            self.databaseBusy(true);
+            self.showDatabaseResult(databaseType, true, "");
+            self.apiClient.callDeleteDatabase(
+                databaseType,
+                self.buildDatabaseSettings(),
+                function (responseData) {
+                    self.databaseBusy(false);
+                    var metaData = responseData.metadata;
+                    var message = gettext("The print jobs were deleted.");
+                    if (metaData.success != true) {
+                        message = _.sprintf(gettext("Deleting failed: %(error)s"), {
+                            error: metaData.errorMessage
+                        });
+                    } else if (metaData.deletedJobCount != null) {
+                        message = _.sprintf(
+                            ngettext(
+                                "Deleted %(count)s print job.",
+                                "Deleted %(count)s print jobs.",
+                                metaData.deletedJobCount
+                            ),
+                            {count: metaData.deletedJobCount}
+                        );
+                    }
+                    self.showDatabaseResult(
+                        databaseType,
+                        metaData.success == true,
+                        message
+                    );
                     self.printJobHistoryExtendedTableHelper.reloadItems();
-                    self.loadDatabaseMetaData();
-                });
-            }
+                    self.refreshDatabaseMetaData();
+                    self.loadKnownInstances();
+                },
+                function () {
+                    self.databaseBusy(false);
+                    self.showDatabaseResult(
+                        databaseType,
+                        false,
+                        gettext("Deleting failed. See OctoPrint.log for details.")
+                    );
+                }
+            );
         };
 
         /**
@@ -707,24 +793,30 @@ $(function () {
         };
 
         /**
-         * reportOutcome is false when the metadata is just being refreshed in the background,
-         * so opening the settings does not leave a "Connection successful." the user never asked for.
+         * Shows scheme versions and job counts of the databases.
          *
-         * @param {Object} metaData - Scheme versions and job counts.
-         * @param {boolean} reportOutcome - Show the connection result.
+         * @param {Object} metaData - Answer of the database routes.
+         * @param {number} revision - `databaseRevision` when it was asked for.
+         * @returns {boolean} Whether it still is about the database in the dialog.
          */
-        self.handleDatabaseMetaDataResponse = function (metaData, reportOutcome) {
-            self.databaseBusy(false);
-            if (metaData == null) {
-                return;
+        self.handleDatabaseMetaDataResponse = function (metaData, revision) {
+            // a failed connection test has no numbers, those of the local file still stand
+            if (metaData.schemeVersionFromPlugin != null) {
+                self.databaseInstanceName(metaData.instanceName);
+                self.databaseSchemeVersionFromPlugin(metaData.schemeVersionFromPlugin);
+                self.databaseLocalSchemeVersion(
+                    metaData.localSchemeVersion == null
+                        ? "-"
+                        : metaData.localSchemeVersion
+                );
+                self.databaseLocalJobCount(
+                    metaData.localJobCount == null ? "-" : metaData.localJobCount
+                );
+                self.databaseSchemeUpgradeNeeded(metaData.schemeUpgradeNeeded == true);
             }
-            self.databaseSchemeVersionFromPlugin(metaData.schemeVersionFromPlugin);
-            self.databaseLocalSchemeVersion(
-                metaData.localSchemeVersion == null ? "-" : metaData.localSchemeVersion
-            );
-            self.databaseLocalJobCount(
-                metaData.localJobCount == null ? "-" : metaData.localJobCount
-            );
+            if (revision != databaseRevision) {
+                return false;
+            }
             self.databaseExternalSchemeVersion(
                 metaData.externalSchemeVersion == null
                     ? "-"
@@ -733,55 +825,109 @@ $(function () {
             self.databaseExternalJobCount(
                 metaData.externalJobCount == null ? "-" : metaData.externalJobCount
             );
-            self.databaseSchemeUpgradeNeeded(metaData.schemeUpgradeNeeded == true);
-
-            if (reportOutcome == false) {
-                // A failure still has to surface - it explains why the numbers above are empty.
-                if (metaData.success != true) {
-                    self.databaseConnectionTestSuccess(false);
-                    self.databaseConnectionTestResult(
-                        _.sprintf(gettext("Connection failed: %(error)s"), {
-                            error: metaData.errorMessage
-                        })
-                    );
-                }
-                return;
-            }
-
-            self.databaseConnectionTestSuccess(metaData.success == true);
-            if (metaData.success == true) {
-                self.databaseConnectionTestResult(gettext("Connection successful."));
-            } else {
-                self.databaseConnectionTestResult(
-                    _.sprintf(gettext("Connection failed: %(error)s"), {
-                        error: metaData.errorMessage
-                    })
-                );
-            }
+            return true;
         };
 
-        /** Refreshes scheme versions and job counts in the background. */
+        /**
+         * Shows why a database could not be reached.
+         *
+         * @param {string} target - `internal` or `external`.
+         * @param {string} errorMessage - Reason from the server.
+         */
+        var showConnectionError = function (target, errorMessage) {
+            self.showDatabaseResult(
+                target,
+                false,
+                _.sprintf(gettext("Connection failed: %(error)s"), {error: errorMessage})
+            );
+        };
+
+        /** The database selected in the dialog: `internal` or `external`. */
+        var selectedDatabase = function () {
+            return self.pluginSettings.useExternal() == true ? "external" : "internal";
+        };
+
+        /** Refreshes scheme versions and job counts of the databases in use. */
         self.loadDatabaseMetaData = function () {
-            self.apiClient.callLoadDatabaseMetaData(function (responseData) {
-                self.handleDatabaseMetaDataResponse(responseData.metadata, false);
-            });
+            databaseRevision += 1;
+            var revision = databaseRevision;
+            self.databaseLoading(true);
+            self.apiClient.callLoadDatabaseMetaData(
+                function (responseData) {
+                    self.databaseLoading(false);
+                    var metaData = responseData.metadata;
+                    var isCurrent = self.handleDatabaseMetaDataResponse(
+                        metaData,
+                        revision
+                    );
+                    // No success message, nobody asked for it. A failure explains the
+                    // missing numbers.
+                    if (isCurrent && metaData.success != true) {
+                        showConnectionError(selectedDatabase(), metaData.errorMessage);
+                    }
+                },
+                function () {
+                    self.databaseLoading(false);
+                }
+            );
         };
 
-        /** Tests the external database settings from the dialog. */
-        self.testDatabaseConnection = function () {
-            self.databaseBusy(true);
-            self.databaseConnectionTestResult(gettext("Testing connection..."));
+        /** Refreshes scheme versions and job counts of the databases in the dialog. */
+        self.refreshDatabaseMetaData = function () {
+            databaseRevision += 1;
+            var revision = databaseRevision;
             self.apiClient.callTestDatabaseConnection(
                 self.buildDatabaseSettings(),
                 function (responseData) {
-                    self.handleDatabaseMetaDataResponse(responseData.metadata, true);
+                    self.handleDatabaseMetaDataResponse(responseData.metadata, revision);
+                }
+            );
+        };
+
+        /** Tests the connection to the database selected in the dialog. */
+        self.testDatabaseConnection = function () {
+            var target = selectedDatabase();
+            self.databaseBusy(true);
+            self.databaseTestInProgress(true);
+            self.forgetDatabaseResult();
+            var revision = databaseRevision;
+
+            /** Give the buttons back. */
+            var finish = function () {
+                self.databaseBusy(false);
+                self.databaseTestInProgress(false);
+            };
+
+            self.apiClient.callTestDatabaseConnection(
+                self.buildDatabaseSettings(),
+                function (responseData) {
+                    finish();
+                    var metaData = responseData.metadata;
+                    if (!self.handleDatabaseMetaDataResponse(metaData, revision)) {
+                        return;
+                    }
+                    if (metaData.success == true) {
+                        self.databaseExternalTested(target == "external");
+                        self.showDatabaseResult(
+                            target,
+                            true,
+                            gettext("Database connection successful")
+                        );
+                    } else {
+                        showConnectionError(target, metaData.errorMessage);
+                    }
                 },
                 function () {
-                    self.databaseBusy(false);
-                    self.databaseConnectionTestSuccess(false);
-                    self.databaseConnectionTestResult(
-                        gettext("Connection test failed. See OctoPrint.log for details.")
-                    );
+                    finish();
+                    if (revision == databaseRevision) {
+                        self.showDatabaseResult(
+                            target,
+                            false,
+                            gettext(
+                                "Connection test failed. See OctoPrint.log for details."
+                            )
+                        );
+                    }
                 }
             );
         };
@@ -799,7 +945,7 @@ $(function () {
         /** Copies the local database to the external one. */
         self.confirmCopyDatabaseAction = function () {
             self.databaseBusy(true);
-            self.databaseConnectionTestResult(gettext("Copying data..."));
+            self.showDatabaseResult("external", true, "");
             self.apiClient.callCopyDatabase(
                 self.buildDatabaseSettings(),
                 function (responseData) {
@@ -807,7 +953,6 @@ $(function () {
                     $("#dialog_printJobHistoryExtended_copyDatabase").modal("hide");
                     var metaData = responseData.metadata;
                     if (metaData.success == true) {
-                        self.databaseConnectionTestSuccess(true);
                         var message = _.sprintf(
                             ngettext(
                                 "Copied %(count)s print job.",
@@ -816,6 +961,19 @@ $(function () {
                             ),
                             {count: metaData.copiedJobCount}
                         );
+                        if (metaData.skippedJobCount > 0) {
+                            message =
+                                message +
+                                " " +
+                                _.sprintf(
+                                    ngettext(
+                                        "%(count)s print job was already there.",
+                                        "%(count)s print jobs were already there.",
+                                        metaData.skippedJobCount
+                                    ),
+                                    {count: metaData.skippedJobCount}
+                                );
+                        }
                         if (metaData.totalJobCountAfterCopy != null) {
                             message =
                                 message +
@@ -829,12 +987,13 @@ $(function () {
                                     {count: metaData.totalJobCountAfterCopy}
                                 );
                         }
-                        self.databaseConnectionTestResult(message);
-                        self.loadDatabaseMetaData();
+                        self.showDatabaseResult("external", true, message);
+                        self.refreshDatabaseMetaData();
                         self.loadKnownInstances();
                     } else {
-                        self.databaseConnectionTestSuccess(false);
-                        self.databaseConnectionTestResult(
+                        self.showDatabaseResult(
+                            "external",
+                            false,
                             _.sprintf(gettext("Copy failed: %(error)s"), {
                                 error: metaData.errorMessage
                             })
@@ -844,8 +1003,9 @@ $(function () {
                 function () {
                     self.databaseBusy(false);
                     $("#dialog_printJobHistoryExtended_copyDatabase").modal("hide");
-                    self.databaseConnectionTestSuccess(false);
-                    self.databaseConnectionTestResult(
+                    self.showDatabaseResult(
+                        "external",
+                        false,
                         gettext("Copy failed. See OctoPrint.log for details.")
                     );
                 }
@@ -911,8 +1071,9 @@ $(function () {
                 self.databaseBusy(false);
                 var metaData = responseData.metadata;
                 if (metaData.success == true) {
-                    self.databaseConnectionTestSuccess(true);
-                    self.databaseConnectionTestResult(
+                    self.showDatabaseResult(
+                        "scheme",
+                        true,
                         _.sprintf(
                             gettext("Database scheme upgraded to version %(version)s."),
                             {version: metaData.schemeVersion}
@@ -921,8 +1082,9 @@ $(function () {
                     self.databaseSchemeUpgradeNeeded(false);
                     self.loadDatabaseMetaData();
                 } else {
-                    self.databaseConnectionTestSuccess(false);
-                    self.databaseConnectionTestResult(
+                    self.showDatabaseResult(
+                        "scheme",
+                        false,
                         _.sprintf(gettext("Upgrade failed: %(error)s"), {
                             error: metaData.errorMessage
                         })
@@ -933,8 +1095,9 @@ $(function () {
             /** Show that the database schema upgrade failed. */
             var handleUpgradeFailure = function () {
                 self.databaseBusy(false);
-                self.databaseConnectionTestSuccess(false);
-                self.databaseConnectionTestResult(
+                self.showDatabaseResult(
+                    "scheme",
+                    false,
                     gettext("Upgrade failed. See OctoPrint.log for details.")
                 );
             };
@@ -946,8 +1109,9 @@ $(function () {
              */
             var abortWithBackupError = function (error) {
                 self.databaseBusy(false);
-                self.databaseConnectionTestSuccess(false);
-                self.databaseConnectionTestResult(
+                self.showDatabaseResult(
+                    "scheme",
+                    false,
                     _.sprintf(
                         gettext(
                             "Backup before upgrade failed, upgrade aborted: %(error)s"
@@ -957,7 +1121,9 @@ $(function () {
                 );
             };
 
-            self.databaseConnectionTestResult(
+            self.showDatabaseResult(
+                "scheme",
+                true,
                 gettext("Creating backup before upgrade...")
             );
 
@@ -1320,6 +1486,10 @@ $(function () {
         self.onBeforeBinding = function () {
             // assign current pluginSettings
             self.pluginSettings = self.settingsViewModel.settings.plugins[PLUGIN_ID];
+            // a connection test only counts for the settings it was made with
+            ko.computed(function () {
+                return ko.toJSON(self.buildDatabaseSettings());
+            }).subscribe(self.forgetDatabaseResult);
             // the view model, not settings.webcam: that is still undefined here when the
             // first settings response has not arrived yet.
             // loginState is needed because /api/util/test demands a recent password entry.
@@ -1360,7 +1530,6 @@ $(function () {
         var loadWhatThisUserMaySee = function () {
             if (self.canChangeSettings()) {
                 self.downloadDatabaseUrl(self.apiClient.getDownloadDatabaseUrl());
-                self.loadDatabaseMetaData();
                 self.legacyMigration.loadStatus();
             }
             if (self.canView()) {
@@ -1378,6 +1547,14 @@ $(function () {
          */
         self.onUserPermissionsChanged = function () {
             loadWhatThisUserMaySee();
+        };
+
+        /** Starts the Storage tab afresh: current numbers, no old messages. */
+        self.onSettingsShown = function () {
+            self.forgetDatabaseResult();
+            // the name whose print jobs get deleted, it may have been changed and saved
+            self.databaseInstanceName("");
+            self.loadDatabaseMetaData();
         };
 
         /** Loads what the user may see and opens dialogs that waited for the binding. */

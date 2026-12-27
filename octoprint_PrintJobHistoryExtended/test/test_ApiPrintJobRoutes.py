@@ -74,7 +74,8 @@ def deny_everything(permissions):
         ("post_snapshot", ("x",), "POST"),
         ("delete_snapshot", ("x",), "DELETE"),
         ("get_download_database", (), "GET"),
-        ("delete_database", (), "DELETE"),
+        ("delete_database", ("internal",), "POST"),
+        ("delete_database", ("external",), "POST"),
     ],
 )
 def test_routes_refuse_without_permission(
@@ -503,28 +504,25 @@ def test_snapshot_upload_ignores_paths_outside_the_temp_folder(
         assert body(call(plugin, "post_snapshot", "x")) == {"snapshotFilename": "x"}
 
 
-def test_download_and_recreate_the_database(plugin, request_context, allowed, store_job):
-    store_job()
+@pytest.mark.parametrize("externalInUse", [False, True])
+def test_download_the_local_database(plugin, request_context, allowed, externalInUse):
+    plugin._databaseManager._databaseSettings.useExternal = externalInUse
 
     with request_context():
-        download = call(plugin, "get_download_database")
-        download.close()
-    with request_context("DELETE"):
-        result = body(call(plugin, "delete_database"))
+        response = call(plugin, "get_download_database")
+        response.close()
 
-    assert download.headers["Content-Disposition"].endswith("printJobHistoryExtended.db")
-    assert result == {"result": "success"}
-    assert plugin._databaseManager.loadAllPrintJobs() == []
+    assert response.status_code == 200
+    assert response.headers["Content-Disposition"].endswith("printJobHistoryExtended.db")
 
 
-def test_no_download_from_an_external_database(plugin, request_context, allowed):
-    plugin._databaseManager.isExternalDatabase = mock.Mock(return_value=True)
+def test_no_download_without_a_local_database(plugin, request_context, allowed):
+    os.remove(plugin._databaseManager.getDatabaseFileLocation())
 
     with request_context():
         response = call(plugin, "get_download_database")
 
-    assert response.status_code == 409
-    assert "mysqldump" in body(response)["error"]
+    assert response.status_code == 404
 
 
 def test_unknown_routes_are_not_reached(plugin):

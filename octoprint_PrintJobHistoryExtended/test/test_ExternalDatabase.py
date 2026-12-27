@@ -1,0 +1,398 @@
+"""Testing a database, deleting its print jobs and copying the local ones into a shared
+external database.
+
+The external database is a second SQLite file here. With PJHE_TEST_MYSQL set to
+mysql://user:password@host:port/database the tests use that server instead; its tables
+are dropped.
+"""
+
+# pylint: disable=protected-access,redefined-outer-name
+
+import inspect
+import json
+import os
+import socket
+import sys
+import threading
+from datetime import datetime
+from unittest import mock
+from urllib.parse import urlsplit
+
+import pytest
+from peewee import SqliteDatabase
+
+from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin as Plugin
+from octoprint_PrintJobHistoryExtended.DatabaseManager import (
+    CURRENT_DATABASE_SCHEME_VERSION,
+    DatabaseManager,
+)
+from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
+from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
+from octoprint_PrintJobHistoryExtended.models.PluginMetaDataModel import (
+    PluginMetaDataModel,
+)
+from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
+from octoprint_PrintJobHistoryExtended.models.TemperatureModel import TemperatureModel
+
+API = "octoprint_PrintJobHistoryExtended.api.PrintJobHistoryExtendedAPI"
+# The package offers the class under the name of its module.
+databaseModule = sys.modules[DatabaseManager.__module__]
+OWN = "Workshop"
+OTHER = "Garage"
+# The name this instance had before it was renamed.
+FORMER = "Attic"
+
+
+def use(plugin, settings):
+    """Make a database the one in use."""
+    plugin._databaseManager.assignNewDatabaseSettings(settings)
+    assert plugin._databaseManager.connectToDatabase()
+
+
+def store(plugin, store_job, *instanceNames):
+    """Store a job with filaments, a temperature and costs per name, in the database in
+    use."""
+    for instanceName in instanceNames:
+        plugin._databaseManager.setInstanceName(instanceName)
+        CostModel.create(printJob=store_job(), totalCosts=1.0)
+    plugin._databaseManager.setInstanceName(OWN)
+
+
+def job_names(plugin, settings):
+    """Instance names of the jobs in a database; checks that each has its rows."""
+    database = plugin._databaseManager._buildDatabaseConnection(settings, pooled=False)
+    with database.connection_context():
+        jobs = list(PrintJobModel.select().execute(database))
+        ids = {job.databaseId for job in jobs}
+        for model in (FilamentModel, TemperatureModel, CostModel):
+            rows = model.select().execute(database)
+            assert {row.printJob_id for row in rows} == ids
+    return sorted(job.instanceName for job in jobs)
+
+
+def names_in_use(plugin):
+    """Instance names of the jobs the plugin works with."""
+    return sorted(job.instanceName for job in plugin._databaseManager.loadAllPrintJobs())
+
+
+@pytest.fixture
+def local(plugin):
+    return plugin._databaseManager.getDatabaseSettings()
+
+
+@pytest.fixture
+def external(plugin, tmp_path, local):
+    """An empty external database, not in use yet."""
+    manager = plugin._databaseManager
+    settings = DatabaseManager.DatabaseSettings()
+    settings.useExternal = True
+    settings.type = "mysql"
+    settings.fileLocation = local.fileLocation
+    server = urlsplit(os.environ.get("PJHE_TEST_MYSQL", ""))
+    if server.hostname:
+        settings.host, settings.port = server.hostname, server.port
+        settings.user, settings.password = server.username, server.password
+        settings.name = server.path.lstrip("/")
+    else:
+        build = manager._buildDatabaseConnection
+
+        def build_from_files(databaseSettings=None, pooled=True):
+            wanted = databaseSettings or manager._databaseSettings
+            if wanted.useExternal:
+                return SqliteDatabase(str(tmp_path / "ext.db"), check_same_thread=False)
+            return build(databaseSettings, pooled)
+
+        manager._buildDatabaseConnection = build_from_files
+    use(plugin, settings)
+    # MySQL compares names without regard to case, SQLite has to be told to.
+    collation = None if server.hostname else "NOCASE"
+    with mock.patch.object(PrintJobModel.instanceName, "collation", collation):
+        manager.reCreateDatabase()
+    use(plugin, local)
+    return settings
+
+
+@pytest.fixture
+def delete(plugin, request_context, external):
+    """Call the route with the external database in the dialog; returns its answer."""
+    dialog = {
+        "useExternal": False,
+        "databaseType": external.type,
+        "databaseHost": external.host,
+        "databasePort": external.port,
+        "databaseName": external.name,
+        "databaseUser": external.user,
+        "databasePassword": external.password,
+    }
+
+    def call(databaseType):
+        with mock.patch(API + ".Permissions"), request_context("POST", json_body=dialog):
+            response = inspect.unwrap(Plugin.delete_database)(plugin, databaseType)
+        return json.loads(response.get_data(as_text=True))["metadata"]
+
+    return call
+
+
+def test_the_local_database_is_emptied(plugin, store_job, local, delete):
+    store(plugin, store_job, OWN, OTHER)
+
+    assert delete("internal") == {"success": True, "errorMessage": None}
+
+    assert names_in_use(plugin) == []
+    metaData = plugin._databaseManager.loadDatabaseMetaInformations()
+    assert metaData["localSchemeVersion"] == CURRENT_DATABASE_SCHEME_VERSION
+    store(plugin, store_job, OWN)
+    assert job_names(plugin, local) == [OWN]
+
+
+def test_emptying_the_local_database_keeps_the_external_one_in_use(
+    plugin, store_job, local, external, delete
+):
+    store(plugin, store_job, OWN)
+    use(plugin, external)
+    store(plugin, store_job, OWN, OTHER)
+
+    assert delete("internal")["success"] is True
+
+    assert job_names(plugin, local) == []
+    assert names_in_use(plugin) == [OTHER, OWN]
+    assert job_names(plugin, external) == [OTHER, OWN]
+
+
+@pytest.mark.parametrize("externalInUse", [True, False])
+def test_only_the_own_jobs_are_deleted_from_the_external_database(
+    plugin, store_job, local, external, delete, externalInUse
+):
+    store(plugin, store_job, OWN)
+    use(plugin, external)
+    store(plugin, store_job, OWN, OTHER, OWN, OTHER)
+    if not externalInUse:
+        use(plugin, local)
+
+    assert delete("external") == {
+        "success": True,
+        "errorMessage": None,
+        "deletedJobCount": 2,
+    }
+
+    assert job_names(plugin, external) == [OTHER, OTHER]
+    assert job_names(plugin, local) == [OWN]
+    assert names_in_use(plugin) == ([OTHER, OTHER] if externalInUse else [OWN])
+
+
+def test_names_that_only_look_alike_are_other_instances(
+    plugin, store_job, external, delete
+):
+    others = [OWN.lower(), OWN + " ", "Wörkshop"]
+    use(plugin, external)
+    store(plugin, store_job, OWN, *others)
+
+    assert delete("external")["deletedJobCount"] == 1
+
+    assert job_names(plugin, external) == sorted(others)
+
+
+def test_more_jobs_are_deleted_than_fit_into_one_statement(
+    plugin, store_job, external, delete
+):
+    use(plugin, external)
+    store(plugin, store_job, OTHER, *[OWN] * 3)
+
+    with mock.patch.object(databaseModule, "DELETE_BATCH_SIZE", 2):
+        assert delete("external")["deletedJobCount"] == 3
+
+    assert job_names(plugin, external) == [OTHER]
+
+
+def test_a_failure_while_emptying_the_local_database_keeps_its_jobs(
+    plugin, store_job, local, delete
+):
+    store(plugin, store_job, OWN)
+    # The scheme version is written last, once the tables are new.
+    with mock.patch.object(PluginMetaDataModel, "insert", side_effect=ValueError("full")):
+        result = delete("internal")
+
+    assert result["success"] is False
+    assert job_names(plugin, local) == [OWN]
+
+
+def test_a_failed_deletion_keeps_all_jobs(plugin, store_job, external, delete):
+    use(plugin, external)
+    store(plugin, store_job, OWN)
+    # The jobs are deleted last, after their filaments, temperatures and costs.
+    with mock.patch.object(PrintJobModel, "delete", side_effect=ValueError("locked")):
+        result = delete("external")
+
+    assert result["success"] is False
+    assert result["errorMessage"]
+    assert job_names(plugin, external) == [OWN]
+
+
+def test_an_unreachable_external_database_is_reported(plugin, external, delete):
+    refuse = mock.Mock(side_effect=ValueError("refused"))
+    with mock.patch.object(plugin._databaseManager, "_buildDatabaseConnection", refuse):
+        result = delete("external")
+
+    assert result["success"] is False
+    assert "refused" not in result["errorMessage"]
+
+
+def test_nothing_is_deleted_without_an_instance_name(plugin, store_job, external, delete):
+    use(plugin, external)
+    store(plugin, store_job, OWN)
+    plugin._databaseManager.setInstanceName("")
+
+    assert delete("external")["success"] is False
+    assert job_names(plugin, external) == [OWN]
+
+
+def test_other_databases_are_unknown(plugin, request_context):
+    with mock.patch(API + ".Permissions"), request_context("POST", json_body={}):
+        response = inspect.unwrap(Plugin.delete_database)(plugin, "all")
+
+    assert response.status_code == 404
+
+
+@pytest.fixture
+def copy(plugin, external):
+    """Copy the local print jobs into the external database; returns the outcome."""
+    return lambda: plugin._databaseManager.copyPrintJobDataToExternalDatabase(external)
+
+
+def test_the_local_jobs_are_added_to_those_of_other_instances(
+    plugin, store_job, local, external, copy
+):
+    use(plugin, external)
+    store(plugin, store_job, OTHER)
+    use(plugin, local)
+    store(plugin, store_job, OWN, FORMER, OWN)
+
+    result = copy()
+
+    assert result["success"] is True
+    assert result["copiedJobCount"] == 3
+    assert result["skippedJobCount"] == 0
+    assert result["totalJobCountAfterCopy"] == 4
+    assert job_names(plugin, external) == sorted([OWN, OWN, FORMER, OTHER])
+    assert names_in_use(plugin) == sorted([OWN, OWN, FORMER])
+
+
+def test_nothing_is_copied_while_the_own_name_has_jobs_there(
+    plugin, store_job, local, external, copy
+):
+    use(plugin, external)
+    store(plugin, store_job, OWN, OWN)
+    use(plugin, local)
+    store(plugin, store_job, OWN)
+
+    result = copy()
+
+    assert result["success"] is False
+    assert "2 print job(s) of 'Workshop'" in result["errorMessage"]
+    # They may be from another OctoPrint, deleting them is not the only way out.
+    assert "different name" in result["errorMessage"]
+    assert job_names(plugin, external) == [OWN, OWN]
+
+
+def test_a_name_that_only_looks_alike_does_not_stop_the_copy(
+    plugin, store_job, local, external, copy
+):
+    use(plugin, external)
+    store(plugin, store_job, OWN.lower())
+    use(plugin, local)
+    store(plugin, store_job, OWN)
+
+    assert copy()["success"] is True
+    assert job_names(plugin, external) == sorted([OWN, OWN.lower()])
+
+
+# MySQL keeps whole seconds: a fraction is cut off or rounded, depending on the server.
+@pytest.mark.parametrize("second", [45, 46])
+def test_copying_again_after_a_deletion_doubles_no_jobs(
+    plugin, store_job, local, external, delete, copy, second
+):
+    store(plugin, store_job, FORMER, OWN)
+    PrintJobModel.update(
+        printStartDateTime=datetime(2024, 3, 12, 14, 0, 45, 700000)
+    ).where(PrintJobModel.instanceName == FORMER).execute()
+    assert copy()["copiedJobCount"] == 2
+    use(plugin, external)
+    PrintJobModel.update(printStartDateTime=datetime(2024, 3, 12, 14, 0, second)).where(
+        PrintJobModel.instanceName == FORMER
+    ).execute()
+    use(plugin, local)
+    assert delete("external")["deletedJobCount"] == 1
+
+    result = copy()
+
+    assert (result["copiedJobCount"], result["skippedJobCount"]) == (1, 1)
+    assert job_names(plugin, external) == sorted([FORMER, OWN])
+
+
+def test_another_job_under_a_former_name_is_copied(
+    plugin, store_job, local, external, copy
+):
+    use(plugin, external)
+    store(plugin, store_job, FORMER)
+    use(plugin, local)
+    plugin._databaseManager.setInstanceName(FORMER)
+    CostModel.create(printJob=store_job(start="13.03.2024 09:00", end="13.03.2024 10:00"))
+    plugin._databaseManager.setInstanceName(OWN)
+
+    result = copy()
+
+    assert (result["copiedJobCount"], result["skippedJobCount"]) == (1, 0)
+    assert job_names(plugin, external) == [FORMER, FORMER]
+
+
+def test_a_local_file_that_does_not_exist_yet_is_not_made_by_looking(plugin, local):
+    plugin._databaseManager.closeDatabase()
+    os.remove(local.fileLocation)
+
+    assert plugin._databaseManager.testDatabaseConnection(local) is None
+    metaData = plugin._databaseManager.loadDatabaseMetaInformations(local)
+
+    assert (metaData["success"], metaData["localJobCount"]) == (True, None)
+    assert not os.path.exists(local.fileLocation)
+
+
+def test_a_broken_local_file_is_only_a_failure_when_it_is_selected(
+    plugin, local, external
+):
+    plugin._databaseManager.closeDatabase()
+    with open(local.fileLocation, "wb") as databaseFile:
+        databaseFile.write(b"no database " * 100)
+
+    metaData = plugin._databaseManager.loadDatabaseMetaInformations(local)
+    assert metaData["success"] is False
+    assert metaData["errorMessage"] == "Could not read the local database."
+
+    assert plugin._databaseManager.loadDatabaseMetaInformations(external)["success"]
+
+
+@pytest.mark.parametrize(
+    "look", ["testDatabaseConnection", "loadDatabaseMetaInformations"]
+)
+def test_a_server_that_never_answers_is_given_up(plugin, look):
+    settings = DatabaseManager.DatabaseSettings()
+    settings.useExternal = True
+    settings.type = "mysql"
+    settings.host = "127.0.0.1"
+    settings.name = settings.user = settings.password = "history"
+    outcome = []
+
+    def run():
+        outcome.append(getattr(plugin._databaseManager, look)(settings))
+
+    limits = {"LOOK_CONNECT_TIMEOUT": 0.2, "LOOK_READ_TIMEOUT": 0.2}
+    with socket.create_server(("127.0.0.1", 0)) as silent:
+        settings.port = silent.getsockname()[1]
+        with mock.patch.multiple(databaseModule, **limits):
+            thread = threading.Thread(target=run, daemon=True)
+            thread.start()
+            thread.join(5)
+            assert not thread.is_alive()
+
+    assert outcome[0]
+    if look == "loadDatabaseMetaInformations":
+        assert outcome[0]["success"] is False

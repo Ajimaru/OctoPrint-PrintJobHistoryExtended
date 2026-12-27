@@ -1039,37 +1039,41 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         """Download the local SQLite database file; requires the settings permission."""
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
-        # There is no local database file to hand out when an external database is in use.
-        if self._databaseManager.isExternalDatabase() == True:
-            return flask.make_response(
-                flask.jsonify(
-                    {
-                        "error": "An external database is in use. Back it up with the "
-                        "database "
-                        "server's own tools (e.g. mysqldump)."
-                    }
-                ),
-                409,
-            )
+        databaseFile = self._databaseManager.getDatabaseFileLocation()
+        if not os.path.isfile(databaseFile):
+            return flask.make_response("There is no local database file.", 404)
 
         return send_file(
-            self._databaseManager.getDatabaseFileLocation(),
+            databaseFile,
             mimetype="application/octet-stream",
             download_name="printJobHistoryExtended.db",
             as_attachment=True,
         )
 
     ####################################################################   DELETE DATABASE
-    @octoprint.plugin.BlueprintPlugin.route("/deleteDatabase", methods=["DELETE"])
+    @octoprint.plugin.BlueprintPlugin.route(
+        "/deleteDatabase/<string:databaseType>", methods=["POST"]
+    )
     @no_firstrun_access
-    def delete_database(self):
-        """Delete and recreate the database; requires the settings permission."""
+    def delete_database(self, databaseType):
+        """Delete the print jobs in a database; requires the settings permission.
+
+        Args:
+            databaseType: ``internal`` empties the local database, ``external`` deletes
+                this instance's print jobs from the database given in the request.
+        """
         if not Permissions.SETTINGS.can():
             return "Insufficient rights", 403
 
-        self._databaseManager.reCreateDatabase()
-
-        return flask.jsonify({"result": "success"})
+        if databaseType == "internal":
+            result = self._databaseManager.reCreateLocalDatabase()
+        elif databaseType == "external":
+            databaseSettings = self._buildDatabaseSettingsFromJson(request.json)
+            databaseSettings.useExternal = True
+            result = self._databaseManager.deleteOwnPrintJobs(databaseSettings)
+        else:
+            return flask.make_response("Unknown database", 404)
+        return flask.jsonify({"metadata": result})
 
     ###########################################################   TEST DATABASE CONNECTION
     @octoprint.plugin.BlueprintPlugin.route("/testDatabaseConnection", methods=["PUT"])

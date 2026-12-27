@@ -277,21 +277,40 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
     };
 
     /**
-     * Deletes the database (a new, empty one is created).
+     * Deletes the print jobs in a database.
      *
+     * @param {string} databaseType - `internal` empties the local database, `external`
+     *     deletes the print jobs of this instance.
+     * @param {Object} databaseSettings - Connection settings of the external database.
      * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {function()} [errorHandler] - Called when the request fails.
      */
-    this.callDeleteDatabase = function (responseHandler) {
+    this.callDeleteDatabase = function (
+        databaseType,
+        databaseSettings,
+        responseHandler,
+        errorHandler
+    ) {
         $.ajax({
-            //url: API_BASEURL + "plugin/"+PLUGIN_ID+"/loadPrintJobHistory",
-            url: this.baseUrl + "plugin/" + this.pluginId + "/deleteDatabase",
-            type: "DELETE"
-        }).done(function (data) {
-            responseHandler(data);
-            //should be done by the server to make sure the server is informed countdownDialog.modal('hide');
-            //countdownDialog.modal('hide');
-            //countdownCircle = null;
-        });
+            url:
+                this.baseUrl +
+                "plugin/" +
+                this.pluginId +
+                "/deleteDatabase/" +
+                databaseType,
+            type: "POST",
+            dataType: "json",
+            data: ko.toJSON(databaseSettings),
+            contentType: "application/json; charset=UTF-8"
+        })
+            .done(function (data) {
+                responseHandler(data);
+            })
+            .fail(function (jqXHR) {
+                if (errorHandler) {
+                    errorHandler(jqXHR);
+                }
+            });
     };
 
     /**
@@ -327,8 +346,9 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
      * Loads scheme version and job counts of the databases.
      *
      * @param {function(Object)} responseHandler - Gets the answer.
+     * @param {function()} [errorHandler] - Called when the request fails.
      */
-    this.callLoadDatabaseMetaData = function (responseHandler) {
+    this.callLoadDatabaseMetaData = function (responseHandler, errorHandler) {
         $.ajax({
             url: this.baseUrl + "plugin/" + this.pluginId + "/loadDatabaseMetaData",
             type: "GET"
@@ -337,14 +357,12 @@ function PrintJobHistoryExtendedAPIClient(pluginId, baseUrl) {
                 responseHandler(data);
             })
             .fail(function (jqXHR) {
-                // This runs on every page load, but the data behind it belongs to the settings
-                // dialog and needs the SETTINGS permission. A user without it simply gets no
-                // numbers there - that is expected, not an error worth shouting about.
-                if (jqXHR.status != 403) {
-                    console.warn(
-                        "PrintJobHistoryExtended: could not load database metadata",
-                        jqXHR.status
-                    );
+                console.warn(
+                    "PrintJobHistoryExtended: could not load database metadata",
+                    jqXHR.status
+                );
+                if (errorHandler) {
+                    errorHandler(jqXHR);
                 }
             });
     };
