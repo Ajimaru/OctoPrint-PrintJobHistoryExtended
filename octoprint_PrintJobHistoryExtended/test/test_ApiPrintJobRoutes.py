@@ -5,6 +5,7 @@
 import inspect
 import json
 import os
+from datetime import datetime
 from unittest import mock
 
 import pytest
@@ -14,6 +15,7 @@ from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin as P
 from octoprint_PrintJobHistoryExtended.CameraManager import CameraManager
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 from octoprint_PrintJobHistoryExtended.models.FilamentModel import FilamentModel
+from octoprint_PrintJobHistoryExtended.models.PrintJobModel import PrintJobModel
 
 API = "octoprint_PrintJobHistoryExtended.api.PrintJobHistoryExtendedAPI"
 
@@ -372,6 +374,35 @@ def test_delete_one_and_several_jobs(plugin, request_context, allowed, store_job
         call(plugin, "delete_printjob", 0)
 
     assert plugin._databaseManager.loadAllPrintJobs() == []
+
+
+def test_the_image_stays_with_a_job_that_could_not_be_deleted(
+    plugin, request_context, allowed, store_job, fail
+):
+    images = {}
+    for day in ("12", "13"):
+        start = day + ".03.2024 10:00"
+        image = CameraManager.buildSnapshotFilename(datetime(2024, 3, int(day), 10))
+        images[store_job(start=start)] = image
+        path = plugin._cameraManager.buildSnapshotFilenameLocation(image, False)
+        with open(path, "wb") as file:
+            file.write(b"png")
+
+    query = {"databaseIds": ",".join(map(str, images))}
+    # 1205 is not repeated, so the first of the two jobs stays.
+    with fail(PrintJobModel, "delete", 1205), request_context("DELETE", query=query):
+        answer = call(plugin, "delete_printjob", 0)
+
+    # The table is only loaded again on success, and one job is gone.
+    assert status(answer) == 200
+    (job,) = plugin._databaseManager.loadAllPrintJobs()
+    present = {
+        databaseId
+        for databaseId, image in images.items()
+        if plugin._cameraManager.isSnapshotPresent(image)
+    }
+    assert present == {job.databaseId}
+    assert [message["action"] for message in sent(plugin)] == ["errorPopUp"]
 
 
 def edit(**values):

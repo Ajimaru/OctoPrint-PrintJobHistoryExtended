@@ -831,7 +831,10 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         for printJob in allJobsModels:
             if printJob == None:
                 continue
-            self._databaseManager.deletePrintJob(printJob.databaseId)
+            if not self._databaseManager.deletePrintJob(printJob.databaseId):
+                # The browser was told. The others may still go, and the table is only
+                # loaded again on success.
+                continue
             snapshotFilename = CameraManager.buildSnapshotFilename(
                 printJob.printStartDateTime
             )

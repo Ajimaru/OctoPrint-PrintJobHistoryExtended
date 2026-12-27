@@ -2993,14 +2993,14 @@ class DatabaseManager:
         )
 
     def deletePrintJob(self, databaseId):
-        """Delete a print job with its related rows."""
-        return self._executeWithRetry(
-            lambda: self._deletePrintJob(databaseId),
-            "deletePrintJob",
-            token=self._databaseToken,
-        )
+        """Delete a print job with its related rows.
 
-    def _deletePrintJob(self, databaseId):
+        Args:
+            databaseId: Id of the print job.
+
+        Returns:
+            True if the print job is not in the database anymore.
+        """
         databaseIdAsInt = StringUtils.transformToIntOrNone(databaseId)
         if databaseIdAsInt == None:
             self._logger.error(
@@ -3008,18 +3008,18 @@ class DatabaseManager:
                 + str(databaseId)
                 + "' maybe not a number"
             )
-            return None
-
-        database = self._database
+            return False
 
         def delete():
-            self._deletePrintJobsWithRows(database, [databaseIdAsInt])
+            database = self._database
+            self._runTransaction(
+                database,
+                lambda: self._deletePrintJobsWithRows(database, [databaseIdAsInt]),
+            )
 
         try:
-            self._runTransaction(database, delete)
+            self._executeWithRetry(delete, "deletePrintJob", token=self._databaseToken)
         except Exception as e:
-            if self._isLostConnection(e):
-                raise  # _executeWithRetry() reconnects
             self._logger.exception("Could not delete printJob from database:" + str(e))
             self.sendErrorMessageToClient(
                 "PJH-DatabaseManager",
@@ -3027,3 +3027,5 @@ class DatabaseManager:
                 + str(databaseId)
                 + "') from the database. See OctoPrint.log for details!",
             )
+            return False
+        return True

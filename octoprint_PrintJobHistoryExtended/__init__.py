@@ -2474,7 +2474,8 @@ class PrintJobHistoryExtendedPlugin(
         )
         # Whatever fails here, the print that goes on must still be recorded.
         try:
-            self._databaseManager.deletePrintJob(databaseId)
+            if not self._databaseManager.deletePrintJob(databaseId):
+                return
             self._removedSnapshot = CameraManager.buildSnapshotFilename(
                 printJobModel.printStartDateTime
             )

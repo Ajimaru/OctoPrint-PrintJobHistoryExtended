@@ -556,7 +556,7 @@ def test_a_job_that_cannot_be_deleted_is_reported_once(
     use(plugin, external)
     databaseId = store_job(costs=1.0)
     with fail(PrintJobModel, "delete", times=99):
-        plugin._databaseManager.deletePrintJob(databaseId)
+        assert plugin._databaseManager.deletePrintJob(databaseId) is False
 
     assert job_names(plugin, external) == [OWN]
     popup.assert_called_once()
@@ -626,7 +626,7 @@ def test_a_job_is_deleted_when_the_connection_breaks(
     plugin, changed_job, external, cut_connection, popup, statement, stored
 ):
     with cut_connection(statement, stored):
-        plugin._databaseManager.deletePrintJob(changed_job.databaseId)
+        assert plugin._databaseManager.deletePrintJob(changed_job.databaseId)
 
     assert job_names(plugin, external) == []
     popup.assert_not_called()
@@ -659,6 +659,17 @@ def change_settings(request, plugin, local):
         thread.join()
 
     return run
+
+
+def test_a_job_is_not_deleted_from_a_database_selected_meanwhile(
+    plugin, local, external, other_job, cut_connection, change_settings, popup
+):
+    with cut_connection('DELETE FROM "pjh_printjobmodel"', onCut=change_settings):
+        assert plugin._databaseManager.deletePrintJob(other_job.databaseId) is False
+
+    assert job_names(plugin, external) == [OWN]
+    assert job_names(plugin, local) == [OTHER]
+    popup.assert_called_once()
 
 
 def test_a_change_is_not_saved_in_a_database_selected_meanwhile(
@@ -762,6 +773,16 @@ def test_without_patience_a_missing_server_is_reported_at_once(
         assert plugin._databaseManager.insertPrintJob(new_job()) is None
 
     assert len(refused) == 1
+    popup.assert_called_once()
+
+
+def test_a_job_that_cannot_be_deleted_without_a_server_is_reported(
+    plugin, changed_job, server_is_gone, popup
+):
+    with server_is_gone(times=1):
+        assert plugin._databaseManager.deletePrintJob(changed_job.databaseId) is False
+
+    assert names_in_use(plugin) == [OWN]
     popup.assert_called_once()
 
 
