@@ -18,7 +18,8 @@ from datetime import date, datetime
 from unittest import mock
 
 import pytest
-from peewee import OperationalError
+from peewee import InterfaceError, OperationalError
+from playhouse.pool import PooledSqliteDatabase
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin as Plugin
 from octoprint_PrintJobHistoryExtended.api import TransformPrintJob2JSON
@@ -804,6 +805,101 @@ def test_a_server_that_stays_away_is_reported_once(
     popup.assert_called_once()
 
 
+def test_a_lost_connection_takes_the_unused_ones_with_it(plugin, tmp_path):
+    # They broke as well, with the server or the network.
+    manager = plugin._databaseManager
+    pool = PooledSqliteDatabase(str(tmp_path / "pool.db"), check_same_thread=False)
+    unused = []
+
+    def leave_one_behind(others):
+        pool.connect()
+        unused.append(pool.connection())
+        if others:
+            thread = threading.Thread(target=leave_one_behind, args=(others - 1,))
+            thread.start()
+            thread.join()
+        pool.close()
+
+    leave_one_behind(others=2)
+    assert len(set(map(id, unused))) == 3
+    used = []
+
+    def read():
+        used.append(pool.connection())
+        if len(used) == 1:
+            raise OperationalError(2006, "MySQL server has gone away")
+        return "read"
+
+    with mock.patch.object(manager, "_database", pool):
+        assert manager._executeWithRetry(read, "read") == "read"
+    pool.close_all()
+
+    first, second = used
+    assert any(first is connection for connection in unused)
+    assert not any(second is connection for connection in unused)
+
+
+def test_connections_that_cannot_be_closed_do_not_stop_the_next_attempt(plugin):
+    broken = mock.Mock()
+    broken.is_closed.side_effect = InterfaceError(0, "")
+
+    plugin._databaseManager._discardConnections(broken)
+
+    broken.is_closed.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "other, isStored",
+    [
+        ({}, True),
+        ({"instanceName": OTHER}, False),
+        ({"fileName": "Rocket.gcode"}, False),
+    ],
+)
+def test_a_new_job_counts_as_stored_only_if_it_is_the_same(
+    plugin, store_job, external, other, isStored
+):
+    # After a restart the server can give the id out again, to a job of another instance.
+    use(plugin, external)
+    job = plugin._databaseManager.loadPrintJob(store_job(costs=1.0))
+    PrintJobModel.update(**(other or {"noteText": "same"})).execute()
+
+    wasStored = plugin._databaseManager._wasStored(
+        plugin._databaseManager.getDatabase(), job, [job, job.getCosts()]
+    )
+
+    assert wasStored is isStored
+
+
+def test_a_new_row_counts_as_stored_only_with_its_job(plugin, store_job, external):
+    use(plugin, external)
+    manager = plugin._databaseManager
+    job = manager.loadPrintJob(store_job(costs=1.0))
+    otherJob = manager.loadPrintJob(store_job(costs=1.0))
+    database = manager.getDatabase()
+
+    assert manager._wasStored(database, job, [job.getCosts()])
+    assert not manager._wasStored(database, job, [otherJob.getCosts()])
+    assert not manager._wasStored(database, job, [CostModel()])
+    assert not manager._wasStored(database, job, [])
+
+
+def test_reading_and_storing_a_job_share_the_patience(plugin):
+    patience = []
+
+    def take_a_while(operation, operationName, seconds, token):
+        patience.append(seconds)
+        time.sleep(0.05)
+        return []
+
+    manager = plugin._databaseManager
+    with mock.patch.object(manager, "_executeWithRetry", take_a_while):
+        assert manager.insertPrintJob(new_job(), patience=30) is None
+
+    assert patience[0] == 30
+    assert 0 < patience[1] <= 29.95
+
+
 @pytest.fixture
 def cut_for_good(cut_connection, server_is_gone):
     """Break the connection at a statement; from then on the server is not reachable."""
@@ -841,6 +937,22 @@ def test_it_is_told_when_nobody_knows_if_a_job_was_stored(
     assert ("It may be there already: reload the table" in text) is not isKnown
     assert ("Could not insert the printjob" in text) is isKnown
     assert job_names(plugin, external) == ([OWN] if stored else [])
+
+
+def test_a_job_that_was_looked_for_in_vain_is_known_not_to_be_stored(
+    plugin, store_job, external, cut_connection, fail, popup
+):
+    use(plugin, external)
+    refused = fail(FilamentModel, "insert", 1406, times=99)
+    with cut_connection("COMMIT", onCut=refused.__enter__):
+        try:
+            assert store_job(costs=1.0) is None
+        finally:
+            refused.__exit__(None, None, None)
+
+    popup.assert_called_once()
+    assert "Could not insert the printjob" in popup.call_args[0][1]
+    assert job_names(plugin, external) == []
 
 
 @pytest.mark.parametrize("statement, isKnown", [("COMMIT", False), ("BEGIN", True)])
