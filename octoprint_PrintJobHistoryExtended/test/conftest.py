@@ -115,6 +115,20 @@ def plugin(tmp_path):
 
 
 @pytest.fixture
+def save_settings(plugin):
+    """Save values in the settings dialog."""
+
+    def store(instance, values):
+        instance._settings.values.update(values)
+
+    def save(**data):
+        with mock.patch("octoprint.plugin.SettingsPlugin.on_settings_save", store):
+            plugin.on_settings_save(data)
+
+    return save
+
+
+@pytest.fixture
 def request_context():
     """Run route handlers inside a Flask request built from method, path, query and
     json."""

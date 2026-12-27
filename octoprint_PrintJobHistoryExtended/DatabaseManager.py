@@ -158,6 +158,22 @@ class DatabaseManager:
                 + "]"
             )
 
+        def signature(self):
+            """What tells one connection from another.
+
+            Unlike str() it holds the password, so never log it.
+            """
+            if self.useExternal == False:
+                return ("sqlite", self.fileLocation)
+            return (
+                self.type,
+                self.host,
+                self.port,
+                self.name,
+                self.user,
+                self.password,
+            )
+
     def __init__(self, parentLogger, sqlLoggingEnabled):
 
         self.sqlLoggingEnabled = sqlLoggingEnabled

@@ -3578,7 +3578,7 @@ class PrintJobHistoryExtendedPlugin(
 
     def on_settings_save(self, data):
         """Save the settings and reconnect when the database settings changed."""
-        databaseSettingsBefore = str(self._buildDatabaseSettingsFromPluginSettings())
+        signatureBefore = self._buildDatabaseSettingsFromPluginSettings().signature()
 
         nameKey = SettingsKeys.SETTINGS_KEY_INSTANCE_NAME
         if nameKey in data:
@@ -3599,7 +3599,7 @@ class PrintJobHistoryExtendedPlugin(
         # Reconnect when the database configuration changed, so the user does not have to
         # restart the server after entering the connection details.
         newDatabaseSettings = self._buildDatabaseSettingsFromPluginSettings()
-        if str(newDatabaseSettings) != databaseSettingsBefore:
+        if newDatabaseSettings.signature() != signatureBefore:
             self._logger.info(
                 "Database settings changed, reconnecting: " + str(newDatabaseSettings)
             )
