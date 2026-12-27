@@ -70,6 +70,19 @@ test("without local jobs there is nothing to copy", () => {
     }
 });
 
+test("a local database that cannot be read is not called empty", () => {
+    const unreadable = {
+        localError: "Could not read the local database.",
+        localJobs: "-",
+        localScheme: "-"
+    };
+    assert.match(reason(unreadable), /could not be read/);
+    assert.match(
+        reason(Object.assign({ownExternalJobs: 246}, unreadable)),
+        /could not be read/
+    );
+});
+
 test("a local database with another scheme cannot be copied", () => {
     assert.match(reason({localScheme: 11}), /older scheme/);
     assert.match(reason({localScheme: 13}), /newer scheme/);

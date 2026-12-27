@@ -334,6 +334,7 @@ def test_a_local_file_that_does_not_exist_yet_is_not_made_by_looking(plugin, loc
     metaData = plugin._databaseManager.loadDatabaseMetaInformations(local)
 
     assert (metaData["success"], metaData["localJobCount"]) == (True, None)
+    assert metaData["localErrorMessage"] is None
     assert not os.path.exists(local.fileLocation)
 
 
@@ -347,8 +348,12 @@ def test_a_broken_local_file_is_only_a_failure_when_it_is_selected(
     metaData = plugin._databaseManager.loadDatabaseMetaInformations(local)
     assert metaData["success"] is False
     assert metaData["errorMessage"] == "Could not read the local database."
+    assert metaData["localErrorMessage"] == "Could not read the local database."
 
-    assert plugin._databaseManager.loadDatabaseMetaInformations(external)["success"]
+    # Still told: there may be print jobs in it, they just cannot be copied.
+    metaData = plugin._databaseManager.loadDatabaseMetaInformations(external)
+    assert (metaData["success"], metaData["errorMessage"]) == (True, None)
+    assert metaData["localErrorMessage"] == "Could not read the local database."
 
 
 def test_the_database_in_use_is_told_whatever_the_dialog_describes(

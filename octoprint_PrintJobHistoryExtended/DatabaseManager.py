@@ -1527,6 +1527,8 @@ class DatabaseManager:
             "schemeVersionFromPlugin": CURRENT_DATABASE_SCHEME_VERSION,
             "localSchemeVersion": None,
             "localJobCount": None,
+            # why there are none, also when the external database is selected
+            "localErrorMessage": None,
             "externalSchemeVersion": None,
             "externalJobCount": None,
             # stored under the name of this instance
@@ -1549,9 +1551,10 @@ class DatabaseManager:
             )
         except Exception as e:
             self._logger.warning("Could not read local database meta data: " + str(e))
+            result["localErrorMessage"] = N_("Could not read the local database.")
             if externalSettings.useExternal == False:
                 result["success"] = False
-                result["errorMessage"] = N_("Could not read the local database.")
+                result["errorMessage"] = result["localErrorMessage"]
 
         # --- external database, only when one is configured
         if externalSettings.useExternal == True:
