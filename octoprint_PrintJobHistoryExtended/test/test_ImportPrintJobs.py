@@ -284,6 +284,18 @@ def test_replace_in_a_shared_database_leaves_the_other_instances_alone(
     assert (raw_rows(plugin, OTHER), raw_rows(plugin, OWN.lower())) == theirs
 
 
+@pytest.mark.parametrize("code", [1213, 1020])
+def test_a_replace_runs_again_after_a_conflict(plugin, into_external, fail, code):
+    store(plugin, make_job(OWN, "Old.gcode"), make_job(OTHER, "Theirs.gcode"))
+
+    # The costs are written last.
+    with fail(CostModel, "insert_many", code):
+        result = into_external("replace", make_job(OWN, "New.gcode"))
+
+    assert result == outcome(1)
+    assert jobs_in_use(plugin) == [(OTHER, "Theirs.gcode"), (OWN, "New.gcode")]
+
+
 def test_replace_in_a_shared_database_needs_own_jobs_in_the_file(plugin, into_external):
     store(plugin, make_job(OWN), make_job(OTHER))
     before = raw_rows(plugin)

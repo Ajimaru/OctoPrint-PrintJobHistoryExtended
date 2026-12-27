@@ -41,6 +41,9 @@ from octoprint_PrintJobHistoryExtended.common import (
     SQLDump,
     StringUtils,
 )
+from octoprint_PrintJobHistoryExtended.common.ErrorMessages import (
+    classifyConnectionError,
+)
 from octoprint_PrintJobHistoryExtended.common.ImportRefusedError import (
     ImportRefusedError,
 )
@@ -96,6 +99,15 @@ IMPORT_BATCH_SIZE = 50
 
 LOST_CONNECTION_ERROR_CODES = (2006, 2013, 2055)
 LOST_CONNECTION_MESSAGES = ("server has gone away", "lost connection", "broken pipe")
+
+# The server rolled a whole transaction back in favour of another one and expects it to be
+# run again. 1213 is a deadlock. 1020 comes from MariaDB, by default as of 11.6.2: another
+# transaction changed a row after this one had read it.
+TRANSACTION_CONFLICT_ERROR_CODES = (1213, 1020)
+TRANSACTION_ATTEMPTS = 5
+# Before the second attempt, more before each further one. Without it, two instances that
+# write a lot stay in step and meet again and again.
+TRANSACTION_PAUSE_SECONDS = 0.1
 
 SAFE_SQL_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 
@@ -156,6 +168,22 @@ class DatabaseManager:
                 + ", fileLocation="
                 + str(self.fileLocation)
                 + "]"
+            )
+
+        def signature(self):
+            """What tells one connection from another.
+
+            Unlike str() it holds the password, so never log it.
+            """
+            if self.useExternal == False:
+                return ("sqlite", self.fileLocation)
+            return (
+                self.type,
+                self.host,
+                self.port,
+                self.name,
+                self.user,
+                self.password,
             )
 
     def __init__(self, parentLogger, sqlLoggingEnabled):
@@ -1050,6 +1078,33 @@ class DatabaseManager:
             with self._connectionScope():
                 return operation()
 
+    def _runTransaction(self, database, write):
+        """Run write() in a transaction, again if the server gave it up for another one.
+
+        Never use this within another transaction, the server gives up all of it. As
+        nothing of an attempt is left, write() has to start from the beginning each time.
+
+        Returns:
+            What write() returns.
+        """
+        attempt = 1
+        while True:
+            try:
+                with database.atomic():
+                    return write()
+            except OperationalError as e:
+                isConflict = e.args and e.args[0] in TRANSACTION_CONFLICT_ERROR_CODES
+                if not isConflict or attempt == TRANSACTION_ATTEMPTS:
+                    raise
+                self._logger.warning(
+                    "The database server gave up attempt %s of %s: %s",
+                    attempt,
+                    TRANSACTION_ATTEMPTS,
+                    e,
+                )
+            time.sleep(attempt * TRANSACTION_PAUSE_SECONDS)
+            attempt += 1
+
     def _sanitizeRowForStrictDatabase(self, model, rowDict):
         """Make a row read from SQLite acceptable to MySQL.
 
@@ -1257,9 +1312,8 @@ class DatabaseManager:
             testDatabase.close()
         except Exception as e:
             self._logger.warning("Test database-connection failed: " + str(e))
-            errorMessage = (
-                "Failed to connect to the database. Please verify the "
-                "settings and server availability."
+            errorMessage = classifyConnectionError(
+                e, "Could not connect to the database. See octoprint.log for details."
             )
         return errorMessage
 
@@ -1318,7 +1372,7 @@ class DatabaseManager:
                     and schemeVersion == CURRENT_DATABASE_SCHEME_VERSION
                 ):
                     ownJobCount = len(self._ownPrintJobIds(database))
-                    replaceJobCount = len(self._replacedPrintJobIds(database))
+                    replaceJobCount = len(self._deletablePrintJobIds(database))
             except Exception as e:
                 # A table that does not exist yet means "no data", not a failure.
                 if self._isMissingTableError(str(e)) == False:
@@ -1389,7 +1443,9 @@ class DatabaseManager:
                 ) = self._readSchemeVersionAndJobCounts(externalSettings)
             except Exception as e:
                 result["success"] = False
-                result["errorMessage"] = "Could not read external database meta data."
+                result["errorMessage"] = classifyConnectionError(
+                    e, "Could not read external database meta data."
+                )
                 self._logger.warning(
                     "Could not read external database meta data: " + str(e)
                 )
@@ -1880,11 +1936,11 @@ class DatabaseManager:
         )
         return [databaseId for databaseId, name in rows if name == self._instanceName]
 
-    def _replacedPrintJobIds(self, database):
-        """Ids of the print jobs in an external database that an import replaces.
+    def _deletablePrintJobIds(self, database):
+        """Ids of the print jobs this instance may delete from an external database.
 
-        Those of this instance and those without a name. The names are compared here, see
-        _ownPrintJobIds().
+        Its own ones and those without a name, which belong to no instance. The names are
+        compared here, see _ownPrintJobIds().
         """
         rows = (
             PrintJobModel.select(PrintJobModel.databaseId, PrintJobModel.instanceName)
@@ -1898,7 +1954,8 @@ class DatabaseManager:
         ]
 
     def deleteOwnPrintJobs(self, databaseSettings):
-        """Delete this instance's print jobs from an external database.
+        """Delete this instance's print jobs and those without an instance name from an
+        external database.
 
         The database may be shared, so the jobs of other instances stay. The connection
         is not bound to the models: requests running meanwhile keep using the database in
@@ -1917,14 +1974,19 @@ class DatabaseManager:
 
         try:
             database = self._buildDatabaseConnection(databaseSettings, pooled=False)
-            with database.connection_context(), database.atomic():
-                ownJobIds = self._ownPrintJobIds(database)
-                self._deletePrintJobsWithRows(database, ownJobIds)
-            result["deletedJobCount"] = len(ownJobIds)
+
+            def delete():
+                ids = self._deletablePrintJobIds(database)
+                self._deletePrintJobsWithRows(database, ids)
+                return len(ids)
+
+            with database.connection_context():
+                result["deletedJobCount"] = self._runTransaction(database, delete)
             result["success"] = True
             self._logger.info(
-                "Deleted %s print jobs of '%s' from the external database",
-                len(ownJobIds),
+                "Deleted %s print jobs of '%s' or without an instance name from the "
+                "external database",
+                result["deletedJobCount"],
                 self._instanceName,
             )
         except Exception as e:
@@ -1970,8 +2032,8 @@ class DatabaseManager:
             (
                 rowOf(printJob),
                 {
-                    FilamentModel: map(rowOf, printJob.getFilamentModels()),
-                    TemperatureModel: map(rowOf, printJob.getTemperatureModels()),
+                    FilamentModel: [rowOf(f) for f in printJob.getFilamentModels()],
+                    TemperatureModel: [rowOf(t) for t in printJob.getTemperatureModels()],
                     CostModel: [rowOf(printJob.getCosts())]
                     if printJob.getCosts()
                     else [],
@@ -2104,7 +2166,8 @@ class DatabaseManager:
                 )
 
         database = self._buildDatabaseConnection(pooled=False)
-        with database.connection_context(), database.atomic():
+
+        def write():
             self._requireCurrentScheme(database)
             if replace:
                 self._deleteReplacedPrintJobs(database)
@@ -2112,6 +2175,10 @@ class DatabaseManager:
             else:
                 newJobs = self._withoutRepetitions(self._missingJobs(database, jobs))
             self._insertPrintJobsWithRows(database, newJobs, onProgress)
+            return newJobs
+
+        with database.connection_context():
+            newJobs = self._runTransaction(database, write)
         return {
             "importedPrintJobCount": len(newJobs),
             "skippedExistingCount": len(jobs) - len(newJobs),
@@ -2144,7 +2211,7 @@ class DatabaseManager:
             for model in (FilamentModel, TemperatureModel, CostModel, PrintJobModel):
                 model.delete().execute(database)
             return
-        self._deletePrintJobsWithRows(database, self._replacedPrintJobIds(database))
+        self._deletePrintJobsWithRows(database, self._deletablePrintJobIds(database))
 
     def _missingJobs(self, database, jobs):
         """The print jobs that are not in the database yet."""
@@ -2328,44 +2395,43 @@ class DatabaseManager:
         )
 
     def _insertPrintJob(self, printJobModel):
-        databaseId = None
         # Identify the originating instance, so a shared database stays attributable.
         if StringUtils.isEmpty(printJobModel.instanceName) == True:
             printJobModel.instanceName = self._instanceName
-        with self._database.atomic() as transaction:  # Opens new transaction.
-            try:
-                printJobModel.save()
-                databaseId = printJobModel.get_id()
-                # save all relations
-                # - Filament
-                for filamentModel in printJobModel.getFilamentModels():
-                    filamentModel.printJob = printJobModel
-                    filamentModel.save()
-                # - Temperature
-                for temperatureModel in printJobModel.getTemperatureModels():
-                    temperatureModel.printJob = printJobModel
-                    temperatureModel.save()
-                # - Costs
-                if printJobModel.getCosts() != None:
-                    printJobModel.getCosts().save()
-            except Exception as e:
-                # Because this block of code is wrapped with "atomic", a
-                # new transaction will begin automatically after the call
-                # to rollback().
-                transaction.rollback()
-                databaseId = None
-                self._logger.exception(
-                    "Could not insert printJob into database:" + str(e)
-                )
+        try:
+            self._savePrintJob(printJobModel, withTemperatures=True)
+        except Exception as e:
+            if self._isLostConnection(e):
+                raise  # _executeWithRetry() reconnects
+            self._logger.exception("Could not insert printJob into database:" + str(e))
+            self.sendErrorMessageToClient(
+                "PJH-DatabaseManager",
+                "Could not insert the printjob into the database. See OctoPrint.log "
+                "for details!",
+            )
+            return None
+        return printJobModel.get_id()
 
-                self.sendErrorMessageToClient(
-                    "PJH-DatabaseManager",
-                    "Could not insert the printjob into the database. See OctoPrint.log "
-                    "for details!",
-                )
-            pass
+    def _savePrintJob(self, printJobModel, withTemperatures):
+        """Save a print job with its filaments and costs, all of them or nothing."""
+        rows = [*printJobModel.getFilamentModels()]
+        if withTemperatures == True:
+            rows.extend(printJobModel.getTemperatureModels())
+        if printJobModel.getCosts() != None:
+            rows.append(printJobModel.getCosts())
+        new = [model for model in (printJobModel, *rows) if model.databaseId is None]
 
-        return databaseId
+        def save():
+            # With the id from an attempt that was rolled back, save() would update a row
+            # that does not exist.
+            for model in new:
+                model.databaseId = None
+            printJobModel.save()
+            for row in rows:
+                row.printJob = printJobModel
+                row.save()
+
+        self._runTransaction(self._database, save)
 
     def updatePrintJob(self, printJobModel, rollbackHandler=None, withTemperatures=False):
         """Update a print job, optionally with its temperatures."""
@@ -2379,44 +2445,24 @@ class DatabaseManager:
     def _updatePrintJob(
         self, printJobModel, rollbackHandler=None, withTemperatures=False
     ):
-        with self._database.atomic() as transaction:  # Opens new transaction.
-            try:
-                printJobModel.save()
-                # save all relations
-                # - Filament
-                for filamentModel in printJobModel.getFilamentModels():
-                    filamentModel.save()
-
-                # - Temperature, only for the edit dialog: it is the one caller that
-                #   changes them. Leaving them out there silently dropped every
-                #   temperature edit.
-                if withTemperatures == True:
-                    for temperatureModel in printJobModel.getTemperatureModels():
-                        temperatureModel.printJob = printJobModel
-                        temperatureModel.save()
-
-                # - Costs
-                if printJobModel.getCosts() != None:
-                    printJobModel.getCosts().save()
-            except Exception as e:
-                # Because this block of code is wrapped with "atomic", a
-                # new transaction will begin automatically after the call
-                # to rollback().
-                transaction.rollback()
-                self._logger.exception(
-                    "Could not update printJob into database:" + str(e)
-                )
-                # The parameter is optional, so calling it unconditionally would raise a
-                # TypeError that hides the actual database error.
-                if rollbackHandler != None:
-                    rollbackHandler()
-                self.sendErrorMessageToClient(
-                    "PJH-DatabaseManager",
-                    "Could not update the printjob ('"
-                    + printJobModel.fileName
-                    + "') into the database. See OctoPrint.log for details!",
-                )
-            pass
+        try:
+            # Temperatures only for the edit dialog: it is the one caller that changes
+            # them. Leaving them out there silently dropped every temperature edit.
+            self._savePrintJob(printJobModel, withTemperatures)
+        except Exception as e:
+            if self._isLostConnection(e):
+                raise  # _executeWithRetry() reconnects
+            self._logger.exception("Could not update printJob into database:" + str(e))
+            # The parameter is optional, so calling it unconditionally would raise a
+            # TypeError that hides the actual database error.
+            if rollbackHandler != None:
+                rollbackHandler()
+            self.sendErrorMessageToClient(
+                "PJH-DatabaseManager",
+                "Could not update the printjob ('"
+                + printJobModel.fileName
+                + "') into the database. See OctoPrint.log for details!",
+            )
 
     #
     def calculatePrintJobsStatisticByQuery(self, tableQuery):
@@ -2849,39 +2895,20 @@ class DatabaseManager:
             )
             return None
 
-        with self._database.atomic() as transaction:  # Opens new transaction.
-            try:
-                # first delete relations
-                (
-                    FilamentModel.delete()
-                    .where(FilamentModel.printJob == databaseIdAsInt)
-                    .execute()
-                )
-                (
-                    TemperatureModel.delete()
-                    .where(TemperatureModel.printJob == databaseIdAsInt)
-                    .execute()
-                )
-                (
-                    CostModel.delete()
-                    .where(CostModel.printJob == databaseIdAsInt)
-                    .execute()
-                )
+        database = self._database
 
-                PrintJobModel.delete_by_id(databaseIdAsInt)
-            except Exception as e:
-                # Because this block of code is wrapped with "atomic", a
-                # new transaction will begin automatically after the call
-                # to rollback().
-                transaction.rollback()
-                self._logger.exception(
-                    "Could not delete printJob from database:" + str(e)
-                )
+        def delete():
+            self._deletePrintJobsWithRows(database, [databaseIdAsInt])
 
-                self.sendErrorMessageToClient(
-                    "PJH-DatabaseManager",
-                    "Could not delete the printjob ('"
-                    + str(databaseId)
-                    + "') from the database. See OctoPrint.log for details!",
-                )
-            pass
+        try:
+            self._runTransaction(database, delete)
+        except Exception as e:
+            if self._isLostConnection(e):
+                raise  # _executeWithRetry() reconnects
+            self._logger.exception("Could not delete printJob from database:" + str(e))
+            self.sendErrorMessageToClient(
+                "PJH-DatabaseManager",
+                "Could not delete the printjob ('"
+                + str(databaseId)
+                + "') from the database. See OctoPrint.log for details!",
+            )

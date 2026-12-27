@@ -1,0 +1,70 @@
+"""Reconnecting when the database settings are saved, without a restart."""
+
+# pylint: disable=protected-access,redefined-outer-name
+
+import logging
+from unittest import mock
+
+import pytest
+
+EXTERNAL = {
+    "useExternal": True,
+    "databaseType": "mysql",
+    "databaseHost": "db.local",
+    "databasePort": 3306,
+    "databaseName": "history",
+    "databaseUser": "printer",
+    "databasePassword": "first-password",
+}
+
+
+@pytest.fixture
+def reconnect(plugin):
+    """Stand-in for opening the database, which would need a server."""
+    manager = plugin._databaseManager
+    with mock.patch.object(manager, "closeDatabase"):
+        with mock.patch.object(manager, "initDatabase") as initDatabase:
+            yield initDatabase
+
+
+@pytest.fixture
+def external(save_settings, reconnect):
+    """The settings of an external database are saved and in use."""
+    save_settings(**EXTERNAL)
+    reconnect.reset_mock()
+
+
+@pytest.mark.usefixtures("external")
+def test_a_new_password_alone_reconnects(save_settings, reconnect, caplog):
+    with caplog.at_level(logging.DEBUG):
+        save_settings(databasePassword="second-password")
+
+    reconnect.assert_called_once()
+    databaseSettings = reconnect.call_args[0][2]
+    assert databaseSettings.password == "second-password"
+    assert "reconnecting" in caplog.text
+    assert "-password" not in caplog.text
+
+
+@pytest.mark.usefixtures("external")
+@pytest.mark.parametrize("field", sorted(set(EXTERNAL) - {"databasePassword"}))
+def test_every_other_field_still_reconnects(save_settings, reconnect, field):
+    changed = {"useExternal": False, "databaseType": "other", "databasePort": 3307}
+
+    save_settings(**{field: changed.get(field, "changed")})
+
+    reconnect.assert_called_once()
+
+
+@pytest.mark.usefixtures("external")
+def test_saving_the_same_settings_keeps_the_connection(save_settings, reconnect):
+    save_settings(**EXTERNAL)
+    save_settings(currencySymbol="$")
+
+    reconnect.assert_not_called()
+
+
+def test_unused_external_settings_keep_the_local_database_open(save_settings, reconnect):
+    save_settings(**dict(EXTERNAL, useExternal=False))
+
+    reconnect.assert_not_called()

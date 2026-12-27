@@ -16,10 +16,12 @@ from datetime import datetime
 from unittest import mock
 
 import pytest
+from peewee import OperationalError
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin as Plugin
 from octoprint_PrintJobHistoryExtended.DatabaseManager import (
     CURRENT_DATABASE_SCHEME_VERSION,
+    TRANSACTION_ATTEMPTS,
     DatabaseManager,
 )
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
@@ -141,6 +143,18 @@ def test_only_the_own_jobs_are_deleted_from_the_external_database(
     assert job_names(plugin, external) == [OTHER, OTHER]
     assert job_names(plugin, local) == [OWN]
     assert names_in_use(plugin) == ([OTHER, OTHER] if externalInUse else [OWN])
+
+
+def test_jobs_without_a_name_are_deleted_as_well(plugin, store_job, external, delete):
+    use(plugin, external)
+    store(plugin, store_job, OWN, OTHER, "", " ", FORMER)
+    # Older versions stored no name at all.
+    forgotten = PrintJobModel.update(instanceName=None)
+    forgotten.where(PrintJobModel.instanceName == FORMER).execute()
+
+    assert delete("external")["deletedJobCount"] == 4
+
+    assert job_names(plugin, external) == [OTHER]
 
 
 def test_names_that_only_look_alike_are_other_instances(
@@ -354,7 +368,7 @@ def test_the_own_jobs_in_the_external_database_are_counted(plugin, store_job, ex
 
 
 def test_a_replace_tells_the_jobs_without_a_name_as_well(plugin, store_job, external):
-    # They count as own ones there, but not when the own ones are deleted.
+    # They are deleted as well, but only the own ones stop a copy.
     use(plugin, external)
     store(plugin, store_job, OWN, OTHER, None, "")
 
@@ -401,6 +415,146 @@ def test_a_job_is_stored_although_a_dump_is_made_meanwhile(plugin, store_job, ex
     assert names_in_use(plugin) == [OWN]
 
 
+# --- The server gives up a transaction in favour of another instance
+
+DEADLOCK = 1213
+RECORD_CHANGED = 1020
+LOCK_WAIT_TIMEOUT = 1205
+
+
+@pytest.fixture
+def popup(plugin):
+    """The callback that shows errors in the browser."""
+    with mock.patch.object(plugin._databaseManager, "sendErrorMessageToClient") as send:
+        yield send
+
+
+@pytest.mark.parametrize("code", [DEADLOCK, RECORD_CHANGED])
+@pytest.mark.parametrize("model", [FilamentModel, TemperatureModel, CostModel])
+def test_a_job_is_stored_once_after_a_conflict(
+    plugin, store_job, external, fail, popup, model, code
+):
+    use(plugin, external)
+    with fail(model, "save", code):
+        databaseId = store_job(costs=1.0)
+
+    assert job_names(plugin, external) == [OWN]
+    assert plugin._databaseManager.loadPrintJob(databaseId).fileName == "Benchy.gcode"
+    # The filaments are a total and one tool.
+    for storedModel, count in ((FilamentModel, 2), (TemperatureModel, 1), (CostModel, 1)):
+        assert storedModel.select().count() == count
+    popup.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "code, attempts", [(DEADLOCK, TRANSACTION_ATTEMPTS), (LOCK_WAIT_TIMEOUT, 1)]
+)
+def test_a_job_that_cannot_be_stored_is_reported_once(
+    plugin, store_job, external, fail, popup, code, attempts
+):
+    use(plugin, external)
+    with fail(FilamentModel, "save", code, times=99) as calls:
+        assert store_job(costs=1.0) is None
+
+    assert len(calls) == attempts
+    popup.assert_called_once()
+    assert job_names(plugin, external) == []
+
+
+@pytest.fixture
+def changed_job(plugin, store_job, external):
+    """A stored print job with a new note and one more temperature, not saved yet."""
+    use(plugin, external)
+    job = plugin._databaseManager.loadPrintJob(store_job(costs=1.0))
+    job.noteText = "changed"
+    job.addTemperatureModel(TemperatureModel(sensorName="tool0", sensorValue="200"))
+    return job
+
+
+def read_job(plugin, databaseId):
+    """Note and temperature sensors of a print job as stored."""
+    job = plugin._databaseManager.loadPrintJob(databaseId)
+    sensors = TemperatureModel.select().where(TemperatureModel.printJob == job)
+    return job.noteText, sorted(row.sensorName for row in sensors)
+
+
+def test_a_changed_job_is_saved_once_after_a_conflict(plugin, changed_job, fail, popup):
+    undo = mock.Mock()
+    with fail(CostModel, "save"):
+        plugin._databaseManager.updatePrintJob(changed_job, undo, withTemperatures=True)
+
+    assert read_job(plugin, changed_job.databaseId) == ("changed", ["bed", "tool0"])
+    undo.assert_not_called()
+    popup.assert_not_called()
+
+
+def test_a_change_that_cannot_be_saved_is_undone_once(plugin, changed_job, fail, popup):
+    undo = mock.Mock()
+    with fail(CostModel, "save", times=99):
+        plugin._databaseManager.updatePrintJob(changed_job, undo, withTemperatures=True)
+
+    assert read_job(plugin, changed_job.databaseId) == ("note for Benchy.gcode", ["bed"])
+    undo.assert_called_once()
+    popup.assert_called_once()
+
+
+def test_a_job_is_deleted_after_a_conflict(plugin, store_job, external, fail, popup):
+    use(plugin, external)
+    store(plugin, store_job, OTHER)
+    databaseId = store_job(costs=1.0)
+    with fail(PrintJobModel, "delete"):
+        plugin._databaseManager.deletePrintJob(databaseId)
+
+    assert job_names(plugin, external) == [OTHER]
+    popup.assert_not_called()
+
+
+def test_a_job_that_cannot_be_deleted_is_reported_once(
+    plugin, store_job, external, fail, popup
+):
+    use(plugin, external)
+    databaseId = store_job(costs=1.0)
+    with fail(PrintJobModel, "delete", times=99):
+        plugin._databaseManager.deletePrintJob(databaseId)
+
+    assert job_names(plugin, external) == [OWN]
+    popup.assert_called_once()
+
+
+def test_the_own_jobs_are_deleted_after_a_conflict(
+    plugin, store_job, external, delete, fail
+):
+    use(plugin, external)
+    store(plugin, store_job, OWN, OTHER, OWN)
+    with fail(PrintJobModel, "delete", RECORD_CHANGED):
+        assert delete("external")["deletedJobCount"] == 2
+
+    assert job_names(plugin, external) == [OTHER]
+
+
+@pytest.mark.parametrize("action", ["store", "change", "delete"])
+def test_a_connection_that_is_gone_is_rebuilt(
+    plugin, store_job, changed_job, popup, action
+):
+    manager = plugin._databaseManager
+    databaseId = changed_job.databaseId
+    gone = OperationalError(2006, "MySQL server has gone away")
+    with mock.patch.object(manager.getDatabase(), "begin", side_effect=gone):
+        if action == "store":
+            assert store_job(costs=1.0)
+        elif action == "change":
+            manager.updatePrintJob(changed_job)
+        else:
+            manager.deletePrintJob(databaseId)
+
+    popup.assert_not_called()
+    if action == "change":
+        assert read_job(plugin, databaseId)[0] == "changed"
+    else:
+        jobs = {"store": [OWN, OWN], "delete": []}[action]
+        assert names_in_use(plugin) == jobs
+
+
 @pytest.mark.skipif(
     "PJHE_TEST_MYSQL" not in os.environ, reason="the dump needs a MySQL server"
 )
@@ -418,29 +572,75 @@ def test_a_dump_replaces_the_jobs_in_the_database(plugin, store_job, external):
     assert job_names(plugin, external) == [OTHER, OWN]
 
 
-@pytest.mark.parametrize(
-    "look", ["testDatabaseConnection", "loadDatabaseMetaInformations"]
-)
-def test_a_server_that_never_answers_is_given_up(plugin, look):
+def look_at(plugin, look, port, name="history"):
+    """The reason why a database on this computer cannot be looked at."""
     settings = DatabaseManager.DatabaseSettings()
     settings.useExternal = True
     settings.type = "mysql"
     settings.host = "127.0.0.1"
-    settings.name = settings.user = settings.password = "history"
+    settings.port = port
+    settings.name = name
+    settings.user = settings.password = "history"
+    outcome = getattr(plugin._databaseManager, look)(settings)
+    if look == "testDatabaseConnection":
+        return outcome
+    assert outcome["success"] is False
+    return outcome["errorMessage"]
+
+
+LOOKS = pytest.mark.parametrize(
+    "look", ["testDatabaseConnection", "loadDatabaseMetaInformations"]
+)
+
+
+@LOOKS
+def test_a_closed_port_is_named_as_the_reason(plugin, look, caplog):
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        port = server.getsockname()[1]
+
+    reason = look_at(plugin, look, port)
+
+    assert reason == "Could not reach the database server. Check host and port."
+    # The details are only in the log.
+    assert "127.0.0.1" in caplog.text
+
+
+@LOOKS
+@pytest.mark.parametrize("name", ["", None])
+def test_a_missing_name_is_named_as_the_reason(plugin, look, name):
+    assert look_at(plugin, look, 3306, name) == "The name of the database is missing."
+
+
+@pytest.mark.parametrize(
+    "look, reason",
+    [
+        (
+            "testDatabaseConnection",
+            "Could not connect to the database. See octoprint.log for details.",
+        ),
+        ("loadDatabaseMetaInformations", "Could not read external database meta data."),
+    ],
+)
+def test_an_unknown_reason_is_only_in_the_log(plugin, look, reason, caplog):
+    refuse = mock.Mock(side_effect=ValueError("secret detail"))
+    with mock.patch.object(plugin._databaseManager, "_buildConnectionToLook", refuse):
+        assert look_at(plugin, look, 3306) == reason
+
+    assert "secret detail" in caplog.text
+
+
+@LOOKS
+def test_a_server_that_never_answers_is_given_up(plugin, look):
     outcome = []
-
-    def run():
-        outcome.append(getattr(plugin._databaseManager, look)(settings))
-
     limits = {"LOOK_CONNECT_TIMEOUT": 0.2, "LOOK_READ_TIMEOUT": 0.2}
     with socket.create_server(("127.0.0.1", 0)) as silent:
-        settings.port = silent.getsockname()[1]
+        port = silent.getsockname()[1]
         with mock.patch.multiple(databaseModule, **limits):
-            thread = threading.Thread(target=run, daemon=True)
+            thread = threading.Thread(
+                target=lambda: outcome.append(look_at(plugin, look, port)), daemon=True
+            )
             thread.start()
             thread.join(5)
             assert not thread.is_alive()
 
-    assert outcome[0]
-    if look == "loadDatabaseMetaInformations":
-        assert outcome[0]["success"] is False
+    assert outcome == ["The database server did not answer in time."]

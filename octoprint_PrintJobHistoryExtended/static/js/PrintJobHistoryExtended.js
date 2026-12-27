@@ -755,7 +755,7 @@ $(function () {
          * Deletes the print jobs in a database after asking.
          *
          * @param {string} databaseType - `internal` empties the local database, `external`
-         *     deletes the print jobs of this instance.
+         *     deletes the print jobs of this instance and those without an instance name.
          */
         self.deleteDatabaseAction = function (databaseType) {
             var message = gettext(
@@ -764,7 +764,7 @@ $(function () {
             if (databaseType == "external") {
                 message = _.sprintf(
                     gettext(
-                        "All print jobs of %(instance)s in the external database %(database)s will be deleted, also those of another OctoPrint with the same name. Print jobs of other names are kept. This cannot be undone."
+                        "All print jobs of %(instance)s in the external database %(database)s will be deleted, also those of another OctoPrint with the same name and those without an instance name. Print jobs of other names are kept. This cannot be undone."
                     ),
                     {
                         instance: "<b>" + _.escape(self.databaseInstanceName()) + "</b>",
@@ -1143,7 +1143,7 @@ $(function () {
          * A scheme upgrade rewrites the database in place, so the backup is downloaded FIRST and
          * the migration only starts once it is safely on disk.
          */
-        self.upgradeDatabaseSchemeAction = function () {
+        var upgradeDatabaseScheme = function () {
             self.databaseBusy(true);
             self.databaseSchemeUpgradeInProgress(true);
             self.showDatabaseResult("scheme", true, "");
@@ -1260,6 +1260,24 @@ $(function () {
                     );
                 }
             );
+        };
+
+        /** Upgrades the scheme of the external database after asking. */
+        self.upgradeDatabaseSchemeAction = function () {
+            showConfirmationDialog({
+                title: gettext("Upgrade database scheme"),
+                message: gettext(
+                    "This changes the external database for every OctoPrint that shares it. An SQL dump is downloaded first; if that fails, the upgrade does not start."
+                ),
+                question: gettext("Do you really want to upgrade it?"),
+                cancel: gettext("Cancel"),
+                proceed: gettext("Download backup and upgrade"),
+                proceedClass: "warning",
+                nofade: true,
+                onproceed: function () {
+                    upgradeDatabaseScheme();
+                }
+            });
         };
 
         /** Loads the instance names for the instance filter. */

@@ -7,6 +7,7 @@ import octoprint_PrintJobHistoryExtended as plugin_module
 
 PACKAGE_DIR = Path(plugin_module.__file__).parent
 TEMPLATE = PACKAGE_DIR / "templates" / "PrintJobHistoryExtended_settings.jinja2"
+VIEW_MODEL = PACKAGE_DIR / "static" / "js" / "PrintJobHistoryExtended.js"
 
 
 def read_storage_tab():
@@ -115,6 +116,20 @@ def test_the_upgrade_button_shows_that_an_upgrade_runs():
     (button,) = read_buttons("Upgrade database scheme")
 
     assert "visible: databaseSchemeUpgradeInProgress" in button
+
+
+def test_the_upgrade_asks_before_it_starts():
+    script = VIEW_MODEL.read_text(encoding="utf-8")
+    start = script.index("self.upgradeDatabaseSchemeAction = function () {")
+    action = script[start : script.index("\n        };", start)]
+
+    question, answer = action.split("onproceed:")
+    assert "showConfirmationDialog({" in question
+    assert "upgradeDatabaseScheme();" in answer
+    # Neither the backup nor the upgrade is part of asking.
+    assert "upgradeDatabaseScheme();" not in question
+    assert "downloadFile(" not in action
+    assert "callUpgradeDatabaseScheme(" not in action
 
 
 def test_deleting_from_the_external_database_waits_for_the_name_it_asks_about():
