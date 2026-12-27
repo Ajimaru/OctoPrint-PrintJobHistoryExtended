@@ -174,13 +174,12 @@ class PrintJobModel(BaseModel):
         if self.allTemperatures != None:
             return self.allTemperatures
 
-        self.allTemperatures = []
-        if self._isPersisted() == False:
-            return self.allTemperatures
-        tempAssos = self._getTemperatureModelsFromAsso()
-        for temps in tempAssos:
-            self.allTemperatures.append(temps)
-
+        # Kept only once they are all read: the connection can break, and the next attempt
+        # must not take an empty list for the answer.
+        allTemperatures = []
+        if self._isPersisted() == True:
+            allTemperatures.extend(self._getTemperatureModelsFromAsso())
+        self.allTemperatures = allTemperatures
         return self.allTemperatures
 
     def _getTemperatureModelsFromAsso(self):
