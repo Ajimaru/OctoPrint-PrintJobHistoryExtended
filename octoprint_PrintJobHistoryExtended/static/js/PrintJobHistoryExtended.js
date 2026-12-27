@@ -573,6 +573,7 @@ $(function () {
         self.databaseBusy = ko.observable(false);
         self.databaseLoading = ko.observable(false);
         self.databaseTestInProgress = ko.observable(false);
+        self.databaseSchemeUpgradeInProgress = ko.observable(false);
         // copying to the external database needs a connection test that went well
         self.databaseExternalTested = ko.observable(false);
         // Counts up with every request about the databases and every change of the settings
@@ -740,20 +741,18 @@ $(function () {
                 function (responseData) {
                     self.databaseBusy(false);
                     var metaData = responseData.metadata;
-                    var message = gettext("The print jobs were deleted.");
+                    var message = _.sprintf(
+                        ngettext(
+                            "Deleted %(count)s print job.",
+                            "Deleted %(count)s print jobs.",
+                            metaData.deletedJobCount
+                        ),
+                        {count: metaData.deletedJobCount}
+                    );
                     if (metaData.success != true) {
                         message = _.sprintf(gettext("Deleting failed: %(error)s"), {
                             error: metaData.errorMessage
                         });
-                    } else if (metaData.deletedJobCount != null) {
-                        message = _.sprintf(
-                            ngettext(
-                                "Deleted %(count)s print job.",
-                                "Deleted %(count)s print jobs.",
-                                metaData.deletedJobCount
-                            ),
-                            {count: metaData.deletedJobCount}
-                        );
                     }
                     self.showDatabaseResult(
                         databaseType,
@@ -769,7 +768,7 @@ $(function () {
                     self.showDatabaseResult(
                         databaseType,
                         false,
-                        gettext("Deleting failed. See OctoPrint.log for details.")
+                        gettext("Deleting failed. See octoprint.log for details.")
                     );
                 }
             );
@@ -924,7 +923,7 @@ $(function () {
                             target,
                             false,
                             gettext(
-                                "Connection test failed. See OctoPrint.log for details."
+                                "Connection test failed. See octoprint.log for details."
                             )
                         );
                     }
@@ -994,7 +993,7 @@ $(function () {
                         self.showDatabaseResult(
                             "external",
                             false,
-                            _.sprintf(gettext("Copy failed: %(error)s"), {
+                            _.sprintf(gettext("Copying failed: %(error)s"), {
                                 error: metaData.errorMessage
                             })
                         );
@@ -1006,7 +1005,7 @@ $(function () {
                     self.showDatabaseResult(
                         "external",
                         false,
-                        gettext("Copy failed. See OctoPrint.log for details.")
+                        gettext("Copying failed. See octoprint.log for details.")
                     );
                 }
             );
@@ -1061,6 +1060,14 @@ $(function () {
          */
         self.upgradeDatabaseSchemeAction = function () {
             self.databaseBusy(true);
+            self.databaseSchemeUpgradeInProgress(true);
+            self.showDatabaseResult("scheme", true, "");
+
+            /** Give the buttons back. */
+            var finish = function () {
+                self.databaseBusy(false);
+                self.databaseSchemeUpgradeInProgress(false);
+            };
 
             /**
              * Show the result of a database schema upgrade.
@@ -1068,14 +1075,16 @@ $(function () {
              * @param {Object} responseData - Server response.
              */
             var handleUpgradeResponse = function (responseData) {
-                self.databaseBusy(false);
+                finish();
                 var metaData = responseData.metadata;
                 if (metaData.success == true) {
                     self.showDatabaseResult(
                         "scheme",
                         true,
                         _.sprintf(
-                            gettext("Database scheme upgraded to version %(version)s."),
+                            gettext(
+                                "Database scheme upgraded to version %(version)s. The backup was downloaded."
+                            ),
                             {version: metaData.schemeVersion}
                         )
                     );
@@ -1085,7 +1094,7 @@ $(function () {
                     self.showDatabaseResult(
                         "scheme",
                         false,
-                        _.sprintf(gettext("Upgrade failed: %(error)s"), {
+                        _.sprintf(gettext("Scheme upgrade failed: %(error)s"), {
                             error: metaData.errorMessage
                         })
                     );
@@ -1094,11 +1103,11 @@ $(function () {
 
             /** Show that the database schema upgrade failed. */
             var handleUpgradeFailure = function () {
-                self.databaseBusy(false);
+                finish();
                 self.showDatabaseResult(
                     "scheme",
                     false,
-                    gettext("Upgrade failed. See OctoPrint.log for details.")
+                    gettext("Scheme upgrade failed. See octoprint.log for details.")
                 );
             };
 
@@ -1108,7 +1117,7 @@ $(function () {
              * @param {string} error - Error text.
              */
             var abortWithBackupError = function (error) {
-                self.databaseBusy(false);
+                finish();
                 self.showDatabaseResult(
                     "scheme",
                     false,
@@ -1120,12 +1129,6 @@ $(function () {
                     )
                 );
             };
-
-            self.showDatabaseResult(
-                "scheme",
-                true,
-                gettext("Creating backup before upgrade...")
-            );
 
             if (self.pluginSettings.useExternal() == true) {
                 var now = new Date();

@@ -4,13 +4,15 @@
                 tabindex="0"
                 role="note">?<span class="pjhe_help_text">{{ text }}</span></span>
 {%- endmacro %}
-{# database_result(target): outcome of a database action, see showDatabaseResult(). #}
+{# database_result(target): outcome of a database action, see showDatabaseResult().
+   Only the scheme upgrade turns the box green, as in Spool Manager Extended. #}
 {% macro database_result(target) -%}
     <div class="control-group"
          data-bind="visible: databaseResult().text && databaseResult().target == '{{ target }}'">
         <div class="controls">
             <div class="help-block">
-                <div class="alert">
+                <div class="alert"
+                     data-bind="css: {'alert-success': databaseResult().success && databaseResult().target == 'scheme'}">
                     <b data-bind="text: databaseResult().text, style: {color: databaseResult().success ? 'green' : 'red'}"></b>
                 </div>
             </div>
@@ -821,13 +823,12 @@ M300 S440 P100 ;Playing a beep
                                data-bind="css: {'fa-spin': databaseTestInProgress}"></i> {{ _("Test Connection") }}
                         </button>
                         <button class="btn btn-danger"
-                                title="{{ _('Delete the print jobs of this instance') }}"
+                                title="{{ _('Delete all print jobs of this instance in the external database') }}"
                                 data-bind="click: function() {deleteDatabaseAction('external');}, enable: databaseInstanceName() && !databaseBusy()"
                                 style="margin-right: 5px">
                             <i class="icon-trash"></i>
                         </button>
                         <button class="btn btn-primary"
-                                title="{{ _('Copy all print jobs from the local SQLite database to the external database') }}"
                                 data-bind="click: copyDatabaseAction, enable: databaseExternalTested() && !databaseBusy()"
                                 style="margin-right: 5px">
                             <i class="fas fa-copy"></i> {{ _("Copy Print Jobs from Internal DB") }}
@@ -873,7 +874,10 @@ M300 S440 P100 ;Playing a beep
                             <b style="color: orange">{{ _("The database scheme doesn't match the required scheme version. Please perform an upgrade!") }}</b>
                         </div>
                         <button class="btn btn-warning"
-                                data-bind="click: upgradeDatabaseSchemeAction, disable: databaseBusy">{{ _("Upgrade database scheme") }}</button>
+                                data-bind="click: upgradeDatabaseSchemeAction, disable: databaseBusy">
+                            <i class="fa fa-spinner fa-spin"
+                               data-bind="visible: databaseSchemeUpgradeInProgress"></i> {{ _("Upgrade database scheme") }}
+                        </button>
                         <span class="help-inline">{{ _("A SQL dump backup is downloaded first.") }}</span>
                         <div class="help-block">{{ _("It is not done automatically, because several OctoPrint instances may share this database. Make sure the other instances are not writing to it.") }}</div>
                     </div>

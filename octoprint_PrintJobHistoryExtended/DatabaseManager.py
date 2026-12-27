@@ -1732,12 +1732,15 @@ class DatabaseManager:
         """Empty the local database file, whichever database is in use.
 
         Returns:
-            A dict with ``success`` and ``errorMessage``.
+            A dict with ``success``, ``errorMessage`` and ``deletedJobCount``.
         """
-        result = {"success": False, "errorMessage": None}
+        result = {"success": False, "errorMessage": None, "deletedJobCount": 0}
         try:
             database = self._buildDatabaseConnection(self._localDatabaseSettings())
             with database.connection_context(), database.atomic():
+                jobCount = 0
+                if database.table_exists(PrintJobModel):
+                    jobCount = PrintJobModel.select().count(database)
                 # drop_tables() and create_tables() would act on the database the models
                 # are bound to, which is the one in use.
                 for model in reversed(MODELS):
@@ -1749,6 +1752,7 @@ class DatabaseManager:
                     value=CURRENT_DATABASE_SCHEME_VERSION,
                 ).execute(database)
             result["success"] = True
+            result["deletedJobCount"] = jobCount
             self._logger.info("Local database emptied")
         except Exception as e:
             result["errorMessage"] = "Could not empty the local database."

@@ -70,6 +70,28 @@ def test_each_database_has_its_own_delete_button():
         assert f"deleteDatabaseAction('{databaseType}')" in section
 
 
+def test_the_delete_buttons_say_what_they_delete():
+    # They only show an icon.
+    parts = read_storage_tab().split("<button")[1:]
+    titles = {
+        databaseType: part.split("title=\"{{ _('")[1].split("')")[0]
+        for part in parts
+        for databaseType in ("internal", "external")
+        if f"deleteDatabaseAction('{databaseType}')" in part
+    }
+
+    assert titles == {
+        "internal": "Delete all print jobs in the local database",
+        "external": "Delete all print jobs of this instance in the external database",
+    }
+
+
+def test_the_upgrade_button_shows_that_an_upgrade_runs():
+    (button,) = read_buttons("Upgrade database scheme")
+
+    assert "visible: databaseSchemeUpgradeInProgress" in button
+
+
 def test_deleting_from_the_external_database_waits_for_the_name_it_asks_about():
     parts = read_storage_tab().split("<button")[1:]
     (button,) = [part for part in parts if "deleteDatabaseAction('external')" in part]

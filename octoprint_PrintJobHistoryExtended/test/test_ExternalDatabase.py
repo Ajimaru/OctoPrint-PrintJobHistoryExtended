@@ -136,7 +136,11 @@ def delete(plugin, request_context, external):
 def test_the_local_database_is_emptied(plugin, store_job, local, delete):
     store(plugin, store_job, OWN, OTHER)
 
-    assert delete("internal") == {"success": True, "errorMessage": None}
+    assert delete("internal") == {
+        "success": True,
+        "errorMessage": None,
+        "deletedJobCount": 2,
+    }
 
     assert names_in_use(plugin) == []
     metaData = plugin._databaseManager.loadDatabaseMetaInformations()
@@ -152,7 +156,7 @@ def test_emptying_the_local_database_keeps_the_external_one_in_use(
     use(plugin, external)
     store(plugin, store_job, OWN, OTHER)
 
-    assert delete("internal")["success"] is True
+    assert delete("internal")["deletedJobCount"] == 1
 
     assert job_names(plugin, local) == []
     assert names_in_use(plugin) == [OTHER, OWN]
