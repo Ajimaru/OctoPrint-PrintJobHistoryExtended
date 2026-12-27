@@ -1336,7 +1336,7 @@ class DatabaseManager:
                     and schemeVersion == CURRENT_DATABASE_SCHEME_VERSION
                 ):
                     ownJobCount = len(self._ownPrintJobIds(database))
-                    replaceJobCount = len(self._replacedPrintJobIds(database))
+                    replaceJobCount = len(self._deletablePrintJobIds(database))
             except Exception as e:
                 # A table that does not exist yet means "no data", not a failure.
                 if self._isMissingTableError(str(e)) == False:
@@ -1900,11 +1900,11 @@ class DatabaseManager:
         )
         return [databaseId for databaseId, name in rows if name == self._instanceName]
 
-    def _replacedPrintJobIds(self, database):
-        """Ids of the print jobs in an external database that an import replaces.
+    def _deletablePrintJobIds(self, database):
+        """Ids of the print jobs this instance may delete from an external database.
 
-        Those of this instance and those without a name. The names are compared here, see
-        _ownPrintJobIds().
+        Its own ones and those without a name, which belong to no instance. The names are
+        compared here, see _ownPrintJobIds().
         """
         rows = (
             PrintJobModel.select(PrintJobModel.databaseId, PrintJobModel.instanceName)
@@ -1918,7 +1918,8 @@ class DatabaseManager:
         ]
 
     def deleteOwnPrintJobs(self, databaseSettings):
-        """Delete this instance's print jobs from an external database.
+        """Delete this instance's print jobs and those without an instance name from an
+        external database.
 
         The database may be shared, so the jobs of other instances stay. The connection
         is not bound to the models: requests running meanwhile keep using the database in
@@ -1938,13 +1939,14 @@ class DatabaseManager:
         try:
             database = self._buildDatabaseConnection(databaseSettings, pooled=False)
             with database.connection_context(), database.atomic():
-                ownJobIds = self._ownPrintJobIds(database)
-                self._deletePrintJobsWithRows(database, ownJobIds)
-            result["deletedJobCount"] = len(ownJobIds)
+                printJobIds = self._deletablePrintJobIds(database)
+                self._deletePrintJobsWithRows(database, printJobIds)
+            result["deletedJobCount"] = len(printJobIds)
             result["success"] = True
             self._logger.info(
-                "Deleted %s print jobs of '%s' from the external database",
-                len(ownJobIds),
+                "Deleted %s print jobs of '%s' or without an instance name from the "
+                "external database",
+                len(printJobIds),
                 self._instanceName,
             )
         except Exception as e:
@@ -2164,7 +2166,7 @@ class DatabaseManager:
             for model in (FilamentModel, TemperatureModel, CostModel, PrintJobModel):
                 model.delete().execute(database)
             return
-        self._deletePrintJobsWithRows(database, self._replacedPrintJobIds(database))
+        self._deletePrintJobsWithRows(database, self._deletablePrintJobIds(database))
 
     def _missingJobs(self, database, jobs):
         """The print jobs that are not in the database yet."""

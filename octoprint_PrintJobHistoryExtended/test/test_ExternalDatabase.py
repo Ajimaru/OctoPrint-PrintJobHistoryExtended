@@ -143,6 +143,18 @@ def test_only_the_own_jobs_are_deleted_from_the_external_database(
     assert names_in_use(plugin) == ([OTHER, OTHER] if externalInUse else [OWN])
 
 
+def test_jobs_without_a_name_are_deleted_as_well(plugin, store_job, external, delete):
+    use(plugin, external)
+    store(plugin, store_job, OWN, OTHER, "", " ", FORMER)
+    # Older versions stored no name at all.
+    forgotten = PrintJobModel.update(instanceName=None)
+    forgotten.where(PrintJobModel.instanceName == FORMER).execute()
+
+    assert delete("external")["deletedJobCount"] == 4
+
+    assert job_names(plugin, external) == [OTHER]
+
+
 def test_names_that_only_look_alike_are_other_instances(
     plugin, store_job, external, delete
 ):
@@ -354,7 +366,7 @@ def test_the_own_jobs_in_the_external_database_are_counted(plugin, store_job, ex
 
 
 def test_a_replace_tells_the_jobs_without_a_name_as_well(plugin, store_job, external):
-    # They count as own ones there, but not when the own ones are deleted.
+    # They are deleted as well, but only the own ones stop a copy.
     use(plugin, external)
     store(plugin, store_job, OWN, OTHER, None, "")
 

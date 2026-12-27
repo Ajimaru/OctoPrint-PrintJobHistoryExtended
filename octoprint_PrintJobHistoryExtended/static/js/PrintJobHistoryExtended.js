@@ -755,7 +755,7 @@ $(function () {
          * Deletes the print jobs in a database after asking.
          *
          * @param {string} databaseType - `internal` empties the local database, `external`
-         *     deletes the print jobs of this instance.
+         *     deletes the print jobs of this instance and those without an instance name.
          */
         self.deleteDatabaseAction = function (databaseType) {
             var message = gettext(
@@ -764,7 +764,7 @@ $(function () {
             if (databaseType == "external") {
                 message = _.sprintf(
                     gettext(
-                        "All print jobs of %(instance)s in the external database %(database)s will be deleted, also those of another OctoPrint with the same name. Print jobs of other names are kept. This cannot be undone."
+                        "All print jobs of %(instance)s in the external database %(database)s will be deleted, also those of another OctoPrint with the same name and those without an instance name. Print jobs of other names are kept. This cannot be undone."
                     ),
                     {
                         instance: "<b>" + _.escape(self.databaseInstanceName()) + "</b>",

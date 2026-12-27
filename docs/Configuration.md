@@ -179,9 +179,10 @@ The database is selected with the radio button in its section; the change applie
 settings are saved. With an external database you are responsible for your own backups.
 
 Deleting works on the database it is listed under, whichever one is in use. In an external
-database only the print jobs stored under the saved name of this instance are deleted. Those
-of other names stay, also the ones from before a rename. Two OctoPrints with the same name
-are one instance to the database: deleting removes the print jobs of both.
+database only the print jobs stored under the saved name of this instance and those without an
+instance name are deleted. Those of other names stay, also the ones from before a rename. Two
+OctoPrints with the same name are one instance to the database: deleting removes the print
+jobs of both.
 
 **Test Connection** says why a connection fails, such as a wrong password, an unknown host or
 a database that does not exist. What the server answered is in `octoprint.log`.
