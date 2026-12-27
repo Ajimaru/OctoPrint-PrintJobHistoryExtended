@@ -172,7 +172,7 @@ Manager Extended, Print Job History Extended and Maintenance Manager Pro Plus.
 | Instance Name | names this OctoPrint in the database, so each instance sharing an external database needs its own; existing jobs stay under the old name when it is changed. An empty name is filled with OctoPrint's name or the host name |
 | Local SQLite3 Database | default; shows the database file and the folder of the snapshot images, and buttons to test, empty and download the database |
 | External Database | MySQL or MariaDB: host, port, database name, user and password; buttons to test it, delete the print jobs of this instance, copy the local print jobs into it and, once it is in use, download an SQL dump of it (all instances). Saving creates missing tables |
-| Database scheme | scheme version and number of print jobs of the local and, when selected, the external database, and the scheme version this plugin needs; offers the scheme upgrade of an external database when it is older |
+| Database scheme | scheme version and number of print jobs of the local and, when selected, the external database, and the scheme version this plugin needs; offers the scheme upgrade of an external database when it is older, which asks before it starts |
 | Migration from Print Job History | opens the [migration dialog](User-Guide.md#migrating-from-printjobhistory); only shown while an old installation is found |
 
 The database is selected with the radio button in its section; the change applies when the
