@@ -133,6 +133,11 @@ class _PrintJobGoneError(Exception):
     """The print job to change is not in the database anymore."""
 
 
+class _OutcomeUnknownError(Exception):
+    """The connection broke while the server committed, and it did not come back: a print
+    job is stored or not."""
+
+
 def filamentsForStatistic(filaments):
     """Filament entries of one job to count in the statistic.
 
@@ -2514,7 +2519,7 @@ class DatabaseManager:
             patience: Seconds to go on trying while the database server is gone.
 
         Returns:
-            Id of the print job, None if it could not be stored.
+            Id of the print job, None if it could not be stored or nobody can tell.
         """
         # Identify the originating instance, so a shared database stays attributable.
         if StringUtils.isEmpty(printJobModel.instanceName) == True:
@@ -2523,16 +2528,27 @@ class DatabaseManager:
             self._savePrintJob(printJobModel, withTemperatures=True, patience=patience)
         except Exception as e:
             self._logger.exception("Could not insert printJob into database:" + str(e))
-            self.sendErrorMessageToClient(
-                "PJH-DatabaseManager",
-                "Could not insert the printjob into the database. See OctoPrint.log "
-                "for details!",
-            )
+            if isinstance(e, _OutcomeUnknownError):
+                message = (
+                    "The connection to the database broke while the printjob was stored. "
+                    "It may be there already: reload the table before you store it again."
+                )
+            else:
+                message = (
+                    "Could not insert the printjob into the database. See OctoPrint.log "
+                    "for details!"
+                )
+            self.sendErrorMessageToClient("PJH-DatabaseManager", message)
             return None
         return printJobModel.get_id()
 
     def _savePrintJob(self, printJobModel, withTemperatures, patience=0):
-        """Save a print job with its filaments and costs, all of them or nothing."""
+        """Save a print job with its filaments and costs, all of them or nothing.
+
+        Raises:
+            _PrintJobGoneError: The print job to change was deleted meanwhile.
+            _OutcomeUnknownError: It is stored or not, nobody can tell.
+        """
         giveUpAt = time.monotonic() + patience
         isNew = printJobModel.databaseId is None
         # A new print job may go to a database selected meanwhile, a stored one may not.
@@ -2551,8 +2567,12 @@ class DatabaseManager:
             self._sanitizeRowForStrictDatabase(model, model.__data__)
         # Found out once: a lost attempt leaves its ids behind.
         new = [model for model in (printJobModel, *rows) if model.databaseId is None]
+        isEverythingSent = False
+        isOutcomeUnknown = False
 
         def save(database):
+            nonlocal isEverythingSent
+            isEverythingSent = False
             # With the id from an attempt that was rolled back, _saveRow() would update a
             # row that does not exist.
             for model in new:
@@ -2567,16 +2587,33 @@ class DatabaseManager:
             for row in rows:
                 row.printJob = printJobModel
                 self._saveRow(database, row)
+            isEverythingSent = True
 
         def saveUnlessStored():
+            nonlocal isOutcomeUnknown
             # The same one for all rows, whatever is selected in the settings meanwhile.
             database = self._database
-            if self._wasStored(database, printJobModel, new) == False:
+            if self._wasStored(database, printJobModel, new):
+                return
+            if new:
+                # _wasStored() has looked. Without a new row it cannot tell.
+                isOutcomeUnknown = False
+            try:
                 self._runTransaction(database, lambda: save(database))
+            except Exception as e:
+                # What is left after the last row is the COMMIT.
+                if isEverythingSent and self._isLostConnection(e):
+                    isOutcomeUnknown = True
+                raise
 
-        self._executeWithRetry(
-            saveUnlessStored, "savePrintJob", giveUpAt - time.monotonic(), token
-        )
+        try:
+            self._executeWithRetry(
+                saveUnlessStored, "savePrintJob", giveUpAt - time.monotonic(), token
+            )
+        except Exception as e:
+            if isOutcomeUnknown:
+                raise _OutcomeUnknownError(str(e)) from e
+            raise
 
     @staticmethod
     def _saveRow(database, row):
@@ -2655,11 +2692,19 @@ class DatabaseManager:
                 self._logger.exception(
                     "Could not update printJob into database:" + str(e)
                 )
-                message = (
-                    "Could not update the printjob ('"
-                    + str(printJobModel.fileName)
-                    + "') into the database. See OctoPrint.log for details!"
-                )
+                if isinstance(e, _OutcomeUnknownError):
+                    message = (
+                        "The connection to the database broke while the printjob ('"
+                        + str(printJobModel.fileName)
+                        + "') was changed. Reload the table to see whether the change "
+                        "was stored."
+                    )
+                else:
+                    message = (
+                        "Could not update the printjob ('"
+                        + str(printJobModel.fileName)
+                        + "') into the database. See OctoPrint.log for details!"
+                    )
             # The parameter is optional, so calling it unconditionally would raise a
             # TypeError that hides the actual database error.
             if rollbackHandler != None:

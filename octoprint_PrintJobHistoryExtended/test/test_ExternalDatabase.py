@@ -13,6 +13,7 @@ import socket
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from datetime import date, datetime
 from unittest import mock
 
@@ -801,6 +802,61 @@ def test_a_server_that_stays_away_is_reported_once(
     assert len(refused) > 1
     assert time.monotonic() - start < 5
     popup.assert_called_once()
+
+
+@pytest.fixture
+def cut_for_good(cut_connection, server_is_gone):
+    """Break the connection at a statement; from then on the server is not reachable."""
+
+    @contextmanager
+    def cut(statement, stored=False):
+        gone = server_is_gone(times=100000)
+        with cut_connection(statement, stored, onCut=gone.__enter__):
+            try:
+                yield
+            finally:
+                gone.__exit__(None, None, None)
+
+    return cut
+
+
+@pytest.mark.parametrize(
+    "statement, stored, isKnown",
+    [
+        ('INSERT INTO "pjh_costmodel"', False, True),
+        ("COMMIT", False, False),
+        ("COMMIT", True, False),
+    ],
+)
+def test_it_is_told_when_nobody_knows_if_a_job_was_stored(
+    plugin, store_job, external, cut_for_good, popup, statement, stored, isKnown
+):
+    use(plugin, external)
+    with cut_for_good(statement, stored):
+        assert store_job(costs=1.0) is None
+
+    popup.assert_called_once()
+    text = popup.call_args[0][1]
+    # Stored a second time without a look at the table, it would be there twice.
+    assert ("It may be there already: reload the table" in text) is not isKnown
+    assert ("Could not insert the printjob" in text) is isKnown
+    assert job_names(plugin, external) == ([OWN] if stored else [])
+
+
+@pytest.mark.parametrize("statement, isKnown", [("COMMIT", False), ("BEGIN", True)])
+def test_it_is_told_when_nobody_knows_if_a_change_was_stored(
+    plugin, changed_job, cut_for_good, popup, statement, isKnown
+):
+    undo = mock.Mock()
+    with cut_for_good(statement):
+        assert not plugin._databaseManager.updatePrintJob(changed_job, undo)
+
+    undo.assert_called_once()
+    popup.assert_called_once()
+    text = popup.call_args[0][1]
+    assert ("Reload the table to see whether" in text) is not isKnown
+    assert ("Could not update the printjob" in text) is isKnown
+    assert "Benchy.gcode" in text
 
 
 def test_a_waiting_job_goes_to_the_database_selected_meanwhile(
