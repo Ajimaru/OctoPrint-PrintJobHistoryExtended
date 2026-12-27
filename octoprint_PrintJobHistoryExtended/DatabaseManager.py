@@ -1106,12 +1106,12 @@ class DatabaseManager:
             attempt += 1
 
     def _sanitizeRowForStrictDatabase(self, model, rowDict):
-        """Make a row read from SQLite acceptable to MySQL.
+        """Make the values of a row acceptable to MySQL.
 
-        SQLite does not enforce column types, so historic rows can hold an empty string in
-        a numeric column. MySQL rejects that with "Incorrect double value: ''". Empty
-        strings in numeric and date fields therefore become NULL, which is what they
-        always meant.
+        An unknown number can be an empty string: the browser sends one for every empty
+        field, and SQLite, which does not enforce column types, has stored them. MySQL
+        rejects that with "Incorrect double value: ''". Empty strings in numeric and date
+        fields therefore become NULL, which is what they always meant.
         """
         for field in model._meta.sorted_fields:
             fieldName = field.name
@@ -2419,6 +2419,8 @@ class DatabaseManager:
             rows.extend(printJobModel.getTemperatureModels())
         if printJobModel.getCosts() != None:
             rows.append(printJobModel.getCosts())
+        for model in (printJobModel, *rows):
+            self._sanitizeRowForStrictDatabase(model, model.__data__)
         new = [model for model in (printJobModel, *rows) if model.databaseId is None]
 
         def save():

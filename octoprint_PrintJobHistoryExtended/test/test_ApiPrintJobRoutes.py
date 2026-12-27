@@ -437,6 +437,20 @@ def test_update_job_renames_the_snapshot_with_the_start_time(
     assert temperatures["bed"] == 65.0
 
 
+def test_an_emptied_number_field_is_stored_as_unknown(
+    plugin, request_context, allowed, store_job
+):
+    databaseId = store_job()
+
+    with request_context("PUT", json_body=edit(usedWeight="", usedCost="", duration="")):
+        call(plugin, "put_printjob", str(databaseId))
+
+    updated = plugin._databaseManager.loadPrintJob(databaseId)
+    total = updated.getFilamentModelByToolId("total")
+    assert (updated.duration, total.usedWeight, total.usedCost) == (None, None, None)
+    assert updated.noteText == "changed"
+
+
 def test_update_job_reports_a_failed_snapshot_rename(
     plugin, request_context, allowed, store_job
 ):

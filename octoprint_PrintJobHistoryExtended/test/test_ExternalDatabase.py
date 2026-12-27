@@ -19,6 +19,7 @@ import pytest
 from peewee import OperationalError
 
 from octoprint_PrintJobHistoryExtended import PrintJobHistoryExtendedPlugin as Plugin
+from octoprint_PrintJobHistoryExtended.api import TransformPrintJob2JSON
 from octoprint_PrintJobHistoryExtended.DatabaseManager import (
     CURRENT_DATABASE_SCHEME_VERSION,
     TRANSACTION_ATTEMPTS,
@@ -469,6 +470,44 @@ def changed_job(plugin, store_job, external):
     job.noteText = "changed"
     job.addTemperatureModel(TemperatureModel(sensorName="tool0", sensorValue="200"))
     return job
+
+
+def test_a_job_with_unknown_values_can_be_changed(
+    plugin, store_job, external, request_context, popup
+):
+    use(plugin, external)
+    databaseId = store_job(costs=1.0)
+    FilamentModel.update(usedWeight=None, usedCost=None).execute()
+    job = plugin._databaseManager.loadPrintJob(databaseId)
+    # The dialog sends back what it got, here with a new note.
+    dialog = TransformPrintJob2JSON.transformPrintJobModel(job, plugin._file_manager)
+    total = dialog["filamentModels"]["total"]
+    assert (total["usedWeight"], total["usedCost"]) == ("", "")
+    dialog.update(usedWeight="", usedCost="", noteText="changed")
+
+    with mock.patch(API + ".Permissions"):
+        with request_context("PUT", json_body=dialog):
+            inspect.unwrap(Plugin.put_printjob)(plugin, str(databaseId))
+
+    popup.assert_not_called()
+    changed = plugin._databaseManager.loadPrintJob(databaseId)
+    assert changed.noteText == "changed"
+    assert changed.getFilamentModelByToolId("total").usedWeight is None
+
+
+def test_a_new_job_with_empty_numbers_is_stored(plugin, external, popup):
+    use(plugin, external)
+    job = PrintJobModel(fileName="Benchy.gcode")
+    job.addFilamentModel(
+        FilamentModel(toolId="total", density="", diameter=" ", spoolCost="")
+    )
+
+    databaseId = plugin._databaseManager.insertPrintJob(job)
+
+    popup.assert_not_called()
+    stored = plugin._databaseManager.loadPrintJob(databaseId)
+    total = stored.getFilamentModelByToolId("total")
+    assert (total.density, total.diameter, total.spoolCost) == (None, None, None)
 
 
 def read_job(plugin, databaseId):
