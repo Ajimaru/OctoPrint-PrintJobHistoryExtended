@@ -1475,7 +1475,27 @@ class DatabaseManager:
             self._logger.debug("Could not release the thread's connection: " + str(e))
 
     def isSchemeUpgradeNeeded(self):
-        """Return whether the database schema needs an upgrade."""
+        """Return whether the external database still waits for its scheme upgrade.
+
+        Another instance that shares the database may have upgraded it since the start, so
+        the version is read again until then.
+        """
+        if self._schemeUpgradeNeeded:
+            try:
+                schemeVersion = self._executeWithRetry(
+                    lambda: (
+                        PluginMetaDataModel.get(
+                            PluginMetaDataModel.key
+                            == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+                        ).value
+                    ),
+                    "isSchemeUpgradeNeeded",
+                )
+                self._schemeUpgradeNeeded = (
+                    int(schemeVersion) < CURRENT_DATABASE_SCHEME_VERSION
+                )
+            except Exception as e:
+                self._logger.warning("Could not read the scheme version: %s", e)
         return self._schemeUpgradeNeeded
 
     def _localDatabaseSettings(self):

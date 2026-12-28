@@ -564,7 +564,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         totalItemCount = self._databaseManager.countPrintJobsByQuery(tableQuery)
         return flask.jsonify(
-            {"totalItemCount": totalItemCount, "allPrintJobs": allJobsAsDict}
+            {
+                "totalItemCount": totalItemCount,
+                "allPrintJobs": allJobsAsDict,
+                "schemeUpgradeNeeded": self._databaseManager.isSchemeUpgradeNeeded(),
+            }
         )
 
     #####################################################################   PRINT CALENDAR

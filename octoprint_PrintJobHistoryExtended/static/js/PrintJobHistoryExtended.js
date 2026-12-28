@@ -689,6 +689,10 @@ $(function () {
         // those stored under the name of this instance
         self.databaseExternalOwnJobCount = ko.observable("-");
         self.databaseSchemeUpgradeNeeded = ko.observable(false);
+        // only for those who can do it
+        self.isSchemeNoticeVisible = ko.pureComputed(function () {
+            return self.databaseSchemeUpgradeNeeded() && self.canChangeSettings();
+        });
         self.knownInstanceNames = ko.observableArray([]);
 
         self.currencySymbol = ko.observable();
@@ -1275,6 +1279,12 @@ $(function () {
             );
         };
 
+        /** Opens the Storage tab of the plugin settings. */
+        self.openStorageSettings = function () {
+            self.settingsViewModel.show("settings_plugin_" + PLUGIN_ID);
+            $('a[href="#tab-pjhe-Storage"]').tab("show");
+        };
+
         /** Upgrades the scheme of the external database after asking. */
         self.upgradeDatabaseSchemeAction = function () {
             showConfirmationDialog({
@@ -1780,6 +1790,10 @@ $(function () {
         /** Loads what the user may see and opens dialogs that waited for the binding. */
         self.onAfterBinding = function () {
             // all inits were done
+            printJobHistoryExtendedSchemeNotice(
+                self.isSchemeNoticeVisible,
+                self.openStorageSettings
+            );
             loadWhatThisUserMaySee();
 
             // the Storage tab may have changed the number of print jobs meanwhile
@@ -2192,6 +2206,9 @@ $(function () {
                 observableTotalItemCount(totalItemCount);
                 observableCurrentItemCount(dataRows.length);
                 observableTableModel(dataRows);
+                self.databaseSchemeUpgradeNeeded(
+                    responseData["schemeUpgradeNeeded"] == true
+                );
             });
         };
 

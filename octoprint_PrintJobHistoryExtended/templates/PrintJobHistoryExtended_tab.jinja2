@@ -5,6 +5,11 @@
 <div id="tab_printJobHistoryExtended"
      data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
 
+    <p id="pjhe_schemeNotice" data-bind="visible: isSchemeNoticeVisible">
+        <b style="color: orange">{{ _("The scheme of the external database is outdated. Press 'Upgrade database scheme' in the plugin settings.") }}</b>
+        <a href="#"
+           data-bind="click: openStorageSettings">{{ _("Open the Storage settings") }}</a>
+    </p>
     <ul class="nav nav-tabs" id="pjhe_tabs">
         <li class="active">
             <a href="#pjhe_tab_jobs" data-toggle="tab">{{ _("Print jobs") }}</a>

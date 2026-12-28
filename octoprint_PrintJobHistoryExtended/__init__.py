@@ -3895,6 +3895,7 @@ class PrintJobHistoryExtendedPlugin(
                 "js/PrintJobHistoryExtended.js",
                 "js/PrintJobHistoryExtended-APIClient.js",
                 "js/PrintJobHistoryExtended-BrowserStore.js",
+                "js/PrintJobHistoryExtended-SchemeNotice.js",
                 "js/PrintJobHistoryExtended-PluginCheckDialog.js",
                 "js/PrintJobHistoryExtended-MessageConfirmDialog.js",
                 "js/PrintJobHistoryExtended-EditJobDialog.js",
