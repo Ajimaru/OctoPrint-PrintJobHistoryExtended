@@ -98,3 +98,21 @@ def test_each_statement_is_logged_once_after_reconnects(plugin, sql_logger, tmp_
     assert [call.args[0] for call in log.call_args_list] == ["('SELECT 42', None)"]
     assert foreign in logger.handlers
     assert sum(isinstance(h, WrappedLoggingHandler) for h in logger.handlers) == 1
+
+
+@pytest.mark.usefixtures("sql_logger")
+@pytest.mark.parametrize(
+    "enabled, level", [(True, logging.DEBUG), (False, logging.ERROR)]
+)
+def test_a_reconnect_keeps_sql_logging_as_it_was_last_set(
+    plugin, tmp_path, enabled, level
+):
+    manager = plugin._databaseManager
+    manager.showSQLLogging(not enabled)
+    manager.showSQLLogging(enabled)
+
+    manager.closeDatabase()
+    manager.initDatabase(str(tmp_path / "data"), mock.Mock())
+
+    assert manager._sqlLogger.level == level
+    assert logging.getLogger("peewee").level == level

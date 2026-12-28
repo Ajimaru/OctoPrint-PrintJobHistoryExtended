@@ -73,6 +73,21 @@ class PrintJobModelTestCase(unittest.TestCase):
         )
         self.assertEqual(loadedJob.getCosts().get_id(), cost.get_id())
 
+    def test_temperaturesAreAllThereWhenLoadingThemIsRepeated(self):
+        printJob = PrintJobModel()
+        printJob.save()
+        TemperatureModel(sensorName="bed", sensorValue="60", printJob=printJob).save()
+        loadedJob = PrintJobModel.get_by_id(printJob.get_id())
+
+        goneAway = OperationalError(2006, "MySQL server has gone away")
+        with mock.patch.object(self.database, "execute_sql", side_effect=goneAway):
+            with self.assertRaises(OperationalError):
+                loadedJob.getTemperatureModels()
+
+        self.assertEqual(
+            [t.sensorName for t in loadedJob.getTemperatureModels()], ["bed"]
+        )
+
 
 class ReleaseThreadConnectionTestCase(unittest.TestCase):
     def setUp(self):

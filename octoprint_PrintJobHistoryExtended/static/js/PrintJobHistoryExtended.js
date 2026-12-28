@@ -13,14 +13,20 @@
  *
  * @param {Object} numbers - `localJobs`, `localScheme`, `pluginScheme`, `externalScheme`
  *     and `ownExternalJobs`, the external jobs stored under `instanceName`; `-` stands for
- *     a database without the tables of the plugin. `externalInUse`: this OctoPrint already
- *     works with the external database.
+ *     a database without the tables of the plugin. `localError`: why the local database
+ *     could not be read. `externalInUse`: this OctoPrint already works with the external
+ *     database.
  * @returns {string} The reason, empty if they can be copied.
  */
 function printJobHistoryExtendedCopyProblem(numbers) {
     var localScheme = Number(numbers.localScheme);
     var externalScheme = Number(numbers.externalScheme);
     var pluginScheme = Number(numbers.pluginScheme);
+    if (numbers.localError) {
+        return gettext(
+            "The local database could not be read, so its print jobs cannot be copied."
+        );
+    }
     if (!(Number(numbers.localJobs) > 0)) {
         return gettext("There are no local print jobs to copy.");
     }
@@ -677,6 +683,7 @@ $(function () {
         self.databaseSchemeVersionFromPlugin = ko.observable("-");
         self.databaseLocalSchemeVersion = ko.observable("-");
         self.databaseLocalJobCount = ko.observable("-");
+        self.databaseLocalError = ko.observable("");
         self.databaseExternalSchemeVersion = ko.observable("-");
         self.databaseExternalJobCount = ko.observable("-");
         // those stored under the name of this instance
@@ -903,6 +910,7 @@ $(function () {
                 self.databaseLocalJobCount(
                     metaData.localJobCount == null ? "-" : metaData.localJobCount
                 );
+                self.databaseLocalError(metaData.localErrorMessage || "");
                 self.databaseSchemeUpgradeNeeded(metaData.schemeUpgradeNeeded == true);
             }
             if (revision != databaseRevision) {
@@ -1054,6 +1062,7 @@ $(function () {
                 return "";
             }
             return printJobHistoryExtendedCopyProblem({
+                localError: self.databaseLocalError(),
                 localJobs: self.databaseLocalJobCount(),
                 localScheme: self.databaseLocalSchemeVersion(),
                 pluginScheme: self.databaseSchemeVersionFromPlugin(),

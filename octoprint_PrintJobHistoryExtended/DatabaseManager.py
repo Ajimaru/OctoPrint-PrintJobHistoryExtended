@@ -84,6 +84,13 @@ MATERIALIZE_WARNING_THRESHOLD = 20000
 POOL_MAX_CONNECTIONS = 16
 POOL_WAIT_TIMEOUT_IN_SECONDS = 10
 
+# Seconds to wait for the server while OctoPrint runs. Without them one that hangs, not
+# even refusing the connection, would hold up all events of OctoPrint for ever. Longer
+# than below: a print job must not be lost because the disk of the server is busy.
+SERVER_CONNECT_TIMEOUT = 5
+SERVER_READ_TIMEOUT = 30
+SERVER_WRITE_TIMEOUT = 30
+
 # Seconds to wait for a database that is only looked at, e.g. by the connection test.
 LOOK_CONNECT_TIMEOUT = 5
 LOOK_READ_TIMEOUT = 15
@@ -120,6 +127,15 @@ SAFE_SQL_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 
 # List all Models
 MODELS = [PluginMetaDataModel, PrintJobModel, FilamentModel, TemperatureModel, CostModel]
+
+
+class _PrintJobGoneError(Exception):
+    """The print job to change is not in the database anymore."""
+
+
+class _OutcomeUnknownError(Exception):
+    """The connection broke while the server committed, and it did not come back: a print
+    job is stored or not."""
 
 
 def filamentsForStatistic(filaments):
@@ -305,9 +321,18 @@ class DatabaseManager:
                 result["schemeVersion"] = currentDatabaseSchemeVersion
                 return result
 
-            self._upgradeDatabase(
-                currentDatabaseSchemeVersion, CURRENT_DATABASE_SCHEME_VERSION
-            )
+            if self._databaseSettings.useExternal == True:
+                # Not over the connection in use: that one gives up on a statement that
+                # takes long, and the server might go on with it.
+                database = self._buildDatabaseConnection(pooled=False)
+                with database.connection_context():
+                    self._migrate(
+                        database, self._databaseSettings, currentDatabaseSchemeVersion
+                    )
+            else:
+                self._upgradeDatabase(
+                    currentDatabaseSchemeVersion, CURRENT_DATABASE_SCHEME_VERSION
+                )
 
             schemeVersionModel = PluginMetaDataModel.get(
                 PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
@@ -447,6 +472,23 @@ class DatabaseManager:
 
         dumpLines.append(SQLDump.CLOSING)
         return "\n".join(dumpLines)
+
+    def _migrate(self, database, databaseSettings, schemeVersion):
+        """Upgrade the scheme of a database that is not the one in use, or over another
+        connection.
+
+        Args:
+            database: Connection to the database.
+            databaseSettings: Settings that describe it.
+            schemeVersion: Its scheme version.
+        """
+        # The migrations work on the database of their manager.
+        manager = DatabaseManager(self._logger, False)
+        manager._databaseSettings = databaseSettings
+        manager._databaseFileLocation = databaseSettings.fileLocation
+        manager._instanceName = self._instanceName
+        manager._database = database
+        manager._upgradeDatabase(schemeVersion, CURRENT_DATABASE_SCHEME_VERSION)
 
     def _upgradeDatabase(self, currentDatabaseSchemeVersion, targetDatabaseSchemeVersion):
 
@@ -1206,7 +1248,8 @@ class DatabaseManager:
         pooled=False returns an unpooled MySQL connection. A pool is worth its overhead
         only for the long-lived connection; building one per request means every
         short-lived reader opens its own pool, and those connections compete with the live
-        pool for the server's connection slots.
+        pool for the server's connection slots. It waits for the server without a limit:
+        a statement of an import or a scheme upgrade may take long.
         """
         if databaseSettings == None:
             databaseSettings = self._databaseSettings
@@ -1252,6 +1295,9 @@ class DatabaseManager:
             max_connections=POOL_MAX_CONNECTIONS,
             stale_timeout=280,
             timeout=POOL_WAIT_TIMEOUT_IN_SECONDS,
+            connect_timeout=SERVER_CONNECT_TIMEOUT,
+            read_timeout=SERVER_READ_TIMEOUT,
+            write_timeout=SERVER_WRITE_TIMEOUT,
             charset="utf8mb4",
         )
 
@@ -1481,6 +1527,8 @@ class DatabaseManager:
             "schemeVersionFromPlugin": CURRENT_DATABASE_SCHEME_VERSION,
             "localSchemeVersion": None,
             "localJobCount": None,
+            # why there are none, also when the external database is selected
+            "localErrorMessage": None,
             "externalSchemeVersion": None,
             "externalJobCount": None,
             # stored under the name of this instance
@@ -1503,9 +1551,10 @@ class DatabaseManager:
             )
         except Exception as e:
             self._logger.warning("Could not read local database meta data: " + str(e))
+            result["localErrorMessage"] = N_("Could not read the local database.")
             if externalSettings.useExternal == False:
                 result["success"] = False
-                result["errorMessage"] = N_("Could not read the local database.")
+                result["errorMessage"] = result["localErrorMessage"]
 
         # --- external database, only when one is configured
         if externalSettings.useExternal == True:
@@ -1582,6 +1631,8 @@ class DatabaseManager:
         """Switch the logging of peewee's SQL statements on or off."""
         import logging
 
+        # initDatabase() sets it again, also at a reconnect.
+        self.sqlLoggingEnabled = enabled
         logger = logging.getLogger("peewee")
 
         if enabled:
@@ -2437,14 +2488,10 @@ class DatabaseManager:
             The number of print jobs in the file.
         """
         database = SqliteDatabase(filePath)
-        # The migrations work on the database of their manager.
-        manager = DatabaseManager(self._logger, False)
-        manager._databaseSettings.fileLocation = filePath
-        manager._databaseFileLocation = filePath
-        manager._instanceName = self._instanceName
-        manager._database = database
+        databaseSettings = DatabaseManager.DatabaseSettings()
+        databaseSettings.fileLocation = filePath
         try:
-            manager._upgradeDatabase(schemeVersion, CURRENT_DATABASE_SCHEME_VERSION)
+            self._migrate(database, databaseSettings, schemeVersion)
             PrintJobModel.update(instanceName=self._instanceName).where(
                 PrintJobModel.instanceName.is_null() | (PrintJobModel.instanceName == "")
             ).execute(database)
@@ -2475,7 +2522,7 @@ class DatabaseManager:
             patience: Seconds to go on trying while the database server is gone.
 
         Returns:
-            Id of the print job, None if it could not be stored.
+            Id of the print job, None if it could not be stored or nobody can tell.
         """
         # Identify the originating instance, so a shared database stays attributable.
         if StringUtils.isEmpty(printJobModel.instanceName) == True:
@@ -2484,19 +2531,31 @@ class DatabaseManager:
             self._savePrintJob(printJobModel, withTemperatures=True, patience=patience)
         except Exception as e:
             self._logger.exception("Could not insert printJob into database:" + str(e))
-            self.sendErrorMessageToClient(
-                "PJH-DatabaseManager",
-                "Could not insert the printjob into the database. See OctoPrint.log "
-                "for details!",
-            )
+            if isinstance(e, _OutcomeUnknownError):
+                message = (
+                    "The connection to the database broke while the printjob was stored. "
+                    "It may be there already: reload the table before you store it again."
+                )
+            else:
+                message = (
+                    "Could not insert the printjob into the database. See OctoPrint.log "
+                    "for details!"
+                )
+            self.sendErrorMessageToClient("PJH-DatabaseManager", message)
             return None
         return printJobModel.get_id()
 
     def _savePrintJob(self, printJobModel, withTemperatures, patience=0):
-        """Save a print job with its filaments and costs, all of them or nothing."""
+        """Save a print job with its filaments and costs, all of them or nothing.
+
+        Raises:
+            _PrintJobGoneError: The print job to change was deleted meanwhile.
+            _OutcomeUnknownError: It is stored or not, nobody can tell.
+        """
         giveUpAt = time.monotonic() + patience
+        isNew = printJobModel.databaseId is None
         # A new print job may go to a database selected meanwhile, a stored one may not.
-        token = None if printJobModel.databaseId is None else self._databaseToken
+        token = None if isNew else self._databaseToken
 
         def readRows():
             rows = [*printJobModel.getFilamentModels()]
@@ -2511,33 +2570,78 @@ class DatabaseManager:
             self._sanitizeRowForStrictDatabase(model, model.__data__)
         # Found out once: a lost attempt leaves its ids behind.
         new = [model for model in (printJobModel, *rows) if model.databaseId is None]
+        isEverythingSent = False
+        isOutcomeUnknown = False
 
-        def save():
-            # With the id from an attempt that was rolled back, save() would update a row
-            # that does not exist.
+        def save(database):
+            nonlocal isEverythingSent
+            isEverythingSent = False
+            # With the id from an attempt that was rolled back, _saveRow() would update a
+            # row that does not exist.
             for model in new:
                 model.databaseId = None
-            printJobModel.save()
+            self._saveRow(database, printJobModel)
+            # Asked after the UPDATE: from then on nobody else can delete the row. What
+            # the UPDATE counts does not tell, MySQL leaves out rows that stay the same.
+            if not isNew and not PrintJobModel.select().where(
+                PrintJobModel.databaseId == printJobModel.databaseId
+            ).exists(database):
+                raise _PrintJobGoneError()
             for row in rows:
                 row.printJob = printJobModel
-                row.save()
+                self._saveRow(database, row)
+            isEverythingSent = True
 
         def saveUnlessStored():
-            if self._wasStored(printJobModel, new) == False:
-                self._runTransaction(self._database, save)
+            nonlocal isOutcomeUnknown
+            # The same one for all rows, whatever is selected in the settings meanwhile.
+            database = self._database
+            if self._wasStored(database, printJobModel, new):
+                return
+            if new:
+                # _wasStored() has looked. Without a new row it cannot tell.
+                isOutcomeUnknown = False
+            try:
+                self._runTransaction(database, lambda: save(database))
+            except Exception as e:
+                # What is left after the last row is the COMMIT.
+                if isEverythingSent and self._isLostConnection(e):
+                    isOutcomeUnknown = True
+                raise
 
-        self._executeWithRetry(
-            saveUnlessStored, "savePrintJob", giveUpAt - time.monotonic(), token
-        )
+        try:
+            self._executeWithRetry(
+                saveUnlessStored, "savePrintJob", giveUpAt - time.monotonic(), token
+            )
+        except Exception as e:
+            if isOutcomeUnknown:
+                raise _OutcomeUnknownError(str(e)) from e
+            raise
 
     @staticmethod
-    def _wasStored(printJobModel, new):
+    def _saveRow(database, row):
+        """Insert a row, or update it if it has an id.
+
+        Unlike row.save() it names the database: the models are bound to the one in use,
+        and that can change between two rows.
+        """
+        model = type(row)
+        values = dict(row.__data__)
+        databaseId = values.pop("databaseId", None)
+        if databaseId is None:
+            row.databaseId = model.insert(values).execute(database)
+        else:
+            model.update(values).where(model.databaseId == databaseId).execute(database)
+
+    @staticmethod
+    def _wasStored(database, printJobModel, new):
         """Whether the attempt before has stored the print job although it failed.
 
         The connection can break after the server committed and before its answer
         arrives. The last new row tells: it is there or nothing is.
 
         Args:
+            database: Where to look, the one that is written to next.
             printJobModel: The print job to save.
             new: The models that had no id before the first attempt, in saving order.
         """
@@ -2553,7 +2657,7 @@ class DatabaseManager:
                     PrintJobModel.instanceName == printJobModel.instanceName,
                     PrintJobModel.fileName == printJobModel.fileName,
                 )
-                .exists()
+                .exists(database)
             )
         model = type(new[-1])
         return (
@@ -2562,7 +2666,7 @@ class DatabaseManager:
                 model.databaseId == new[-1].databaseId,
                 model.printJob == printJobModel.databaseId,
             )
-            .exists()
+            .exists(database)
         )
 
     def updatePrintJob(self, printJobModel, rollbackHandler=None, withTemperatures=False):
@@ -2581,17 +2685,34 @@ class DatabaseManager:
             # them. Leaving them out there silently dropped every temperature edit.
             self._savePrintJob(printJobModel, withTemperatures)
         except Exception as e:
-            self._logger.exception("Could not update printJob into database:" + str(e))
+            if isinstance(e, _PrintJobGoneError):
+                self._logger.warning(
+                    "Could not update printJob '%s', it was deleted meanwhile",
+                    printJobModel.databaseId,
+                )
+                message = "PrintJob not in database anymore!"
+            else:
+                self._logger.exception(
+                    "Could not update printJob into database:" + str(e)
+                )
+                if isinstance(e, _OutcomeUnknownError):
+                    message = (
+                        "The connection to the database broke while the printjob ('"
+                        + str(printJobModel.fileName)
+                        + "') was changed. Reload the table to see whether the change "
+                        "was stored."
+                    )
+                else:
+                    message = (
+                        "Could not update the printjob ('"
+                        + str(printJobModel.fileName)
+                        + "') into the database. See OctoPrint.log for details!"
+                    )
             # The parameter is optional, so calling it unconditionally would raise a
             # TypeError that hides the actual database error.
             if rollbackHandler != None:
                 rollbackHandler()
-            self.sendErrorMessageToClient(
-                "PJH-DatabaseManager",
-                "Could not update the printjob ('"
-                + str(printJobModel.fileName)
-                + "') into the database. See OctoPrint.log for details!",
-            )
+            self.sendErrorMessageToClient("PJH-DatabaseManager", message)
             return False
         return True
 
@@ -2999,7 +3120,8 @@ class DatabaseManager:
         # return allDict
 
     def loadPrintJob(self, databaseId):
-        """Return a print job by id, or None if the id is invalid or unknown."""
+        """Return a print job by id with all its rows, or None if the id is invalid or
+        unknown."""
         databaseIdAsInt = StringUtils.transformToIntOrNone(databaseId)
         if databaseIdAsInt == None:
             self._logger.error(
@@ -3008,9 +3130,11 @@ class DatabaseManager:
                 + "' maybe not a number"
             )
             return None
-        return self._read(
-            lambda: PrintJobModel.get_or_none(databaseIdAsInt), "loadPrintJob"
+        query = PrintJobModel.select().where(PrintJobModel.databaseId == databaseIdAsInt)
+        printJobs = self._read(
+            lambda: self._materializePrintJobs(query, "loadPrintJob"), "loadPrintJob"
         )
+        return printJobs[0] if printJobs else None
 
     def deletePrintJob(self, databaseId):
         """Delete a print job with its related rows.

@@ -73,9 +73,12 @@ class PrintJobModel(BaseModel):
     # Whether the job started on an idle printer that has not printed since.
     waitsForPrinting = False
 
-    filamentModelsByToolId = {}
+    # None until they are read. Read once, also if there are none: every further query is
+    # one more chance to meet a broken connection.
+    filamentModelsByToolId = None
 
     costModel = None
+    areCostsLoaded = False
     # def initialize(self):
     # 	#  initialize with some a default
     # 	filamentModel = FilamentModel()
@@ -92,10 +95,14 @@ class PrintJobModel(BaseModel):
 
     def getCosts(self):
         """Return the cost model, loading it from the database if needed."""
-        if self.costModel == None and self._isPersisted() == True:
+        if (
+            self.costModel == None
+            and self.areCostsLoaded == False
+            and self._isPersisted() == True
+        ):
             # load costs from database
-            if self.costs != None and len(self.costs) > 0:
-                self.costModel = self.costs[0]
+            self.costModel = self.costs.first()
+            self.areCostsLoaded = True
         return self.costModel
 
     def setCosts(self, costModel):
@@ -112,7 +119,7 @@ class PrintJobModel(BaseModel):
             raise AttributeError("You can only add a FilamentModel with an toolId")
 
         filamentModel.printJob = self
-        if self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0:
+        if self.filamentModelsByToolId == None:
             self._loadFilamentModels()
 
         self.filamentModelsByToolId[filamentModel.toolId] = filamentModel
@@ -120,7 +127,7 @@ class PrintJobModel(BaseModel):
 
     def getFilamentModels(self, withoutTotal=False):
         """Return the filament models; with ``withoutTotal`` without the total."""
-        if self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0:
+        if self.filamentModelsByToolId == None:
             self._loadFilamentModels()
         allFilamentModels = self.filamentModelsByToolId.values()
         if withoutTotal:
@@ -135,7 +142,7 @@ class PrintJobModel(BaseModel):
     def getFilamentModelByToolId(self, toolId):
         """Return the filament model of a tool id, or None."""
         # load and init dict
-        if self.filamentModelsByToolId == None or len(self.filamentModelsByToolId) == 0:
+        if self.filamentModelsByToolId == None:
             self._loadFilamentModels()
 
         if toolId in self.filamentModelsByToolId:
@@ -143,15 +150,12 @@ class PrintJobModel(BaseModel):
         return None
 
     def _loadFilamentModels(self):
-        # clear and build up
-        self.filamentModelsByToolId = {}
-        if self._isPersisted() == False:
-            return
-        # load from database
-        allFilaments = self._getFilamentModelsFromAsso()
-        if allFilaments != None and len(allFilaments) > 0:
-            for filament in allFilaments:
-                self.filamentModelsByToolId[filament.toolId] = filament
+        # Kept only once they are all read, as the temperatures are.
+        filamentModels = {}
+        if self._isPersisted() == True:
+            for filament in self._getFilamentModelsFromAsso():
+                filamentModels[filament.toolId] = filament
+        self.filamentModelsByToolId = filamentModels
 
     def _getFilamentModelsFromAsso(self):
         return self.filaments  # fieldname from 'backref' in FilamentModel-Class
@@ -174,13 +178,12 @@ class PrintJobModel(BaseModel):
         if self.allTemperatures != None:
             return self.allTemperatures
 
-        self.allTemperatures = []
-        if self._isPersisted() == False:
-            return self.allTemperatures
-        tempAssos = self._getTemperatureModelsFromAsso()
-        for temps in tempAssos:
-            self.allTemperatures.append(temps)
-
+        # Kept only once they are all read: the connection can break, and the next attempt
+        # must not take an empty list for the answer.
+        allTemperatures = []
+        if self._isPersisted() == True:
+            allTemperatures.extend(self._getTemperatureModelsFromAsso())
+        self.allTemperatures = allTemperatures
         return self.allTemperatures
 
     def _getTemperatureModelsFromAsso(self):
