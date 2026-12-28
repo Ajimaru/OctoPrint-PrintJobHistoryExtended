@@ -487,10 +487,6 @@
                             <div class="additionalInfo">
                                 <div data-bind="visible: $root.tableAttributeVisibility.usedLength">{{ _("Length:") }} <span data-bind="text: usedLengthFormatted, attr: { title: usedLengthFormatted }"></span>m / <span data-bind="text: calculatedLengthFormatted, attr: { title: calculatedLengthFormatted }"></span>m</div>
                                 <div data-bind="visible: $root.tableAttributeVisibility.usedWeight"><span data-bind="text: usedWeight, attr: { title: usedWeight }"></span><span data-bind="visible: usedWeight().length > 0">g</span></div>
-                                <!-- TODO weight and cost infos
-                                <div data-bind="visible: note"><span data-bind="text: filamentWeight, attr: { title: filamentWeight }"></span></div>
-                                <div data-bind="visible: note"><span data-bind="text: filamentCost, attr: { title: filamentCost }"></span></div>
-                                -->
                             </div>
                         </td>
                         <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.note">
