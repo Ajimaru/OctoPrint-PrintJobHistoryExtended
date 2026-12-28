@@ -510,17 +510,14 @@ def test_seconds_are_exported(read):
     assert row["End Datetime [yyyy-mm-dd hh:mm:ss]"] == "-"
 
 
-def test_a_job_with_empty_temperatures_can_be_read_again(read):
-    # The edit dialog stores an emptied field as empty text.
+def test_a_job_without_temperatures_can_be_read_again(read):
     text = to_csv(dict(ROW, **{"Temperatures [bed:temp toolX:temp]": "bed:- tool0:- "}))
     jobs, _ = read(text)
-    for temperature in jobs[0].getTemperatureModels():
-        temperature.sensorValue = ""
 
     jobs, errors = read(export(jobs[0]))
 
     assert errors == []
-    assert [t.sensorValue for t in jobs[0].getTemperatureModels()] == ["-", "-"]
+    assert [t.sensorValue for t in jobs[0].getTemperatureModels()] == [None, None]
 
 
 def values_of(job):

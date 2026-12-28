@@ -72,7 +72,8 @@ def transformPrintJobModel(job, fileManager, deleteDateTimeFromDict=True):
         for temp in allTemperatures:
             tempAsDict = dict()
             tempAsDict["sensorName"] = temp.sensorName
-            tempAsDict["sensorValue"] = temp.sensorValue
+            # A text, as the report templates of the users expect it.
+            tempAsDict["sensorValue"] = StringUtils.temperatureToText(temp.sensorValue)
             allTempsAsList.append(tempAsDict)
 
         jobAsDict["temperatureModels"] = allTempsAsList

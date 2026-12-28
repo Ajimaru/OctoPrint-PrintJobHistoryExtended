@@ -244,6 +244,12 @@ def transformToFloatOrNone(floatValue):
     return floatValue
 
 
+def temperatureToText(temperature):
+    """Return a temperature as text with a decimal, "-" if there is none."""
+    number = transformToFloatOrNone(temperature)
+    return "-" if number is None else str(number)
+
+
 def transformToFloatOrZero(floatValue):
     """Return the value as float, or 0.0 if it is empty or not a number."""
     if floatValue != None:

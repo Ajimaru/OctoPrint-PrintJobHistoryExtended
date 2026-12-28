@@ -56,7 +56,7 @@ class PrintJobModelTestCase(unittest.TestCase):
         filament.save()
         temperature = TemperatureModel()
         temperature.sensorName = "bed"
-        temperature.sensorValue = "60"
+        temperature.sensorValue = 60.0
         temperature.printJob = printJob
         temperature.save()
         cost = CostModel()
@@ -76,7 +76,7 @@ class PrintJobModelTestCase(unittest.TestCase):
     def test_temperaturesAreAllThereWhenLoadingThemIsRepeated(self):
         printJob = PrintJobModel()
         printJob.save()
-        TemperatureModel(sensorName="bed", sensorValue="60", printJob=printJob).save()
+        TemperatureModel(sensorName="bed", sensorValue=60.0, printJob=printJob).save()
         loadedJob = PrintJobModel.get_by_id(printJob.get_id())
 
         goneAway = OperationalError(2006, "MySQL server has gone away")

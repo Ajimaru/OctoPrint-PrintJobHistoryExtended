@@ -1324,7 +1324,7 @@ class PrintJobHistoryExtendedPlugin(
 
     # One bed and ONE nozzle row: the dialog shows and edits a single nozzle temperature
     # and writes it back to every tool row. Of the tools the job used, the hottest
-    # reported one is the nozzle temperature of the job. "-" when the printer reported
+    # reported one is the nozzle temperature of the job. None when the printer reported
     # none of them - some connectors only report their first extruder, and an honest
     # "unknown" beats another head's value.
     def _addTemperaturesToPrintModel(self, printJobModel, printTemperatures, toolIds):
@@ -1351,7 +1351,7 @@ class PrintJobHistoryExtendedPlugin(
         ]:
             tempModel = TemperatureModel()
             tempModel.sensorName = sensorName
-            tempModel.sensorValue = temperature if temperature != None else "-"
+            tempModel.sensorValue = temperature
             printJobModel.addTemperatureModel(tempModel)
 
     # SpoolManagerExtended books the per-tool usage of a finished job a moment AFTER our

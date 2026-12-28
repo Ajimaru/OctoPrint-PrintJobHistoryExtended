@@ -14,6 +14,7 @@ from datetime import datetime
 from unittest import mock
 
 import pytest
+from conftest import TEMPERATURES_AS_TEXT
 from peewee import SqliteDatabase
 from pymysql.converters import escape_item
 
@@ -54,9 +55,7 @@ def make_job(instanceName, fileName="Benchy.gcode", start=START, **values):
     for toolId in ("total", "tool0"):
         job.addFilamentModel(FilamentModel(toolId=toolId, usedLength=1000.5))
     for sensorName in ("bed", "tool0"):
-        job.addTemperatureModel(
-            TemperatureModel(sensorName=sensorName, sensorValue="60.0")
-        )
+        job.addTemperatureModel(TemperatureModel(sensorName=sensorName, sensorValue=60.0))
     job.setCosts(CostModel(totalCosts=1.25, otherCostLabel=fileName))
     return job
 
@@ -509,7 +508,9 @@ def make_older(version=8):
         for table, columns in LATER_COLUMNS.items()
         for column in columns
     ]
-    return drops + ["UPDATE pjh_pluginmetadatamodel SET value = '%s'" % version]
+    return [*TEMPERATURES_AS_TEXT, *drops] + [
+        "UPDATE pjh_pluginmetadatamodel SET value = '%s'" % version
+    ]
 
 
 def test_replace_upgrades_an_older_file(plugin, database_file):
@@ -522,6 +523,7 @@ def test_replace_upgrades_an_older_file(plugin, database_file):
 
     assert result == outcome(1)
     assert jobs_in_use(plugin) == [(OWN, "FromFile.gcode")]
+    assert {row.sensorValue for row in TemperatureModel.select()} == {60.0}
     metaData = plugin._databaseManager.loadDatabaseMetaInformations()
     assert metaData["localSchemeVersion"] == CURRENT
     store(plugin, make_job(OWN, "Later.gcode"))
