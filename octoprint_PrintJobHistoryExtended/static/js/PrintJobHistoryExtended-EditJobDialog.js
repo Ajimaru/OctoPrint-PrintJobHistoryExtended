@@ -29,7 +29,6 @@ function PrintJobHistoryExtendedEditDialog() {
 
     this.snapshotImage = null;
     this.captureButtonText = null;
-    this.cameraShutterUrl = null;
 
     this.noteEditor = null;
 
@@ -231,8 +230,6 @@ function PrintJobHistoryExtendedEditDialog() {
         );
         self.snapshotImage = $("#printJobHistoryExtended-snapshotImage");
         self.captureButtonText = $("#printJobHistoryExtended-captureButtonText");
-        self.cameraShutterUrl =
-            "plugin/PrintJobHistoryExtended/static/images/camera-shutter.png"; // TODO replace with PLUGIN_ID
 
         // INIT Note Editor
         self.noteEditor = new Quill("#note-quill-editor-extended", {
