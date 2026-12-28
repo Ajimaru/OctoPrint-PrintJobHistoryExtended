@@ -699,32 +699,6 @@ $(function () {
         ////////////////////////////////////////////////////// Knockout model-binding/observer
 
         ///////////////////////////////////////////////////// START: HELPER
-        /** Load the table settings stored in the browser. */
-        var loadSettingsFromBrowserStore = function () {
-            initTableVisibilities();
-
-            // TODO maybe in a separate js-file
-            // load all settings from browser storage
-            if (!Modernizr.localstorage) {
-                // damn!!!
-                return false;
-            }
-            // "pjhe.", not "pjh.": the original PrintJobHistory uses "pjh." on the same origin
-            var storageKey = "pjhe.table.selectedPageSize";
-            if (localStorage[storageKey] == null) {
-                localStorage[storageKey] = "25"; // default page size
-            } else {
-                self.printJobHistoryExtendedTableHelper.selectedPageSize(
-                    localStorage[storageKey]
-                );
-            }
-            self.printJobHistoryExtendedTableHelper.selectedPageSize.subscribe(
-                function (newValue) {
-                    localStorage[storageKey] = newValue;
-                }
-            );
-        };
-
         /**
          * Shows a notification, unless the same one is still open.
          *
@@ -1751,7 +1725,10 @@ $(function () {
             // its status is loaded from loadWhatThisUserMaySee, once the permissions are known
 
             // load browser stored settings
-            loadSettingsFromBrowserStore();
+            printJobHistoryExtendedKeepInBrowser(
+                self.printJobHistoryExtendedTableHelper,
+                self.tableAttributeVisibility
+            );
 
             // resetSettings-Stuff
             new PrintJobHistoryExtendedResetSettingsUtilV3(
@@ -2175,59 +2152,6 @@ $(function () {
         ///////////////////////////////////////////////////// END: DIALOG Stuff
 
         ///////////////////////////////////////////////////// START: TABLE BEHAVIOR
-
-        /** Load the visible table columns from the browser store. */
-        var initTableVisibilities = function () {
-            // load all settings from browser storage
-            if (!Modernizr.localstorage) {
-                // damn!!!
-                return false;
-            }
-
-            /**
-             * Load the visibility of a table column, default visible.
-             *
-             * @param {string} attributeName - Column attribute.
-             */
-            var assignVisibility = function (attributeName) {
-                var storageKey = "pjhe.table.visible." + attributeName;
-                if (localStorage[storageKey] == null) {
-                    localStorage[storageKey] = true;
-                } else {
-                    self.tableAttributeVisibility[attributeName](
-                        "true" == localStorage[storageKey]
-                    );
-                }
-                self.tableAttributeVisibility[attributeName].subscribe(
-                    function (newValue) {
-                        localStorage[storageKey] = newValue;
-                    }
-                );
-            };
-
-            assignVisibility("status");
-            assignVisibility("user");
-            assignVisibility("date");
-            assignVisibility("startDateTime");
-            assignVisibility("endDateTime");
-            assignVisibility("duration");
-            assignVisibility("file");
-            assignVisibility("fileName");
-            assignVisibility("fileSize");
-            assignVisibility("tempBed");
-            assignVisibility("tempTool");
-            assignVisibility("height");
-            assignVisibility("layer");
-            assignVisibility("usage");
-            assignVisibility("material");
-            assignVisibility("vendor");
-            assignVisibility("spool");
-            assignVisibility("usedLength");
-            assignVisibility("usedWeight");
-            assignVisibility("note");
-            assignVisibility("costs");
-            assignVisibility("image");
-        };
 
         /** Opens the edit dialog for a new job entered by hand. */
         self.addNewPrintJobItem = function () {

@@ -54,7 +54,7 @@ dependencies are `peewee`, `pillow`, and `pymysql` with `cryptography` for MySQL
 | `common/` | Settings keys, slicer settings reader (local and printer-hosted files), CSV export and import, SQL dump reader, reasons of failed database connections, names of downloaded files, camera settings migration, string and date helpers. |
 | `templates/` | Tab, dialogs, settings, legacy migration dialog and the two default report templates. |
 | `static/js/PrintJobHistoryExtended.js` | Main view model: table, dialogs, settings, plugin messages. |
-| `static/js/PrintJobHistoryExtended-*.js` | API client, one file per dialog (edit, statistic, compare, import, plugin check, message, legacy migration) and the shared Export / Import tab (`-transfer.js`). |
+| `static/js/PrintJobHistoryExtended-*.js` | API client, one file per dialog (edit, statistic, compare, import, plugin check, message, legacy migration), the table settings kept in the browser (`-BrowserStore.js`) and the shared Export / Import tab (`-transfer.js`). |
 | `static/js/TableItemHelper.js`, `ResetSettingsUtilV3.js` | Paging, sorting and filtering of the table; the settings reset button. |
 | `static/js/settings_help.js`                             | The "?" icons with help texts in the settings (`help()` macro in the template). |
 | `test/` | pytest suite. |
