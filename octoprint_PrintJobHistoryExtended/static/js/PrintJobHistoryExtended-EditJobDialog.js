@@ -467,7 +467,6 @@ function PrintJobHistoryExtendedEditDialog() {
         self.closeDialogHandler = closeDialogHandler;
 
         self.shouldPrintJobTableReload = false;
-        //        TODO Wieso this statt self????
         _setSnapshotImageSource(
             self.apiClient.getSnapshotUrl(printJobItemForEdit.snapshotFilename())
         );
