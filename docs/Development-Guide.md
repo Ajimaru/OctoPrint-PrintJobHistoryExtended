@@ -154,6 +154,7 @@ flowchart LR
 | `octoprint.server.http.bodysize` | uploads up to 20 MB (`/upload/` routes) |
 | `octoprint.plugin.softwareupdate.check_config` | update check against the GitHub releases |
 | `PrintStarted`, `PrintDone`, `PrintFailed`, `PrintCancelled` | job recording |
+| `FileMoved`, `FolderMoved` | the jobs of this instance follow their file, so it can be selected for printing |
 | `ClientOpened` | initial data, pending edit dialog, optional plugin hint |
 | `DisplayLayerProgress_layerChanged`, `_heightChanged` | layers and height |
 | `plugin_spoolmanagerextended_*` | filament usage booked after the print |

@@ -131,7 +131,9 @@ when the job has that data. On the right, **Capture** shows the webcam stream an
 **Choose Image / Upload** replaces it.
 
 The buttons at the bottom delete the job, open its **Report**, and **Select for printing**
-loads the job's file again when it is still available. **Save** stores the changes.
+loads the job's file again when it is still available. A file or folder moved or renamed in
+OctoPrint is still found; the job keeps showing the name it was printed with. **Save** stores
+the changes.
 
 ## Statistics
 

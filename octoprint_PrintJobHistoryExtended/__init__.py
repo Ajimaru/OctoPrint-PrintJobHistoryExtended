@@ -3427,18 +3427,36 @@ class PrintJobHistoryExtendedPlugin(
             },
         ]
 
+    # Without this a print job would look for its file where it was printed from, and
+    # could not be selected for printing again. A file in use cannot be moved, so the job
+    # that is printed now is not affected.
+    def _onFilesMoved(self, payload, isFolder):
+        sourcePath = payload.get("source_path")
+        destinationPath = payload.get("destination_path")
+        if StringUtils.isEmpty(sourcePath) or StringUtils.isEmpty(destinationPath):
+            return
+        # Only a file can go to another storage, a folder comes with one.
+        storage = payload.get("storage")
+        movedCount = self._databaseManager.movePrintJobFiles(
+            payload.get("source_storage", storage),
+            sourcePath,
+            payload.get("destination_storage", storage),
+            destinationPath,
+            isFolder,
+        )
+        if movedCount:
+            self._logger.info(
+                "'%s' was moved to '%s', changed %s print jobs",
+                sourcePath,
+                destinationPath,
+                movedCount,
+            )
+
     # Main Event-Handler
     def on_event(self, event, payload):
         """Track the print job lifecycle and related events."""
 
-        # print("****************************")
-        # print(event)
-        # print("****************************")
         # WebBrowser opened
-        # TODO when OP 1.8.0 is release, implement FileMoved event
-        if "FileMoved" == event:
-            print("******* MOVED ***********")
-
         if Events.CLIENT_OPENED == event:
             # - Check if all needed Plugins are available, if not modale dialog to User
             self._checkAndLoadThirdPartyPluginInfos(True)
@@ -3513,6 +3531,13 @@ class PrintJobHistoryExtendedPlugin(
 
         elif Events.PRINTER_STATE_CHANGED == event:
             self._trackPrinterState(payload.get("state_id"))
+
+        elif Events.FILE_MOVED == event:
+            self._onFilesMoved(payload, isFolder=False)
+
+        # The files in the folder are not reported one by one.
+        elif Events.FOLDER_MOVED == event:
+            self._onFilesMoved(payload, isFolder=True)
 
         elif (
             "DisplayLayerProgress_layerChanged" == event

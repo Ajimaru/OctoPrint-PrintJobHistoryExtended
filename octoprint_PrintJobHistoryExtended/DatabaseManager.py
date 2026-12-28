@@ -47,6 +47,7 @@ from octoprint_PrintJobHistoryExtended.common.ErrorMessages import (
 from octoprint_PrintJobHistoryExtended.common.ImportRefusedError import (
     ImportRefusedError,
 )
+from octoprint_PrintJobHistoryExtended.common.PrintJobUtils import fileOriginOrLocal
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 from octoprint_PrintJobHistoryExtended.common.StringUtils import N_
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
@@ -3135,6 +3136,97 @@ class DatabaseManager:
             lambda: self._materializePrintJobs(query, "loadPrintJob"), "loadPrintJob"
         )
         return printJobs[0] if printJobs else None
+
+    def movePrintJobFiles(
+        self,
+        sourceOrigin,
+        sourcePath,
+        destinationOrigin,
+        destinationPath,
+        isFolder=False,
+    ):
+        """Let the print jobs of this instance follow a file or folder that was moved.
+
+        Only where the file is changes. The file name stays: it is the one that was
+        printed, and it can be edited.
+
+        Args:
+            sourceOrigin: Storage it was in, e.g. ``local``.
+            sourcePath: Its path in there.
+            destinationOrigin: Storage it is in now.
+            destinationPath: Its path in there.
+            isFolder: The paths are those of a folder, which was moved with its content.
+
+        Returns:
+            The number of print jobs changed, None if that failed.
+        """
+
+        def isOwn(instanceName):
+            # Every instance has files of its own. In a shared database a job without a
+            # name may belong to any of them.
+            if StringUtils.isEmpty(instanceName):
+                return self._databaseSettings.useExternal == False
+            return instanceName == self._instanceName
+
+        def isMoved(filePath):
+            if isFolder:
+                return filePath.startswith(sourcePath + "/")
+            return filePath == sourcePath
+
+        filePathName = PrintJobModel.filePathName
+        candidates = PrintJobModel.select(
+            PrintJobModel.databaseId,
+            PrintJobModel.instanceName,
+            PrintJobModel.fileOrigin,
+            filePathName,
+        ).where(
+            filePathName.startswith(sourcePath + "/")
+            if isFolder
+            else filePathName == sourcePath
+        )
+
+        def move(database):
+            movedCount = 0
+            # Compared here as well: a database may not tell upper from lower case.
+            for databaseId, instanceName, origin, filePath in list(
+                candidates.tuples().execute(database)
+            ):
+                if (
+                    not isOwn(instanceName)
+                    or fileOriginOrLocal(origin) != sourceOrigin
+                    or not isMoved(filePath)
+                ):
+                    continue
+                values = {"filePathName": destinationPath + filePath[len(sourcePath) :]}
+                if destinationOrigin != sourceOrigin:
+                    values["fileOrigin"] = destinationOrigin
+                PrintJobModel.update(values).where(
+                    PrintJobModel.databaseId == databaseId
+                ).execute(database)
+                movedCount += 1
+            return movedCount
+
+        def moveInTransaction():
+            database = self._database
+            return self._runTransaction(database, lambda: move(database))
+
+        try:
+            return self._executeWithRetry(moveInTransaction, "movePrintJobFiles")
+        except Exception as e:
+            self._logger.exception(
+                "Could not change the file of the print jobs from '%s' to '%s': %s",
+                sourcePath,
+                destinationPath,
+                e,
+            )
+            self.sendErrorMessageToClient(
+                "PJH-DatabaseManager",
+                "'"
+                + str(sourcePath)
+                + "' was moved, but its print jobs still have the old path. See "
+                "OctoPrint.log for details!",
+            )
+            return None
 
     def deletePrintJob(self, databaseId):
         """Delete a print job with its related rows.
