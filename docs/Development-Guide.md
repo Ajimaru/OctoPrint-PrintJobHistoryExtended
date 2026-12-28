@@ -54,7 +54,7 @@ dependencies are `peewee`, `pillow`, and `pymysql` with `cryptography` for MySQL
 | `common/` | Settings keys, slicer settings reader (local and printer-hosted files), CSV export and import, SQL dump reader, reasons of failed database connections, names of downloaded files, camera settings migration, string and date helpers. |
 | `templates/` | Tab, dialogs, settings, legacy migration dialog and the two default report templates. |
 | `static/js/PrintJobHistoryExtended.js` | Main view model: table, dialogs, settings, plugin messages. |
-| `static/js/PrintJobHistoryExtended-*.js` | API client, one file per dialog (edit, statistic, compare, import, plugin check, message, legacy migration) and the shared Export / Import tab (`-transfer.js`). |
+| `static/js/PrintJobHistoryExtended-*.js` | API client, one file per dialog (edit, statistic, compare, import, plugin check, message, legacy migration), the table settings kept in the browser (`-BrowserStore.js`), the notification about a pending scheme upgrade (`-SchemeNotice.js`) and the shared Export / Import tab (`-transfer.js`). |
 | `static/js/TableItemHelper.js`, `ResetSettingsUtilV3.js` | Paging, sorting and filtering of the table; the settings reset button. |
 | `static/js/settings_help.js`                             | The "?" icons with help texts in the settings (`help()` macro in the template). |
 | `test/` | pytest suite. |
@@ -131,7 +131,7 @@ flowchart LR
   A report with `partsCost` (parts with a price and an expected life) sets the job's
   `sparePartsCost` and adds it to the total; without one the costs stay as they are.
 - **Database:** `DatabaseManager` owns the connection; the scheme version is
-  `CURRENT_DATABASE_SCHEME_VERSION` (12). An older local database is backed up and upgraded
+  `CURRENT_DATABASE_SCHEME_VERSION` (13). An older local database is backed up and upgraded
   at start-up; an external one, which several instances may share, only with the button in
   the Storage tab. `_executeWithRetry()` repeats what a broken connection interrupted, on a
   new connection and without touching those of other threads. The end of a print waits up to
@@ -154,6 +154,7 @@ flowchart LR
 | `octoprint.server.http.bodysize` | uploads up to 20 MB (`/upload/` routes) |
 | `octoprint.plugin.softwareupdate.check_config` | update check against the GitHub releases |
 | `PrintStarted`, `PrintDone`, `PrintFailed`, `PrintCancelled` | job recording |
+| `FileMoved`, `FolderMoved` | the jobs of this instance follow their file, so it can be selected for printing |
 | `ClientOpened` | initial data, pending edit dialog, optional plugin hint |
 | `DisplayLayerProgress_layerChanged`, `_heightChanged` | layers and height |
 | `plugin_spoolmanagerextended_*` | filament usage booked after the print |
@@ -167,7 +168,7 @@ template routes need OctoPrint's settings permission.
 
 | Route | Method | Purpose |
 | --- | --- | --- |
-| `/loadPrintJobHistoryByQuery` | GET | one page of jobs: `from`, `to`, `sortColumn`, `sortOrder`, `filterName`, optional `startDate`, `endDate`, `searchQuery` |
+| `/loadPrintJobHistoryByQuery` | GET | one page of jobs: `from`, `to`, `sortColumn`, `sortOrder`, `filterName`, optional `startDate`, `endDate`, `searchQuery`; `schemeUpgradeNeeded` tells that the external database waits for its upgrade |
 | `/storePrintJob/<id>` | PUT | create (`null` as id) or update a job; 404 if it is gone, 500 if it could not be stored |
 | `/removePrintJob/<id>` | DELETE | delete a job |
 | `/printJobReprintable/<id>` | GET | whether the job's file still exists |

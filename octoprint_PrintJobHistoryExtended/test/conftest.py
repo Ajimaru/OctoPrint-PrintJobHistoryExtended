@@ -253,6 +253,35 @@ def use_database(plugin, settings):
     assert plugin._databaseManager.connectToDatabase()
 
 
+# Temperatures were texts up to scheme 12. SQLite can only change that in a new table.
+TEMPERATURES_AS_TEXT = [
+    "ALTER TABLE pjh_temperaturemodel RENAME TO pjh_temperaturemodel_new",
+    'CREATE TABLE "pjh_temperaturemodel" ("databaseId" INTEGER NOT NULL PRIMARY KEY, '
+    '"created" DATETIME NOT NULL, "printJob_id" INTEGER NOT NULL, '
+    '"sensorName" VARCHAR(255) NOT NULL, "sensorValue" VARCHAR(255) NOT NULL, '
+    'FOREIGN KEY ("printJob_id") REFERENCES "pjh_printjobmodel" ("databaseId") '
+    "ON DELETE CASCADE)",
+    "INSERT INTO pjh_temperaturemodel SELECT databaseId, created, printJob_id, "
+    "sensorName, COALESCE(sensorValue, '-') FROM pjh_temperaturemodel_new",
+    "DROP TABLE pjh_temperaturemodel_new",
+    'CREATE INDEX "temperaturemodel_printJob_id" '
+    'ON "pjh_temperaturemodel" ("printJob_id")',
+]
+
+
+def make_scheme_12(database):
+    """Turn a database into one of scheme version 12."""
+    statements = TEMPERATURES_AS_TEXT
+    if isinstance(database, MySQLDatabase):
+        statements = [
+            "UPDATE pjh_temperaturemodel SET sensorValue = 0 WHERE sensorValue IS NULL",
+            "ALTER TABLE pjh_temperaturemodel MODIFY sensorValue VARCHAR(255) NOT NULL",
+        ]
+    for statement in statements:
+        database.execute_sql(statement)
+    database.execute_sql("UPDATE pjh_pluginmetadatamodel SET value = '12'")
+
+
 @pytest.fixture
 def local(plugin):
     return plugin._databaseManager.getDatabaseSettings()

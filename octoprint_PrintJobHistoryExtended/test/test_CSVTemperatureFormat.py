@@ -66,9 +66,9 @@ class TemperatureCSVFormatTest(unittest.TestCase):
         )
 
     def test_unknownTemperatureIsKept(self):
-        # the capture stores "-" when the printer reported no temperature
+        # "-" stands for a temperature the printer did not report
         self.assertEqual(
-            ([("bed", 60.0), ("tool0", "-")], []), self.read("bed:60.0 tool0:-")
+            ([("bed", 60.0), ("tool0", None)], []), self.read("bed:60.0 tool0:-")
         )
 
     def test_oneBrokenPairRejectsTheWholeValue(self):
@@ -85,14 +85,14 @@ class TemperatureCSVFormatTest(unittest.TestCase):
                 self.sensorValue = sensorValue
 
         class StoredJob:
-            allTemperatures = [Temperature("bed", 60.0), Temperature("tool0", "-")]
+            allTemperatures = [Temperature("bed", 60.0), Temperature("tool0", None)]
 
         exported = TemperaturCSVFormattorParser().formatValue(
             StoredJob(), "allTemperatures"
         )
 
         self.assertEqual("bed:60.0 tool0:- ", exported)
-        self.assertEqual(([("bed", 60.0), ("tool0", "-")], []), self.read(exported))
+        self.assertEqual(([("bed", 60.0), ("tool0", None)], []), self.read(exported))
 
     def test_otherFormatIsReported(self):
         printJob = FakePrintJob()

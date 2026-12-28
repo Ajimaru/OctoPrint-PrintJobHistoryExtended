@@ -5,6 +5,11 @@
 <div id="tab_printJobHistoryExtended"
      data-bind="visible: loginStateViewModel.hasAnyPermission(accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_VIEW, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_EDIT_JOB, accessViewModel.permissions.PLUGIN_PRINTJOBHISTORYEXTENDED_DELETE_JOB)">
 
+    <p id="pjhe_schemeNotice" data-bind="visible: isSchemeNoticeVisible">
+        <b style="color: orange">{{ _("The scheme of the external database is outdated. Press 'Upgrade database scheme' in the plugin settings.") }}</b>
+        <a href="#"
+           data-bind="click: openStorageSettings">{{ _("Open the Storage settings") }}</a>
+    </p>
     <ul class="nav nav-tabs" id="pjhe_tabs">
         <li class="active">
             <a href="#pjhe_tab_jobs" data-toggle="tab">{{ _("Print jobs") }}</a>
@@ -487,10 +492,6 @@
                             <div class="additionalInfo">
                                 <div data-bind="visible: $root.tableAttributeVisibility.usedLength">{{ _("Length:") }} <span data-bind="text: usedLengthFormatted, attr: { title: usedLengthFormatted }"></span>m / <span data-bind="text: calculatedLengthFormatted, attr: { title: calculatedLengthFormatted }"></span>m</div>
                                 <div data-bind="visible: $root.tableAttributeVisibility.usedWeight"><span data-bind="text: usedWeight, attr: { title: usedWeight }"></span><span data-bind="visible: usedWeight().length > 0">g</span></div>
-                                <!-- TODO weight and cost infos
-                                <div data-bind="visible: note"><span data-bind="text: filamentWeight, attr: { title: filamentWeight }"></span></div>
-                                <div data-bind="visible: note"><span data-bind="text: filamentCost, attr: { title: filamentCost }"></span></div>
-                                -->
                             </div>
                         </td>
                         <td data-bind="click: function() { $root.showPrintJobDetailsDialogAction($data); }, visible: $root.tableAttributeVisibility.note">

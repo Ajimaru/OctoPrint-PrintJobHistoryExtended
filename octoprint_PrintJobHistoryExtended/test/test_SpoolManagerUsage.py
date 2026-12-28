@@ -568,7 +568,7 @@ class TemperatureTestCase(unittest.TestCase):
         )
 
         self.assertEqual(
-            self.storedTemperatures(printJob), [("bed", 90.0), ("tool3", "-")]
+            self.storedTemperatures(printJob), [("bed", 90.0), ("tool3", None)]
         )
 
     def test_hottestUsedToolIsTheNozzleTemperature(self):

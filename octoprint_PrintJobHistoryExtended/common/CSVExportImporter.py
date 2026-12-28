@@ -316,7 +316,7 @@ class TemperaturCSVFormattorParser:
 
         tempValue = ""
         for temperature in temperatures:
-            sensorValue = str(temperature.sensorValue).strip() or "-"
+            sensorValue = StringUtils.temperatureToText(temperature.sensorValue)
             tempValue += temperature.sensorName + ":" + sensorValue + " "
         return tempValue or "-"
 
@@ -345,10 +345,8 @@ class TemperaturCSVFormattorParser:
                     "Wrong temperature format. Allowed: 'bed:60.0 tool0:200.0'",
                 )
                 return
-            value = matched.group(2)
-            temperatures.append(
-                (matched.group(1), value if value == "-" else float(value))
-            )
+            sensorName, value = matched.groups()
+            temperatures.append((sensorName, StringUtils.transformToFloatOrNone(value)))
 
         for sensorName, sensorValue in temperatures:
             tempModel = TemperatureModel()

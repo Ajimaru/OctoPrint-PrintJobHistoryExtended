@@ -218,17 +218,19 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
             allTemperaturesModels = printJobModel.allTemperatures
         for tempModel in allTemperaturesModels:
             sensorName = StringUtils.to_native_str(tempModel.sensorName)
-            # sensorValue is NOT NULL: a value the request does not carry keeps the stored
-            # one, instead of failing the whole save
+            # A value the request does not carry keeps the stored one. "-" and an emptied
+            # field stand for no temperature.
             if sensorName == "bed":
                 newBedTemp = self._getValueFromJSONOrNone("temperatureBed", jsonData)
                 if newBedTemp != None:
-                    tempModel.sensorValue = newBedTemp
+                    tempModel.sensorValue = StringUtils.transformToFloatOrNone(newBedTemp)
                 continue
             if sensorName.startswith("tool"):
                 newToolTemp = self._getValueFromJSONOrNone("temperatureNozzle", jsonData)
                 if newToolTemp != None:
-                    tempModel.sensorValue = newToolTemp
+                    tempModel.sensorValue = StringUtils.transformToFloatOrNone(
+                        newToolTemp
+                    )
 
         # Costs (if present)
         totalCosts = self._toFloatFromJSONOrNone("totalCosts", jsonData)
@@ -389,7 +391,7 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
         p1.printedHeight = "48.0 / 48.0"
         p1.noteText = 'Printed for Anna, "smooth" bed plate'
 
-        for sensorName, sensorValue in (("bed", "60.0"), ("tool0", "215.0")):
+        for sensorName, sensorValue in (("bed", 60.0), ("tool0", 215.0)):
             temperature = TemperatureModel()
             temperature.sensorName = sensorName
             temperature.sensorValue = sensorValue
@@ -562,7 +564,11 @@ class PrintJobHistoryExtendedAPI(octoprint.plugin.BlueprintPlugin):
 
         totalItemCount = self._databaseManager.countPrintJobsByQuery(tableQuery)
         return flask.jsonify(
-            {"totalItemCount": totalItemCount, "allPrintJobs": allJobsAsDict}
+            {
+                "totalItemCount": totalItemCount,
+                "allPrintJobs": allJobsAsDict,
+                "schemeUpgradeNeeded": self._databaseManager.isSchemeUpgradeNeeded(),
+            }
         )
 
     #####################################################################   PRINT CALENDAR

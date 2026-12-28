@@ -71,7 +71,7 @@ class PrintJobServiceTestCase(unittest.TestCase):
 
         newTemperatureModel = TemperatureModel()
         newTemperatureModel.sensorName = "tool0"
-        newTemperatureModel.sensorValue = "123C"
+        newTemperatureModel.sensorValue = 123.0
         newPrintJob.addTemperatureModel(newTemperatureModel)
 
         # store

@@ -401,7 +401,7 @@ class SaveEditedPrintJobTestCase(unittest.TestCase):
         printJob = createStartedPrintJob()
         printJob.printEndDateTime = PRINT_START + datetime.timedelta(minutes=20)
         printJob.save()
-        for sensorName, sensorValue in [("bed", "50.0"), ("tool0", "210.0")]:
+        for sensorName, sensorValue in [("bed", 50.0), ("tool0", 210.0)]:
             temperature = TemperatureModel()
             temperature.sensorName = sensorName
             temperature.sensorValue = sensorValue
@@ -463,7 +463,19 @@ class SaveEditedPrintJobTestCase(unittest.TestCase):
         temperatures = sorted(
             (t.sensorName, t.sensorValue) for t in stored.getTemperatureModels()
         )
-        self.assertEqual(temperatures, [("bed", "55"), ("tool0", "205")])
+        self.assertEqual(temperatures, [("bed", 55.0), ("tool0", 205.0)])
+
+    def test_unknownAndEmptiedTemperaturesAreStoredAsNone(self):
+        # The dialog sends back the "-" it got, or an empty text for an emptied field.
+        databaseId = self.storeJobWithoutFilament()
+
+        stored = self.save(
+            databaseId, self.dialogJson(temperatureBed="-", temperatureNozzle="")
+        )
+
+        self.assertEqual(
+            [t.sensorValue for t in stored.getTemperatureModels()], [None, None]
+        )
 
     def test_temperatureMissingFromTheRequestKeepsTheStoredOne(self):
         databaseId = self.storeJobWithoutFilament()
@@ -473,7 +485,7 @@ class SaveEditedPrintJobTestCase(unittest.TestCase):
         temperatures = sorted(
             (t.sensorName, t.sensorValue) for t in stored.getTemperatureModels()
         )
-        self.assertEqual(temperatures, [("bed", "50.0"), ("tool0", "205")])
+        self.assertEqual(temperatures, [("bed", 50.0), ("tool0", 205.0)])
         self.databaseManager.sendErrorMessageToClient.assert_not_called()
 
     def storeCapturedJob(self):
@@ -588,14 +600,14 @@ class SaveEditedPrintJobTestCase(unittest.TestCase):
         databaseId = self.storeJobWithoutFilament()
         printJob = self.databaseManager.loadPrintJob(databaseId)
         for temperature in printJob.getTemperatureModels():
-            temperature.sensorValue = "999"
+            temperature.sensorValue = 999.0
 
         self.databaseManager.updatePrintJob(printJob)
 
         stored = self.databaseManager.loadPrintJob(databaseId)
         self.assertEqual(
             sorted(t.sensorValue for t in stored.getTemperatureModels()),
-            ["210.0", "50.0"],
+            [50.0, 210.0],
         )
 
 

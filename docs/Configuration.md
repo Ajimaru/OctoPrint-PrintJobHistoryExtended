@@ -201,6 +201,15 @@ another scheme version than this plugin.
 Snapshot images are always stored as files on this OctoPrint instance, never in the
 database, and are not shared with other instances.
 
+A local database is upgraded to a new scheme at startup, an external one only when you press
+**Upgrade database scheme**, as other OctoPrints may share it. Until then a yellow
+notification and a line above the print jobs tell everyone who may change the settings about
+it, both with a link to this tab. A closed notification comes back with the next page load;
+once one instance has done the upgrade, the notice disappears on the others with the next
+load of the table.
+
+![Notification and line above the print jobs while the scheme upgrade is pending](../assets/img/scheme-upgrade-notice.png)
+
 Before a scheme upgrade and before an import the local database file is copied in its
 folder, named by scheme version, date and time, like
 `printJobHistoryExtended-backup-V12-20200812-0924.db`.

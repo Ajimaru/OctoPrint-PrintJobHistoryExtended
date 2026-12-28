@@ -47,6 +47,7 @@ from octoprint_PrintJobHistoryExtended.common.ErrorMessages import (
 from octoprint_PrintJobHistoryExtended.common.ImportRefusedError import (
     ImportRefusedError,
 )
+from octoprint_PrintJobHistoryExtended.common.PrintJobUtils import fileOriginOrLocal
 from octoprint_PrintJobHistoryExtended.common.SettingsKeys import SettingsKeys
 from octoprint_PrintJobHistoryExtended.common.StringUtils import N_
 from octoprint_PrintJobHistoryExtended.models.CostModel import CostModel
@@ -64,7 +65,7 @@ from octoprint_PrintJobHistoryExtended.WrappedLoggingHandler import WrappedLoggi
 FORCE_CREATE_TABLES = False
 SQL_LOGGING = False
 
-CURRENT_DATABASE_SCHEME_VERSION = 12
+CURRENT_DATABASE_SCHEME_VERSION = 13
 
 # Scheme versions below this one can only be migrated on a local SQLite database, because
 # the migration scripts for 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted
@@ -504,6 +505,7 @@ class DatabaseManager:
             self._upgradeFrom9To10,
             self._upgradeFrom10To11,
             self._upgradeFrom11To12,
+            self._upgradeFrom12To13,
         ]
 
         # Migrations 1..8 are raw sqlite3 scripts (PRAGMA, single-quoted identifiers, the
@@ -533,6 +535,95 @@ class DatabaseManager:
             migrationFunctions[migrationMethodIndex]()
             pass
         pass
+
+    def _upgradeFrom12To13(self):
+        self._logger.info(" Starting 12 -> 13")
+        # What is changed:
+        # - TemperatureModel:
+        # 	- sensorValue: text -> number, and empty instead of "-" without a temperature
+        tableName = self._assertSafeSQLIdentifier("pjh_temperaturemodel")
+        columnTypes = {
+            column.name: column.data_type.upper()
+            for column in self._database.get_columns(tableName)
+        }
+
+        # All or nothing in SQLite. MySQL commits with every ALTER TABLE, so each step can
+        # be repeated there.
+        with self._database.atomic():
+            # Checked first so a half-applied migration still completes.
+            if "CHAR" not in columnTypes["sensorValue"]:
+                self._logger.info("  column 'sensorValue' already is a number, skipping")
+            elif isinstance(self._database, SqliteDatabase):
+                self._temperaturesToNumbersInSQLite(tableName)
+            else:
+                self._temperaturesToNumbersInMySQL(tableName)
+
+            PluginMetaDataModel.update(value="13").where(
+                PluginMetaDataModel.key == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+            ).execute(self._database)
+
+        self._logger.info(" Successfully 12 -> 13")
+
+    def _readTemperatureTexts(self, tableName):
+        """Each text in the temperature column once, with the number it stands for."""
+        cursor = self._database.execute_sql(
+            "SELECT sensorValue, COUNT(*) FROM " + tableName + " GROUP BY sensorValue"
+        )
+        temperatures = []
+        for text, rowCount in cursor.fetchall():
+            temperature = TemperatureModel.sensorValue.python_value(text)
+            if temperature is None and (text or "").strip() not in ("", "-"):
+                self._logger.warning(
+                    "  '%s' is no temperature, left empty in %s rows", text, rowCount
+                )
+            temperatures.append((text, temperature))
+        return temperatures
+
+    # SQLite cannot change the type of a column. The SQL is spelled out, as the model may
+    # change again.
+    def _temperaturesToNumbersInSQLite(self, tableName):
+        oldTableName = tableName + "_old"
+        self._database.execute_sql(
+            "ALTER TABLE " + tableName + " RENAME TO " + oldTableName
+        )
+        self._database.execute_sql(
+            'CREATE TABLE "' + tableName + '" ('
+            '"databaseId" INTEGER NOT NULL PRIMARY KEY, '
+            '"created" DATETIME NOT NULL, '
+            '"printJob_id" INTEGER NOT NULL, '
+            '"sensorName" VARCHAR(255) NOT NULL, '
+            '"sensorValue" REAL, '
+            'FOREIGN KEY ("printJob_id") REFERENCES "pjh_printjobmodel" ("databaseId") '
+            "ON DELETE CASCADE)"
+        )
+        for text, temperature in self._readTemperatureTexts(oldTableName):
+            self._database.execute_sql(
+                "INSERT INTO " + tableName + " "
+                "(databaseId, created, printJob_id, sensorName, sensorValue) "
+                "SELECT databaseId, created, printJob_id, sensorName, ? FROM "
+                + oldTableName
+                + " WHERE sensorValue IS ?",
+                (temperature, text),
+            )
+        # Its index goes with it, so the name is free again.
+        self._database.execute_sql("DROP TABLE " + oldTableName)
+        self._database.execute_sql(
+            'CREATE INDEX "temperaturemodel_printJob_id" ON "'
+            + tableName
+            + '" ("printJob_id")'
+        )
+
+    def _temperaturesToNumbersInMySQL(self, tableName):
+        modifyColumn = "ALTER TABLE " + tableName + " MODIFY COLUMN sensorValue "
+        self._database.execute_sql(modifyColumn + "VARCHAR(255) NULL")
+        for text, temperature in self._readTemperatureTexts(tableName):
+            if text is None:
+                continue
+            self._database.execute_sql(
+                "UPDATE " + tableName + " SET sensorValue = %s WHERE sensorValue = %s",
+                (None if temperature is None else str(temperature), text),
+            )
+        self._database.execute_sql(modifyColumn + "DOUBLE NULL")
 
     def _upgradeFrom11To12(self):
         self._logger.info(" Starting 11 -> 12")
@@ -1384,7 +1475,27 @@ class DatabaseManager:
             self._logger.debug("Could not release the thread's connection: " + str(e))
 
     def isSchemeUpgradeNeeded(self):
-        """Return whether the database schema needs an upgrade."""
+        """Return whether the external database still waits for its scheme upgrade.
+
+        Another instance that shares the database may have upgraded it since the start, so
+        the version is read again until then.
+        """
+        if self._schemeUpgradeNeeded:
+            try:
+                schemeVersion = self._executeWithRetry(
+                    lambda: (
+                        PluginMetaDataModel.get(
+                            PluginMetaDataModel.key
+                            == PluginMetaDataModel.KEY_DATABASE_SCHEME_VERSION
+                        ).value
+                    ),
+                    "isSchemeUpgradeNeeded",
+                )
+                self._schemeUpgradeNeeded = (
+                    int(schemeVersion) < CURRENT_DATABASE_SCHEME_VERSION
+                )
+            except Exception as e:
+                self._logger.warning("Could not read the scheme version: %s", e)
         return self._schemeUpgradeNeeded
 
     def _localDatabaseSettings(self):
@@ -2563,6 +2674,15 @@ class DatabaseManager:
                 rows.extend(printJobModel.getTemperatureModels())
             if printJobModel.getCosts() != None:
                 rows.append(printJobModel.getCosts())
+            if self._schemeUpgradeNeeded:
+                # Up to scheme 12 the column takes no empty value. The print job counts
+                # more than a row that only says there is no temperature.
+                rows = [
+                    row
+                    for row in rows
+                    if not isinstance(row, TemperatureModel)
+                    or row.sensorValue is not None
+                ]
             return rows
 
         rows = self._executeWithRetry(readRows, "savePrintJob", patience, token)
@@ -3135,6 +3255,97 @@ class DatabaseManager:
             lambda: self._materializePrintJobs(query, "loadPrintJob"), "loadPrintJob"
         )
         return printJobs[0] if printJobs else None
+
+    def movePrintJobFiles(
+        self,
+        sourceOrigin,
+        sourcePath,
+        destinationOrigin,
+        destinationPath,
+        isFolder=False,
+    ):
+        """Let the print jobs of this instance follow a file or folder that was moved.
+
+        Only where the file is changes. The file name stays: it is the one that was
+        printed, and it can be edited.
+
+        Args:
+            sourceOrigin: Storage it was in, e.g. ``local``.
+            sourcePath: Its path in there.
+            destinationOrigin: Storage it is in now.
+            destinationPath: Its path in there.
+            isFolder: The paths are those of a folder, which was moved with its content.
+
+        Returns:
+            The number of print jobs changed, None if that failed.
+        """
+
+        def isOwn(instanceName):
+            # Every instance has files of its own. In a shared database a job without a
+            # name may belong to any of them.
+            if StringUtils.isEmpty(instanceName):
+                return self._databaseSettings.useExternal == False
+            return instanceName == self._instanceName
+
+        def isMoved(filePath):
+            if isFolder:
+                return filePath.startswith(sourcePath + "/")
+            return filePath == sourcePath
+
+        filePathName = PrintJobModel.filePathName
+        candidates = PrintJobModel.select(
+            PrintJobModel.databaseId,
+            PrintJobModel.instanceName,
+            PrintJobModel.fileOrigin,
+            filePathName,
+        ).where(
+            filePathName.startswith(sourcePath + "/")
+            if isFolder
+            else filePathName == sourcePath
+        )
+
+        def move(database):
+            movedCount = 0
+            # Compared here as well: a database may not tell upper from lower case.
+            for databaseId, instanceName, origin, filePath in list(
+                candidates.tuples().execute(database)
+            ):
+                if (
+                    not isOwn(instanceName)
+                    or fileOriginOrLocal(origin) != sourceOrigin
+                    or not isMoved(filePath)
+                ):
+                    continue
+                values = {"filePathName": destinationPath + filePath[len(sourcePath) :]}
+                if destinationOrigin != sourceOrigin:
+                    values["fileOrigin"] = destinationOrigin
+                PrintJobModel.update(values).where(
+                    PrintJobModel.databaseId == databaseId
+                ).execute(database)
+                movedCount += 1
+            return movedCount
+
+        def moveInTransaction():
+            database = self._database
+            return self._runTransaction(database, lambda: move(database))
+
+        try:
+            return self._executeWithRetry(moveInTransaction, "movePrintJobFiles")
+        except Exception as e:
+            self._logger.exception(
+                "Could not change the file of the print jobs from '%s' to '%s': %s",
+                sourcePath,
+                destinationPath,
+                e,
+            )
+            self.sendErrorMessageToClient(
+                "PJH-DatabaseManager",
+                "'"
+                + str(sourcePath)
+                + "' was moved, but its print jobs still have the old path. See "
+                "OctoPrint.log for details!",
+            )
+            return None
 
     def deletePrintJob(self, databaseId):
         """Delete a print job with its related rows.

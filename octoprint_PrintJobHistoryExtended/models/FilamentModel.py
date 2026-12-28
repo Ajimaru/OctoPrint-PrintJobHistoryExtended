@@ -26,12 +26,11 @@ class FilamentModel(BaseModel):
         null=True
     )  # Char -> FloatField #datetime 2 char not visible, just for the archive
     # spoolCostUnit = CharField(null=True) removed in version 7
-    weight = FloatField(null=True)  # char 2 float
+    # Filament on the full spool in grams (totalWeight of SpoolManagerExtended). With
+    # spoolCost it gives the price per gram, which the used weight is multiplied with.
+    weight = FloatField(null=True)
     usedLength = FloatField(null=True)
     calculatedLength = FloatField(null=True)
     usedWeight = FloatField(null=True)
     usedCost = FloatField(null=True)
     toolId = CharField(null=True)  # since V4
-
-
-# TODO colorName, density, diameter, spoolWeight -> rename weight

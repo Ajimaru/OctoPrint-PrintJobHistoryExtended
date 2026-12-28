@@ -476,7 +476,7 @@ def changed_job(plugin, store_job, external):
     use(plugin, external)
     job = plugin._databaseManager.loadPrintJob(store_job(costs=1.0))
     job.noteText = "changed"
-    job.addTemperatureModel(TemperatureModel(sensorName="tool0", sensorValue="200"))
+    job.addTemperatureModel(TemperatureModel(sensorName="tool0", sensorValue=200.0))
     return job
 
 
