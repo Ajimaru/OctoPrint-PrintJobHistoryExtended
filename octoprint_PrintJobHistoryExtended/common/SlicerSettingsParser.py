@@ -83,9 +83,9 @@ class SlicerSettingsParser:
             if readingOrder == 0:
                 # Forward reading
                 line = fileHandle.readline()
+                isEndReached = line == b""
                 lastTopFilePosition = fileHandle.tell()
                 lineNumber += 1
-                pass
             else:
                 # Reverse reading
                 # Jump to the end
@@ -95,10 +95,10 @@ class SlicerSettingsParser:
                     lineNumber = 0
                     gcodeCount = 0
                 line = self.nextReversedLine(fileHandle, lastTopFilePosition)
+                isEndReached = line is None
                 lineNumber += 1
 
-            if line == b"":
-                # EOF reached
+            if isEndReached:
                 readingOrder += 1
 
                 if readingOrder == 1:
@@ -182,19 +182,19 @@ class SlicerSettingsParser:
         """Read the line before the current position, for reading the file backwards.
 
         Returns:
-            The line as bytes; empty at the start or at ``lastTopFilePosition``.
+            The line as bytes, empty for what follows the last line break of the file.
+            None at the start of the file or at ``lastTopFilePosition``.
         """
         line = b""
 
         filePosition = fileHandle.tell()
         if filePosition <= 0:
-            return line
+            return None
         if filePosition <= lastTopFilePosition:
             self._logger.debug(
                 "We reached the already parsed top-region during reverse-parsing"
             )
-            # print("We reached the already parsed top-region during reverse-parsing")
-            return line
+            return None
 
         while filePosition >= 0:
             fileHandle.seek(filePosition)
@@ -210,9 +210,6 @@ class SlicerSettingsParser:
             next_byte = fileHandle.read(1)
             if next_byte == b"\n":
                 line = line[::-1]
-                # HACK
-                if len(line) == 0:
-                    line = b" "
                 fileHandle.seek(filePosition - 1)
                 break
             filePosition -= 1
