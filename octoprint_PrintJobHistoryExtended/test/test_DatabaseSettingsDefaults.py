@@ -1,6 +1,24 @@
 """Database settings of an installation that never filled them in."""
 
+import re
+from pathlib import Path
 from unittest import mock
+
+import octoprint_PrintJobHistoryExtended as pluginModule
+
+TEMPLATE = (
+    Path(pluginModule.__file__).parent
+    / "templates/PrintJobHistoryExtended_settings.jinja2"
+)
+
+
+def test_defaultTypeCanBeSelected(plugin):
+    """Otherwise the browser picks another one and the first save stores that."""
+    markup = TEMPLATE.read_text(encoding="utf-8")
+    select = markup[markup.index("value: pluginSettings.databaseType") :]
+    options = re.findall(r'<option value="([^"]+)"', select[: select.index("</select>")])
+
+    assert plugin.get_settings_defaults()["databaseType"] in options
 
 
 def test_emptyPortIsNotParsed(plugin):

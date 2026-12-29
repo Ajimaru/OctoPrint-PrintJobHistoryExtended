@@ -3778,8 +3778,9 @@ class PrintJobHistoryExtendedPlugin(
 
         ## Database backend
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_USE_EXTERNAL] = False
+        # Type of the external database, the local one is always SQLite.
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_TYPE] = (
-            SettingsKeys.KEY_DATABASE_TYPE_SQLITE
+            SettingsKeys.KEY_DATABASE_TYPE_MYSQL
         )
         # No defaults for host/port/name: a pre-filled value looks like a working
         # configuration and hides which fields the user still has to supply.
