@@ -3575,7 +3575,11 @@ class PrintJobHistoryExtendedPlugin(
             [SettingsKeys.SETTINGS_KEY_DATABASE_HOST]
         )
         # The port has no default, so it can be empty/None until the user fills it in.
-        databasePort = self._settings.get_int([SettingsKeys.SETTINGS_KEY_DATABASE_PORT])
+        # OctoPrint logs a warning when it has to read that as a number.
+        portPath = [SettingsKeys.SETTINGS_KEY_DATABASE_PORT]
+        databasePort = None
+        if self._settings.get(portPath) not in (None, ""):
+            databasePort = self._settings.get_int(portPath)
         databaseSettings.port = databasePort if databasePort != None else 3306
         databaseSettings.name = self._settings.get(
             [SettingsKeys.SETTINGS_KEY_DATABASE_NAME]
