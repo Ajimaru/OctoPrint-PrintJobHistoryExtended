@@ -10,9 +10,8 @@ page.
 git clone https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended.git
 cd OctoPrint-PrintJobHistoryExtended
 python -m venv .venv && source .venv/bin/activate
-pip install "OctoPrint>=2,<3"                              # first: the editable build imports octoprint_setuptools
-pip install --no-build-isolation -r requirements-dev.txt   # the plugin (editable), pytest, pre-commit
-pre-commit install                                         # lint and format hooks, the same ones CI runs
+pip install -r requirements-dev.txt   # OctoPrint, the plugin (editable), pytest, pre-commit
+pre-commit install                    # lint and format hooks, the same ones CI runs
 
 pytest -q octoprint_PrintJobHistoryExtended/test
 pre-commit run --all-files
@@ -223,7 +222,7 @@ English and German are included; the interface follows OctoPrint's language sett
 
 ## Releases
 
-The version lives in `setup.py` (`plugin_version`). Pushing a tag `vX.Y.Z` that matches it
+The version lives only in `pyproject.toml`. Pushing a tag `vX.Y.Z` that matches it
 runs `release.yaml`, which builds wheel, sdist and the plugin zip and creates a draft
 release; publish it by hand. Tags with `a`, `b`, `rc` or `dev` become pre-releases.
 

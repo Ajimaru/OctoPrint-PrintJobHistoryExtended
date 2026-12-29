@@ -454,7 +454,7 @@ $(function () {
      * @param {Array} parameters - loginStateViewModel, settingsViewModel and accessViewModel.
      */
     function PrintjobhistoryExtendedViewModel(parameters) {
-        var PLUGIN_ID = "PrintJobHistoryExtended"; // from setup.py plugin_identifier
+        var PLUGIN_ID = "PrintJobHistoryExtended"; // the entry point name in pyproject.toml
 
         var self = this;
 
