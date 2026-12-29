@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# Installed versions carry this name; changing it would leave the old package behind.
+name = "Print-Job-History-Extended"
+version = "2.0.0b2.dev13"
+description = "Collects all print jobs and stores the job data into a database"
+authors = [
+    {name = "Ajimaru", email = "ajimaru_gdr@pm.me"}
+]
+readme = {file = "README.md", content-type = "text/markdown"}
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE.txt"]
+
+requires-python = ">=3.9,<3.16"
+
+# Any additional requirements besides OctoPrint should be listed here.
+# OctoPrint itself is left out on purpose: pip would upgrade a 1.x core to 2.x instead of
+# refusing the install. __plugin_check__ declines to load the plugin on 1.x.
+dependencies = [
+    "pillow>=11",
+    "peewee>=3.17,<5",
+    # mysql driver, pure python so it needs no compiler on a Raspberry Pi; 1.1.1 fixes
+    # CVE-2024-36039
+    "pymysql>=1.1.1",
+    # needed by pymysql for MySQL 8's default caching_sha2_password auth
+    "cryptography>=44",
+]
+
+[project.entry-points."octoprint.plugin"]
+PrintJobHistoryExtended = "octoprint_PrintJobHistoryExtended"
+
+[project.urls]
+Homepage = "https://github.com/Ajimaru/OctoPrint-PrintJobHistoryExtended"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = [
+    "octoprint_PrintJobHistoryExtended",
+    "octoprint_PrintJobHistoryExtended.*",
+]
+# The tests live inside the package folder but are not shipped.
+exclude = ["octoprint_PrintJobHistoryExtended.test*"]
