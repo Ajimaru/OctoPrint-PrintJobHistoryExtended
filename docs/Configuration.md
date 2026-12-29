@@ -49,7 +49,7 @@ status shows whether it is available.
 | Setting | Default | Effect |
 | --- | --- | --- |
 | Printer's smart plug | None | which Tasmota plug powers this printer |
-| Plug channel (idx) | empty | relay channel, `1` for a single-relay plug |
+| Plug channel (idx) | empty | relay channel, `1` for a single-relay plug; filled in when you select the plug |
 | Price per kWh | empty | electricity price in your currency |
 | Don't warn me about the Tasmota polling interval | off | energy is only recorded while Tasmota polls the plug; a 1 minute interval is recommended, otherwise short prints record too few samples |
 

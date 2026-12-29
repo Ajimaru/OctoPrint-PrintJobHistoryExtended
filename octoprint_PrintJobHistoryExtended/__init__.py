@@ -1987,6 +1987,7 @@ class PrintJobHistoryExtendedPlugin(
                     label = plugIp
                 result.append(
                     {
+                        "key": plugIp + ":" + plugIdx,
                         "ip": plugIp,
                         "idx": plugIdx,
                         "label": label + " (" + plugIp + ":" + plugIdx + ")",
@@ -2083,12 +2084,16 @@ class PrintJobHistoryExtendedPlugin(
             return None
 
         plugIp = self._settings.get([SettingsKeys.SETTINGS_KEY_TASMOTA_PLUG_IP])
-        plugIdx = self._settings.get([SettingsKeys.SETTINGS_KEY_TASMOTA_PLUG_IDX])
-        if StringUtils.isEmpty(plugIp) or StringUtils.isEmpty(plugIdx):
+        if StringUtils.isEmpty(plugIp):
             self._logger.info(
                 "No Tasmota plug selected, skipping electricity measurement"
             )
             return None
+        plugIdx = self._settings.get([SettingsKeys.SETTINGS_KEY_TASMOTA_PLUG_IDX])
+        if StringUtils.isEmpty(plugIdx):
+            # Picking a plug used to store its address only.
+            channels = [p["idx"] for p in self._readTasmotaPlugs() if p["ip"] == plugIp]
+            plugIdx = channels[0] if channels else "1"
 
         databaseLocation = os.path.join(
             self.get_plugin_data_folder(), "..", "tasmota", "energy_data.db"
@@ -3575,7 +3580,11 @@ class PrintJobHistoryExtendedPlugin(
             [SettingsKeys.SETTINGS_KEY_DATABASE_HOST]
         )
         # The port has no default, so it can be empty/None until the user fills it in.
-        databasePort = self._settings.get_int([SettingsKeys.SETTINGS_KEY_DATABASE_PORT])
+        # OctoPrint logs a warning when it has to read that as a number.
+        portPath = [SettingsKeys.SETTINGS_KEY_DATABASE_PORT]
+        databasePort = None
+        if self._settings.get(portPath) not in (None, ""):
+            databasePort = self._settings.get_int(portPath)
         databaseSettings.port = databasePort if databasePort != None else 3306
         databaseSettings.name = self._settings.get(
             [SettingsKeys.SETTINGS_KEY_DATABASE_NAME]
@@ -3774,8 +3783,9 @@ class PrintJobHistoryExtendedPlugin(
 
         ## Database backend
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_USE_EXTERNAL] = False
+        # Type of the external database, the local one is always SQLite.
         settings[SettingsKeys.SETTINGS_KEY_DATABASE_TYPE] = (
-            SettingsKeys.KEY_DATABASE_TYPE_SQLITE
+            SettingsKeys.KEY_DATABASE_TYPE_MYSQL
         )
         # No defaults for host/port/name: a pre-filled value looks like a working
         # configuration and hides which fields the user still has to supply.

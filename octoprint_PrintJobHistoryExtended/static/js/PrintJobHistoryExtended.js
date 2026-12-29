@@ -79,6 +79,36 @@ function printJobHistoryExtendedConnectionError(reason) {
 }
 
 /**
+ * The selected smart plug as one value for its select box. The settings store it as address and
+ * channel, and the plugs of a power strip share their address.
+ *
+ * @param {Function} getSettings - Returns the plugin settings, which are not there at first.
+ * @param {Function} plugs - Observable array of the plugs from the server.
+ * @returns {Function} Computed with the `key` of the plug, undefined for none.
+ */
+function printJobHistoryExtendedPlugSelection(getSettings, plugs) {
+    return ko.pureComputed({
+        read: function () {
+            var ip = getSettings().tasmotaPlugIp();
+            var idx = getSettings().tasmotaPlugIdx();
+            if (!ip) return undefined;
+            if (!idx) {
+                // Same as on the server: the first channel of the plug.
+                var plug = plugs().find((candidate) => candidate.ip == ip);
+                idx = plug ? plug.idx : "1";
+            }
+            return ip + ":" + idx;
+        },
+        write: function (key) {
+            var plug = plugs().find((candidate) => candidate.key == key);
+            // Empty instead of undefined, which would not be saved.
+            getSettings().tasmotaPlugIdx(plug ? plug.idx : "");
+            getSettings().tasmotaPlugIp(plug ? plug.ip : "");
+        }
+    });
+}
+
+/**
  * The PNotify options of a notification. Title and text are shown as plain text: they can hold
  * file names, and everyone who may edit a print job can change those.
  *
@@ -654,6 +684,10 @@ $(function () {
         self.isTasmotaInstalled = ko.observable(false);
         self.isTasmotaInstalledText = ko.observable(gettext("unknown"));
         self.tasmotaPlugs = ko.observableArray([]);
+        self.selectedTasmotaPlug = printJobHistoryExtendedPlugSelection(
+            () => self.pluginSettings,
+            self.tasmotaPlugs
+        );
         self.isMaintenanceManagerInstalled = ko.observable(false);
         self.isMaintenanceManagerInstalledText = ko.observable(gettext("unknown"));
 

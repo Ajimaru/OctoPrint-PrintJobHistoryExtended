@@ -21,7 +21,7 @@ def test_parseSettings():
 
     slicerSettings = settingsParser.extractSlicerSettings(gcodeForParsing, ";(.*)=(.*)")
     assert slicerSettings.settingsAsText
-    assert 245 == len(slicerSettings.settingsAsDict)
+    assert 244 == len(slicerSettings.settingsAsDict)
     assert "Printer Settings → Extruder 1" in StringUtils.to_native_str(
         slicerSettings.settingsAsText
     )
@@ -86,6 +86,42 @@ def test_settingsAtTheEndAreFound(lineBreak, emptyLinesAtTheEnd):
     )
 
     assert slicerSettings.settingsAsDict == {"layer_height": "0.16"}
+
+
+# Base64 lines may end with "=", which looks like a setting without a value.
+THUMBNAIL = ["; {0} begin 16x16 12", "; iVBORw0KGgo=", "; AAAA/8=", "; {0} end"]
+
+
+def _extract(lines):
+    settingsParser = SlicerSettingsParser(logging.getLogger("testLogger"))
+    return settingsParser.extractSlicerSettingsFromHandle(
+        io.BytesIO("\n".join(lines).encode("utf-8")), ";(.*)=(.*)"
+    )
+
+
+@pytest.mark.parametrize("name", ["thumbnail", "thumbnail_JPG", "thumbnail_QOI"])
+@pytest.mark.parametrize("thumbnailFirst", [True, False])
+def test_thumbnailsAreNoSettings(name, thumbnailFirst):
+    thumbnail = [line.format(name) for line in THUMBNAIL]
+    settings = ["; layer_height = 0.16"]
+    gcode = ["G1 X%d" % number for number in range(30)]
+    # Read forwards at the top of the file, backwards at its end.
+    lines = thumbnail + settings + gcode if thumbnailFirst else gcode + settings
+    lines = lines if thumbnailFirst else lines + thumbnail
+
+    slicerSettings = _extract(lines)
+
+    assert slicerSettings.settingsAsDict == {"layer_height": "0.16"}
+    assert slicerSettings.settingsAsText.strip() == "; layer_height = 0.16"
+
+
+def test_cutOffThumbnailEndsWithTheFirstCommand():
+    gcode = ["G1 X%d" % number for number in range(30)]
+    top = ["; thumbnail begin 16x16 12", THUMBNAIL[1], "G28", "; layer_height = 0.16"]
+
+    slicerSettings = _extract(top + gcode + ["; infill = 15"])
+
+    assert slicerSettings.settingsAsDict == {"layer_height": "0.16", "infill": "15"}
 
 
 if __name__ == "__main__":
