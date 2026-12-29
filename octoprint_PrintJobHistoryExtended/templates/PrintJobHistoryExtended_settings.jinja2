@@ -294,22 +294,22 @@
                 <div class="control-group">
                     <label class="control-label">{{ _("Printer's smart plug") }}{{ help(_("Which plug powers this printer. Tasmota does not know by itself.")) }}</label>
                     <div class="controls">
-                        <!-- valueAllowUnset keeps the stored ip when the option list is still
+                        <!-- valueAllowUnset keeps the stored plug when the option list is still
                              empty: the plugs arrive with the initalData push, which lands after
                              Knockout has already bound this select. Without it Knockout would
                              not find the saved value among zero options and silently reset the
                              setting to the 'None' caption, losing the selection on every save. -->
                         <select data-bind="options: tasmotaPlugs,
                                            optionsText: 'label',
-                                           optionsValue: 'ip',
-                                           value: pluginSettings.tasmotaPlugIp,
+                                           optionsValue: 'key',
+                                           value: selectedTasmotaPlug,
                                            valueAllowUnset: true,
                                            optionsCaption: 'None',
                                            enable: isTasmotaInstalled()"></select>
                     </div>
                 </div>
                 <div class="control-group">
-                    <label class="control-label">{{ _("Plug channel (idx)") }}{{ help(_("Relay channel, <b>1</b> for a single-relay plug.")) }}</label>
+                    <label class="control-label">{{ _("Plug channel (idx)") }}{{ help(_("Relay channel, <b>1</b> for a single-relay plug. Selecting a plug fills it in.")) }}</label>
                     <div class="controls">
                         <input type="text"
                                class="input-mini text-center"

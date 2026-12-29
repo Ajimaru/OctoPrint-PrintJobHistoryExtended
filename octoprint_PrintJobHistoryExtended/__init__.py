@@ -1987,6 +1987,7 @@ class PrintJobHistoryExtendedPlugin(
                     label = plugIp
                 result.append(
                     {
+                        "key": plugIp + ":" + plugIdx,
                         "ip": plugIp,
                         "idx": plugIdx,
                         "label": label + " (" + plugIp + ":" + plugIdx + ")",
@@ -2083,12 +2084,16 @@ class PrintJobHistoryExtendedPlugin(
             return None
 
         plugIp = self._settings.get([SettingsKeys.SETTINGS_KEY_TASMOTA_PLUG_IP])
-        plugIdx = self._settings.get([SettingsKeys.SETTINGS_KEY_TASMOTA_PLUG_IDX])
-        if StringUtils.isEmpty(plugIp) or StringUtils.isEmpty(plugIdx):
+        if StringUtils.isEmpty(plugIp):
             self._logger.info(
                 "No Tasmota plug selected, skipping electricity measurement"
             )
             return None
+        plugIdx = self._settings.get([SettingsKeys.SETTINGS_KEY_TASMOTA_PLUG_IDX])
+        if StringUtils.isEmpty(plugIdx):
+            # Picking a plug used to store its address only.
+            channels = [p["idx"] for p in self._readTasmotaPlugs() if p["ip"] == plugIp]
+            plugIdx = channels[0] if channels else "1"
 
         databaseLocation = os.path.join(
             self.get_plugin_data_folder(), "..", "tasmota", "energy_data.db"
