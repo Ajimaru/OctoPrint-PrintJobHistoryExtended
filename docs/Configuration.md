@@ -84,7 +84,7 @@ the way it is configured there; without one, the file preview is used.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| Read temperature from printer after print start with a delay of | 60 s | the bed and tool temperatures are read once, after the printer has heated up |
+| Read temperature from printer after print start with a delay of | 60 s | nothing is recorded before that; from then on the bed and tool temperatures are read every 15 seconds |
 | Default extruder tool | `tool0` | the tool whose temperature is recorded |
 
 ## Report

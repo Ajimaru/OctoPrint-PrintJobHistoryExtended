@@ -543,6 +543,64 @@ class TemperatureTestCase(unittest.TestCase):
         )
         self.assertEqual(result, {"tool0": 220.0})
 
+    def trackedTemperatures(self, *samples):
+        # samples: what the printer reports every 15 seconds, (position in the file,
+        # target of tool0)
+        plugin = createPlugin()
+        printJob = PrintJobModel()
+        plugin._currentPrintJobModel = printJob
+        remaining = list(samples)
+        printer = mock.Mock()
+        printer.is_paused.return_value = False
+        printer.is_printing.side_effect = lambda: len(remaining) > 1
+
+        def currentData():
+            return {"progress": {"filepos": remaining[0][0], "completion": None}}
+
+        def nextSample(seconds):
+            if seconds == 15:
+                remaining.pop(0)
+
+        printer.get_current_data.side_effect = currentData
+        printer.get_current_temperatures.side_effect = lambda: {
+            "tool0": {"target": remaining[0][1]}
+        }
+        with mock.patch(
+            "octoprint_PrintJobHistoryExtended.time.sleep", side_effect=nextSample
+        ):
+            plugin._trackPrintTemperaturesAsync(printer, printJob, 60, 15)
+        return printJob.printTemperatures
+
+    def test_waitingForTheChamberDoesNotCount(self):
+        # a tool changer, 2026-12-31: the head waited at 170 for 18 minutes until the
+        # chamber was warm, then printed at 260 for 9 minutes. That made it 170.
+        samples = [(20000, 140.0), (21000, 210.0)] + [(22000, 170.0)] * 74
+        samples += [(23000 + 20000 * index, 260.0) for index in range(36)]
+        self.assertEqual(self.trackedTemperatures(*samples), {"tool0": 260.0})
+
+    def test_aPauseDoesNotCount(self):
+        samples = [(1000 * index, 220.0) for index in range(10)]
+        samples += [(9000, 150.0)] * 40
+        samples += [(1000 * index, 220.0) for index in range(10, 14)]
+        self.assertEqual(self.trackedTemperatures(*samples), {"tool0": 220.0})
+
+    def test_aPrinterThatReportsNoProgress(self):
+        samples = [(None, 250.0)] * 2 + [(None, 220.0)] * 5
+        self.assertEqual(self.trackedTemperatures(*samples), {"tool0": 220.0})
+
+    def test_aPrinterWhoseProgressCannotBeRead(self):
+        plugin = createPlugin()
+        printJob = PrintJobModel()
+        plugin._currentPrintJobModel = printJob
+        printer = mock.Mock()
+        printer.is_paused.return_value = False
+        printer.is_printing.return_value = False
+        printer.get_current_data.side_effect = RuntimeError("boom")
+        printer.get_current_temperatures.return_value = {"tool0": {"target": 220.0}}
+        with mock.patch("octoprint_PrintJobHistoryExtended.time.sleep"):
+            plugin._trackPrintTemperaturesAsync(printer, printJob, 60, 15)
+        self.assertEqual(printJob.printTemperatures, {"tool0": 220.0})
+
     def test_actualOnlyCountsWithoutAnyTarget(self):
         # the overshoot while heating up must not replace the target the printer reported
         plugin = createPlugin()
