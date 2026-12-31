@@ -1197,6 +1197,10 @@ class PrintJobHistoryExtendedPlugin(
     # temperature (see _resolvePrintTemperatures). Works the same on Marlin, Klipper and
     # connector printers.
     #
+    # Only while the print moves on in its file, though: a head waits at a lower target
+    # until the bed or a heated chamber is warm, or for the end of a pause, and that may
+    # take longer than the print itself. The file position stands still meanwhile.
+    #
     # Every tool the printer reports is tracked, not just one: which tools the job
     # actually used is only known at the end (see _resolveTemperatureToolIds).
     def _trackPrintTemperaturesAsync(
@@ -1205,11 +1209,17 @@ class PrintJobHistoryExtendedPlugin(
         time.sleep(delayInSeconds)
 
         samplesBySensor = {}
+        lastPosition = None
         while self._currentPrintJobModel is printJobModel:
+            position = self._readPrintPosition(printer)
+            isMovingOn = lastPosition != None and position != lastPosition
+            lastPosition = position
             try:
                 currentTemps = printer.get_current_temperatures()
                 if currentTemps != None:
-                    self._collectTemperatureSample(samplesBySensor, currentTemps)
+                    self._collectTemperatureSample(
+                        samplesBySensor, currentTemps, isMovingOn
+                    )
             except Exception as e:
                 self._logger.warning("Could not read the current temperature: " + str(e))
 
@@ -1232,14 +1242,26 @@ class PrintJobHistoryExtendedPlugin(
         # guaranteed to count.
         printTemperatures = self._resolvePrintTemperatures(samplesBySensor)
         self._logger.info(
-            "Print temperatures (the target held longest): " + str(printTemperatures)
+            "Print temperatures (the target held longest while printing): "
+            + str(printTemperatures)
         )
         printJobModel.printTemperatures = printTemperatures
 
+    # How far the print is in its file, only to be compared with the sample before. The
+    # completion as well: a connector may report no position.
+    def _readPrintPosition(self, printer):
+        try:
+            progress = (printer.get_current_data() or {}).get("progress") or {}
+            return (progress.get("filepos"), progress.get("completion"))
+        except Exception as e:
+            self._logger.debug("Could not read the print's progress: " + str(e))
+            return (None, None)
+
     # samplesBySensor: {"tool0": {"count": 12, "targets": {220.0: (10, 12), 250.0: (2,
-    # 2)}, "highestActual": 221.4}, ...} - per target how many samples saw it, and the
-    # number of the last sample that did.
-    def _collectTemperatureSample(self, samplesBySensor, currentTemps):
+    # 2)}, "printTargets": {220.0: (9, 12)}, "highestActual": 221.4}, ...} - per target
+    # how many samples saw it, and the number of the last sample that did. "printTargets"
+    # has only the samples between which the print moved on in its file.
+    def _collectTemperatureSample(self, samplesBySensor, currentTemps, isMovingOn=False):
         for sensorName in currentTemps:
             # The Moonraker connector files every Klipper heater it has no name for under
             # None, bed included, and logged a warning every 15 s - enough to overflow the
@@ -1250,7 +1272,8 @@ class PrintJobHistoryExtendedPlugin(
                 continue
 
             samples = samplesBySensor.setdefault(
-                sensorName, {"count": 0, "targets": {}, "highestActual": None}
+                sensorName,
+                {"count": 0, "targets": {}, "printTargets": {}, "highestActual": None},
             )
             samples["count"] = samples["count"] + 1
             # The target is what the job asked for; actual only reaches it, and
@@ -1259,8 +1282,13 @@ class PrintJobHistoryExtendedPlugin(
             # temperature.
             target = currentTemps[sensorName].get("target")
             if target != None and target != 0:
-                seenCount = samples["targets"].get(target, (0, 0))[0]
-                samples["targets"][target] = (seenCount + 1, samples["count"])
+                for targets, isCounted in [
+                    (samples["targets"], True),
+                    (samples["printTargets"], isMovingOn),
+                ]:
+                    if isCounted:
+                        seenCount = targets.get(target, (0, 0))[0]
+                        targets[target] = (seenCount + 1, samples["count"])
                 continue
             actual = currentTemps[sensorName].get("actual")
             if actual != None and (
@@ -1268,13 +1296,15 @@ class PrintJobHistoryExtendedPlugin(
             ):
                 samples["highestActual"] = actual
 
-    # The target seen in the most samples; on a tie the later one, because a purge or a
-    # calibration step comes before the print, not after it. Actual only for a sensor that
-    # never reported a target at all, and then the highest one, as before.
+    # The target seen in the most samples while the print moved on - in all samples if it
+    # never did, as with a print that ended early or a printer that reports no progress.
+    # On a tie the later one, because a purge or a calibration step comes before the
+    # print, not after it. Actual only for a sensor that never reported a target at all,
+    # and then the highest one, as before.
     def _resolvePrintTemperatures(self, samplesBySensor):
         printTemperatures = {}
         for sensorName, samples in samplesBySensor.items():
-            targets = samples["targets"]
+            targets = samples["printTargets"] or samples["targets"]
             if len(targets) > 0:
                 printTemperatures[sensorName] = max(
                     targets, key=lambda target: targets[target]

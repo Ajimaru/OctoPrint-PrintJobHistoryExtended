@@ -40,7 +40,7 @@ What is recorded, and when the edit dialog opens afterwards, is set in
 ```mermaid
 flowchart TD
     start["Print started"] --> model["New print job<br/>(file, user, start time)"]
-    model --> temps["Temperatures read once<br/>after the delay"]
+    model --> temps["Temperatures read every 15 seconds<br/>after the delay"]
     model --> layers["Layers and height<br/>(DisplayLayerProgress)"]
     temps --> finish{"Print done, failed<br/>or canceled"}
     layers --> finish
@@ -51,6 +51,10 @@ flowchart TD
     db --> dialog["Edit dialog<br/>(if set for this result)"]
     sme["Spool Manager Extended<br/>usage booked after the print"] -.->|"updates filament and cost"| db
 ```
+
+The recorded temperature is the target the bed and the nozzle had for most of the print.
+The time the print does not move on does not count: while the nozzle waits for the bed or
+a heated chamber, or during a pause.
 
 ## Print job table
 

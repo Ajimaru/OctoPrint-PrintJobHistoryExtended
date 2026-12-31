@@ -93,7 +93,8 @@ flowchart LR
 ```
 
 - **One job at a time:** `PrintStarted` creates the current print job; temperatures are read
-  once after the configured delay, layer and height come from DisplayLayerProgress events.
+  every 15 seconds after the configured delay, layer and height come from
+  DisplayLayerProgress events.
   For a file stored on the printer, calculated filament, preview and slicer settings are read
   30 seconds after the start, since the printer storage may be gone when the print ends.
   Pauses are taken from `PrinterStateChanged`, since not every connector sends
@@ -105,6 +106,11 @@ flowchart LR
   `PrintDone`, `PrintFailed` and `PrintCancelled` finish it: the capture mode and the minimum
   duration decide whether it is stored, then the slicer settings, image, filament,
   temperatures and costs are added and the job is saved.
+- **Print temperature:** `_collectTemperatureSample()` counts per sensor how often each
+  target was seen, and the most frequent one is stored. Only samples between which the file
+  position or the completion changed count: a nozzle that waits at a lower target for a
+  heated chamber may do so for longer than the print takes. If the print never moved on, all
+  samples count.
 - **An end before the print:** until the printer prints, the Bambu connector may report the
   end of the print before as the end of the new one, and then its start again. That a print is
   done is ignored as long as the printer has not reported `PRINTING`, for up to ten minutes
