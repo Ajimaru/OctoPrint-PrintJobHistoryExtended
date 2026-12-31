@@ -53,6 +53,8 @@ class PrintJobModel(BaseModel):
     # TemperatureModel, this only carries the values from the tracking thread to the
     # capture.
     printTemperatures = None
+    # Whether the delay before the first temperature reading is over.
+    temperatureReadingStarted = False
 
     # What a printer-hosted file offered at the start of the print: the calculated
     # filament per tool, the preview image bytes and the slicer settings text. The printer

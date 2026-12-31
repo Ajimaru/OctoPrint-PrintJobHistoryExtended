@@ -601,6 +601,49 @@ class TemperatureTestCase(unittest.TestCase):
             plugin._trackPrintTemperaturesAsync(printer, printJob, 60, 15)
         self.assertEqual(printJob.printTemperatures, {"tool0": 220.0})
 
+    def missingTemperaturesLog(self, lastSleep):
+        # What the capture logs when the print ends during the given sleep: the delay of
+        # 60 seconds or the 15 seconds between two readings, none of which had a value.
+        plugin = createPlugin()
+        printJob = self.createJob({"total": 100.0, "tool0": 100.0})
+        plugin._currentPrintJobModel = printJob
+        printer = mock.Mock()
+        printer.get_current_data.return_value = {}
+        printer.get_current_temperatures.return_value = {}
+        records = []
+
+        def sleep(seconds):
+            if seconds == lastSleep:
+                with self.assertLogs(plugin._logger, "INFO") as captured:
+                    plugin._assignPrintTemperatures(printJob)
+                records.extend(captured.records)
+                plugin._currentPrintJobModel = None
+
+        with mock.patch(
+            "octoprint_PrintJobHistoryExtended.time.sleep", side_effect=sleep
+        ):
+            plugin._trackPrintTemperaturesAsync(printer, printJob, 60, 15)
+        self.assertEqual(self.storedTemperatures(printJob), [])
+        return [(record.levelname, record.getMessage()) for record in records]
+
+    def test_aPrintShorterThanTheDelayIsNoReasonToWarn(self):
+        # A1 mini, 2026-12-30: canceled after 55 seconds, read from 60 seconds on
+        self.assertEqual(
+            self.missingTemperaturesLog(60),
+            [("INFO", "The print ended before the first temperature reading")],
+        )
+
+    def test_aPrintWithoutAnyReadingIsReported(self):
+        self.assertEqual(
+            self.missingTemperaturesLog(15),
+            [
+                (
+                    "WARNING",
+                    "No temperature was tracked during this print, storing none",
+                )
+            ],
+        )
+
     def test_actualOnlyCountsWithoutAnyTarget(self):
         # the overshoot while heating up must not replace the target the printer reported
         plugin = createPlugin()
