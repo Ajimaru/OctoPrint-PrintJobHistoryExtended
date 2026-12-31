@@ -1207,6 +1207,7 @@ class PrintJobHistoryExtendedPlugin(
         self, printer, printJobModel, delayInSeconds, intervalInSeconds
     ):
         time.sleep(delayInSeconds)
+        printJobModel.temperatureReadingStarted = True
 
         samplesBySensor = {}
         lastPosition = None
@@ -1351,6 +1352,21 @@ class PrintJobHistoryExtendedPlugin(
                 self._settings.get([SettingsKeys.SETTINGS_KEY_DEFAULT_TOOL_ID])
             )  # "tool0"
         return sorted(toolIds)
+
+    # What the tracking thread has published so far. Nothing is read before the configured
+    # delay has passed, so a print canceled earlier has no temperatures for a good reason;
+    # none after that means the printer did not report any.
+    def _assignPrintTemperatures(self, printJobModel):
+        printTemperatures = printJobModel.printTemperatures
+        if printTemperatures != None:
+            toolIds = self._resolveTemperatureToolIds(printJobModel)
+            self._addTemperaturesToPrintModel(printJobModel, printTemperatures, toolIds)
+        elif printJobModel.temperatureReadingStarted == False:
+            self._logger.info("The print ended before the first temperature reading")
+        else:
+            self._logger.warning(
+                "No temperature was tracked during this print, storing none"
+            )
 
     # One bed and ONE nozzle row: the dialog shows and edits a single nozzle temperature
     # and writes it back to every tool row. Of the tools the job used, the hottest
@@ -2999,16 +3015,7 @@ class PrintJobHistoryExtendedPlugin(
             #   _trackPrintTemperaturesAsync)
             # After the filament: which tools the job used comes from there.
             try:
-                printTemperatures = self._currentPrintJobModel.printTemperatures
-                if printTemperatures != None:
-                    toolIds = self._resolveTemperatureToolIds(self._currentPrintJobModel)
-                    self._addTemperaturesToPrintModel(
-                        self._currentPrintJobModel, printTemperatures, toolIds
-                    )
-                else:
-                    self._logger.warning(
-                        "No temperature was tracked during this print, storing none"
-                    )
+                self._assignPrintTemperatures(self._currentPrintJobModel)
             except Exception as e:
                 self._logger.exception(
                     "Could not add temperatures, storing the print job without them: "
