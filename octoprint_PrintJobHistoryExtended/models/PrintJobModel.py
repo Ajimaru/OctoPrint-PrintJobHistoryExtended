@@ -68,6 +68,10 @@ class PrintJobModel(BaseModel):
     # clock). Not database fields: the capture takes them off the duration.
     pausedSeconds = 0.0
     pausedSince = None
+    # The same as Klipper counts it, with the pauses at the printer itself, and how long
+    # it had not printed when it was asked last.
+    klipperPausedSeconds = 0.0
+    klipperNotPrintingSeconds = None
     # Since when the running job is being canceled (monotonic clock).
     cancelingSince = None
     # Whether the printer did anything else than print since the job started.

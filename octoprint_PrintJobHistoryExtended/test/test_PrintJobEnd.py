@@ -40,6 +40,7 @@ def createPlugin():
     plugin._backfillLock = threading.Lock()
     plugin._currentPrintJobModel = None
     plugin._unprintedStart = None
+    plugin._startRequest = None
     plugin._printerState = None
     plugin._canceledUnprintedJob = None
     plugin._removedSnapshot = None
@@ -346,6 +347,56 @@ class PauseTestCase(unittest.TestCase):
         self.plugin._currentPrintJobModel = None
         self.changeState("PAUSED")
         self.changeState("PRINTING")
+
+    # A pause at the printer itself, which the Moonraker connector does not report.
+    def noteStatus(self, total, printing, filament=500.0):
+        self.plugin._noteKlipperPause(
+            self.printJob,
+            {
+                "total_duration": total,
+                "print_duration": printing,
+                "filament_used": filament,
+            },
+        )
+
+    def test_aPauseAtThePrinterIsLeftOut(self):
+        # Snapmaker U1, 2027-01-01: paused for 22 seconds at its display, which counted
+        self.changeState("PRINTING")
+        self.noteStatus(total=8160.0, printing=7943.4)
+        self.noteStatus(total=8176.3, printing=7948.1)
+        self.noteStatus(total=8191.3, printing=7952.5)
+        self.noteStatus(total=10559.6, printing=10320.8)
+        self.assertAlmostEqual(self.captureAfter(10560), 10537.8)
+
+    def test_everyPauseAtThePrinterCounts(self):
+        self.noteStatus(total=300, printing=100)
+        self.noteStatus(total=400, printing=150)
+        self.noteStatus(total=500, printing=220)
+        self.assertEqual(self.captureAfter(900), 820)
+
+    def test_aPauseInOctoPrintIsNotCountedTwice(self):
+        self.noteStatus(total=300, printing=100)
+        self.changeState("PAUSED", 300)
+        self.changeState("PRINTING", 50)
+        self.noteStatus(total=360, printing=109)
+        self.assertEqual(self.captureAfter(900), 849)
+
+    def test_heatingUpIsNoPause(self):
+        # Klipper's print duration starts with the extrusion, and starts over when a
+        # purge line is taken back
+        self.noteStatus(total=100, printing=0, filament=0.0)
+        self.noteStatus(total=220, printing=5, filament=15.0)
+        self.noteStatus(total=300, printing=0, filament=0.0)
+        self.noteStatus(total=320, printing=15, filament=60.0)
+        self.noteStatus(total=420, printing=115, filament=900.0)
+        self.assertEqual(self.captureAfter(900), 900)
+
+    def test_withoutAnAnswerNothingChanges(self):
+        self.noteStatus(total=300, printing=100)
+        for answer in (None, {}, {"total_duration": None}, {"filament_used": 500.0}):
+            self.plugin._noteKlipperPause(self.printJob, answer)
+        self.noteStatus(total=400, printing=150)
+        self.assertEqual(self.captureAfter(900), 850)
 
 
 class LayerInfoTestCase(unittest.TestCase):

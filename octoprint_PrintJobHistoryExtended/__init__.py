@@ -19,6 +19,7 @@ from urllib.request import pathname2url
 
 import flask
 import octoprint.plugin
+from flask_login import current_user
 from octoprint.access.permissions import Permissions
 from octoprint.events import Events
 from octoprint.filemanager import FileDestinations
@@ -42,6 +43,7 @@ from octoprint_PrintJobHistoryExtended.models.TemperatureModel import Temperatur
 from .api import TransformPrintJob2JSON
 from .api.PrintJobHistoryExtendedAPI import PrintJobHistoryExtendedAPI
 from .CameraManager import CameraManager
+from .common.KlipperStatus import queryKlipper, toolIdOfExtruder
 from .common.PendingDialogStore import PendingDialogStore
 from .common.PrinterFileSlicerSettings import (
     findNewestFileNamed,
@@ -49,6 +51,7 @@ from .common.PrinterFileSlicerSettings import (
     readSlicerSettingsFromStream,
     resolvePrinterFilePath,
 )
+from .common.PrintStartRequest import isPrintStart
 from .common.ResetAbleLogFileHandler import ResetAbleLogFileHandler
 from .common.SettingsKeys import SettingsKeys
 from .common.SlicerSettingsParser import SlicerSettingsParser
@@ -91,6 +94,9 @@ REMEMBER_FILE_DATA_DELAY_IN_SECONDS = 30
 
 # A print reported as started again within this time, before it printed, is the same one.
 SECOND_START_IN_SECONDS = 600
+# How long a print may take to start after it was requested: a local file is copied to the
+# printer first.
+START_REQUEST_IN_SECONDS = 600
 # A print canceled before it printed goes on when it starts again within this time.
 RESTART_AFTER_CANCEL_IN_SECONDS = 60
 
@@ -100,6 +106,15 @@ M118_SNAPSHOT_TIMEOUT_IN_SECONDS = 30
 # How long a finished print waits for a database server that is gone, e.g. because it
 # restarts. OctoPrint has one thread for all events, so every other event waits as long.
 STORE_PRINT_JOB_TIMEOUT_IN_SECONDS = 30
+
+# What Klipper is asked for while it prints (see common/KlipperStatus.py).
+KLIPPER_PRINT_OBJECTS = {
+    "toolhead": ["extruder"],
+    "print_stats": ["total_duration", "print_duration", "filament_used"],
+}
+# Klipper's print duration starts over when the extrusion is back at zero, as after a
+# purge that is retracted. With this much extruded (mm) it does not happen any more.
+KLIPPER_EXTRUSION_BEGUN_IN_MM = 50
 
 # OctoPrint's printer states of a print, from its start to its end.
 PRINTING_STATES = (
@@ -220,6 +235,8 @@ class PrintJobHistoryExtendedPlugin(
         self._currentPrintJobModel = None
         # The last start (monotonic clock, payload) as long as its print has not printed
         self._unprintedStart = None
+        # The last request to start a print as (monotonic clock, user), until it starts
+        self._startRequest = None
         # The printer's last state, and the stored job that was canceled before it printed
         # as (monotonic clock, databaseId, print job)
         self._printerState = None
@@ -1172,13 +1189,18 @@ class PrintJobHistoryExtendedPlugin(
         # self._file_manager.path_on_disk()
         # OctoPrint only puts "owner" in the payload when the job actually has one, and
         # "user" only when a user triggered the action. A print started at the printer
-        # itself - the normal case for a connector printer like Bambu - has neither.
-        # Leave the name empty then instead of inventing one: the edit dialog fills in the
-        # current user on save, and a placeholder name would defeat that and claim someone
-        # printed this who did not.
+        # itself - the normal case for a connector printer like Bambu - has neither, and
+        # one started in OctoPrint neither with a connector that drops the user
+        # (Moonraker); the one who requested it is known then.
+        # Without any leave the name empty instead of inventing one: the edit dialog fills
+        # in the current user on save, and a placeholder name would defeat that and claim
+        # someone printed this who did not.
+        requestedBy = self._takeStartRequest()
         userName = payload.get("owner")
         if StringUtils.isEmpty(userName) == True:
             userName = payload.get("user")
+        if StringUtils.isEmpty(userName) == True:
+            userName = requestedBy
         self._currentPrintJobModel.userName = (
             userName if StringUtils.isNotEmpty(userName) else None
         )
@@ -1187,6 +1209,16 @@ class PrintJobHistoryExtendedPlugin(
         # readTemperatureFromPrinter because temperature is 0 at the beginning, we need to
         # wait a couple of seconds (maybe 3)
         self._readAndAssignCurrentTemperatureDelayed(self._currentPrintJobModel)
+
+    # The user of the last request to start a print, each request counts for one print.
+    def _takeStartRequest(self):
+        startRequest = self._startRequest
+        self._startRequest = None
+        if startRequest == None:
+            return None
+        requestedAt, userName = startRequest
+        isRecent = time.monotonic() - requestedAt < START_REQUEST_IN_SECONDS
+        return userName if isRecent else None
 
     # Reading the temperature once, a fixed delay after the start, is a guess about how
     # long the printer needs. A Bambu calibrates first and ramps its target up in steps,
@@ -1200,6 +1232,10 @@ class PrintJobHistoryExtendedPlugin(
     # Only while the print moves on in its file, though: a head waits at a lower target
     # until the bed or a heated chamber is warm, or for the end of a pause, and that may
     # take longer than the print itself. The file position stands still meanwhile.
+    #
+    # On a tool changer only the head that prints counts, as far as the printer tells
+    # which one that is: a head used for a few layers waits at a lower target for its next
+    # turn, for longer than it prints.
     #
     # Every tool the printer reports is tracked, not just one: which tools the job
     # actually used is only known at the end (see _resolveTemperatureToolIds).
@@ -1215,11 +1251,19 @@ class PrintJobHistoryExtendedPlugin(
             position = self._readPrintPosition(printer)
             isMovingOn = lastPosition != None and position != lastPosition
             lastPosition = position
+            klipperStatus = queryKlipper(
+                getattr(printer, "current_connection", None), KLIPPER_PRINT_OBJECTS
+            )
+            self._noteKlipperPause(printJobModel, klipperStatus.get("print_stats"))
+            # the head that prints, OctoPrint does not know it
+            activeToolId = toolIdOfExtruder(
+                (klipperStatus.get("toolhead") or {}).get("extruder")
+            )
             try:
                 currentTemps = printer.get_current_temperatures()
                 if currentTemps != None:
                     self._collectTemperatureSample(
-                        samplesBySensor, currentTemps, isMovingOn
+                        samplesBySensor, currentTemps, isMovingOn, activeToolId
                     )
             except Exception as e:
                 self._logger.warning("Could not read the current temperature: " + str(e))
@@ -1261,8 +1305,11 @@ class PrintJobHistoryExtendedPlugin(
     # samplesBySensor: {"tool0": {"count": 12, "targets": {220.0: (10, 12), 250.0: (2,
     # 2)}, "printTargets": {220.0: (9, 12)}, "highestActual": 221.4}, ...} - per target
     # how many samples saw it, and the number of the last sample that did. "printTargets"
-    # has only the samples between which the print moved on in its file.
-    def _collectTemperatureSample(self, samplesBySensor, currentTemps, isMovingOn=False):
+    # has only the samples between which the print moved on in its file, and of a tool
+    # only those in which it was the active one. activeToolId is None if not known.
+    def _collectTemperatureSample(
+        self, samplesBySensor, currentTemps, isMovingOn=False, activeToolId=None
+    ):
         for sensorName in currentTemps:
             # The Moonraker connector files every Klipper heater it has no name for under
             # None, bed included, and logged a warning every 15 s - enough to overflow the
@@ -1282,10 +1329,11 @@ class PrintJobHistoryExtendedPlugin(
             # cool-down after the last layer - and says nothing about the print
             # temperature.
             target = currentTemps[sensorName].get("target")
+            isWaiting = activeToolId != None and sensorName not in ("bed", activeToolId)
             if target != None and target != 0:
                 for targets, isCounted in [
                     (samples["targets"], True),
-                    (samples["printTargets"], isMovingOn),
+                    (samples["printTargets"], isMovingOn and isWaiting == False),
                 ]:
                     if isCounted:
                         seenCount = targets.get(target, (0, 0))[0]
@@ -2450,6 +2498,28 @@ class PrintJobHistoryExtendedPlugin(
                 },
             )
 
+    # The Moonraker connector does not report a pause at the printer itself (its display,
+    # another interface), for OctoPrint the print goes on then. Klipper's total duration
+    # goes on as well, its print duration does not. Before the extrusion both differ by
+    # the time to heat up, so only what is added later is a pause.
+    def _noteKlipperPause(self, printJobModel, printStats):
+        printStats = printStats or {}
+        total = printStats.get("total_duration")
+        printing = printStats.get("print_duration")
+        extruded = printStats.get("filament_used")
+        if (
+            total == None
+            or printing == None
+            or extruded == None
+            or extruded < KLIPPER_EXTRUSION_BEGUN_IN_MM
+        ):
+            return
+        notPrinting = total - printing
+        before = printJobModel.klipperNotPrintingSeconds
+        if before != None and notPrinting > before:
+            printJobModel.klipperPausedSeconds += notPrinting - before
+        printJobModel.klipperNotPrintingSeconds = notPrinting
+
     def _endPause(self, printJobModel):
         if printJobModel.pausedSince == None:
             return
@@ -2954,7 +3024,11 @@ class PrintJobHistoryExtendedPlugin(
             # - Core Data
             self._currentPrintJobModel.printEndDateTime = datetime.datetime.now()
             self._endPause(self._currentPrintJobModel)
-            notPrintingSeconds = self._currentPrintJobModel.pausedSeconds
+            # Klipper counts the pauses OctoPrint knows as well
+            notPrintingSeconds = max(
+                self._currentPrintJobModel.pausedSeconds,
+                self._currentPrintJobModel.klipperPausedSeconds,
+            )
             if self._currentPrintJobModel.cancelingSince != None:
                 notPrintingSeconds += (
                     time.monotonic() - self._currentPrintJobModel.cancelingSince
@@ -4579,6 +4653,18 @@ class PrintJobHistoryExtendedPlugin(
             "appliedSettings": len(selectedValues),
         }
 
+    def before_request_hook(self, *args, **kwargs):
+        """Look at every request to OctoPrint's API before it is handled."""
+        return [self._noteStartRequest]
+
+    # Returns nothing: an answer would take the place of OctoPrint's.
+    def _noteStartRequest(self):
+        try:
+            if isPrintStart(flask.request):
+                self._startRequest = (time.monotonic(), current_user.get_name())
+        except Exception as e:
+            self._logger.warning("Could not read who starts a print: " + str(e))
+
     # Increase upload-size (default 100kb) for uploading images and imports
     def bodysize_hook(self, current_max_body_sizes, *args, **kwargs):
         """Allow images of up to 20 MB and imports of up to 100 MB."""
@@ -4637,6 +4723,9 @@ def __plugin_load__():
             __plugin_implementation__.additional_permissions_hook
         ),
         "octoprint.server.http.bodysize": __plugin_implementation__.bodysize_hook,
+        "octoprint.server.api.before_request": (
+            __plugin_implementation__.before_request_hook
+        ),
         "octoprint.plugin.softwareupdate.check_config": (
             __plugin_implementation__.get_update_information
         ),

@@ -50,7 +50,7 @@ dependencies are `peewee`, `pillow`, and `pymysql` with `cryptography` for MySQL
 | `models/` | Print job, filament, temperature, cost and metadata models (tables `pjh_<model>`). |
 | `CameraManager.py` | Webcam snapshots, slicer previews and uploaded images as files. |
 | `services/` | Print job service and slicer settings comparison. |
-| `common/` | Settings keys, slicer settings reader (local and printer-hosted files), CSV export and import, SQL dump reader, reasons of failed database connections, names of downloaded files, camera settings migration, string and date helpers. |
+| `common/` | Settings keys, slicer settings reader (local and printer-hosted files), queries to Klipper, API requests that start a print, CSV export and import, SQL dump reader, reasons of failed database connections, names of downloaded files, camera settings migration, string and date helpers. |
 | `templates/` | Tab, dialogs, settings, legacy migration dialog and the two default report templates. |
 | `static/js/PrintJobHistoryExtended.js` | Main view model: table, dialogs, settings, plugin messages. |
 | `static/js/PrintJobHistoryExtended-*.js` | API client, one file per dialog (edit, statistic, compare, import, plugin check, message, legacy migration), the table settings kept in the browser (`-BrowserStore.js`), the notification about a pending scheme upgrade (`-SchemeNotice.js`) and the shared Export / Import tab (`-transfer.js`). |
@@ -102,15 +102,20 @@ flowchart LR
   printer was idle in between, and `PAUSED` straight to `OPERATIONAL` is a cancel the
   connector did not report. A pause ends when the printer prints again, not at `RESUMING`,
   and the duration ends at `CANCELLING`: the Moonraker connector reports the end only once
-  the printer rests.
+  the printer rests. That connector does not report a pause at the printer itself either:
+  `_noteKlipperPause()` takes it from Klipper's total and print duration, which drift apart
+  meanwhile, and the longer of both pause times counts.
   `PrintDone`, `PrintFailed` and `PrintCancelled` finish it: the capture mode and the minimum
   duration decide whether it is stored, then the slicer settings, image, filament,
   temperatures and costs are added and the job is saved.
 - **Print temperature:** `_collectTemperatureSample()` counts per sensor how often each
   target was seen, and the most frequent one is stored. Only samples between which the file
   position or the completion changed count: a nozzle that waits at a lower target for a
-  heated chamber may do so for longer than the print takes. If the print never moved on, all
-  samples count.
+  heated chamber may do so for longer than the print takes. Of a tool changer with Klipper,
+  only the samples in which a head was the active one count, since a head waits at a lower
+  target for its next turn. OctoPrint does not know the active head, so `queryKlipper()`
+  (`common/KlipperStatus.py`) asks for it through the Moonraker connector's connection. If
+  none of its samples counts, all of a sensor's samples do.
 - **An end before the print:** until the printer prints, the Bambu connector may report the
   end of the print before as the end of the new one, and then its start again. That a print is
   done is ignored as long as the printer has not reported `PRINTING`, for up to ten minutes
@@ -125,6 +130,10 @@ flowchart LR
   Reports of other plugins match with or without the folder. A file missing in the printer's
   listing is read where the connector says it is; only when the printer refuses it (`550`),
   the newest file of that name in any folder is taken.
+- **User:** the owner or user `PrintStarted` names. The Moonraker connector drops both, so
+  the user of the last API request that starts a print (`isPrintStart()` in
+  `common/PrintStartRequest.py`) is taken then, if it is not older than ten minutes. Each
+  request counts for one print.
 - **Filament after the fact:** Spool Manager Extended books the usage after the print and sends
   `plugin_spoolmanagerextended_print_job_usage_booked`; the plugin then updates filament and
   cost of the stored job and tells the browser (`filamentUsageArrived`).
@@ -157,6 +166,7 @@ flowchart LR
 | `octoprint.comm.protocol.action` | `//action:pjhTakeSnapshot` from the printer (webcam snapshot) |
 | `octoprint.access.permissions` | `VIEW`, `EDIT_JOB`, `DELETE_JOB` |
 | `octoprint.server.http.bodysize` | uploads up to 20 MB (`/upload/` routes) |
+| `octoprint.server.api.before_request` | who requested the start of a print; no request is answered or refused |
 | `octoprint.plugin.softwareupdate.check_config` | update check against the GitHub releases |
 | `PrintStarted`, `PrintDone`, `PrintFailed`, `PrintCancelled` | job recording |
 | `FileMoved`, `FolderMoved` | the jobs of this instance follow their file, so it can be selected for printing |
