@@ -653,6 +653,36 @@ class TemperatureTestCase(unittest.TestCase):
             {"bed": 55.0, "tool0": 210.0, "tool1": 220.0},
         )
 
+    def test_thePauseIsReadWithTheSameQuery(self):
+        plugin = createPlugin()
+        printJob = PrintJobModel()
+        plugin._currentPrintJobModel = printJob
+        printer = mock.Mock()
+        printer.is_paused.return_value = False
+        printer.is_printing.side_effect = [True, False]
+        printer.get_current_data.return_value = {}
+        printer.get_current_temperatures.return_value = {}
+        printer.current_connection.connector = "moonraker"
+        answers = [Future(), Future()]
+        for answer, total in zip(answers, (300.0, 330.0)):
+            answer.set_result(
+                {
+                    "status": {
+                        "print_stats": {
+                            "total_duration": total,
+                            "print_duration": 100.0,
+                            "filament_used": 500.0,
+                        }
+                    }
+                }
+            )
+        call = printer.current_connection._client.call_method
+        call.side_effect = answers
+        with mock.patch("octoprint_PrintJobHistoryExtended.time.sleep"):
+            plugin._trackPrintTemperaturesAsync(printer, printJob, 60, 15)
+        self.assertEqual(printJob.klipperPausedSeconds, 30.0)
+        self.assertEqual(call.call_count, 2)
+
     def test_withoutTheActiveHeadEverySampleCounts(self):
         samples = [(None, 210.0, 70.0)] * 60 + [(None, 55.0, 220.0)] * 20
         self.assertEqual(

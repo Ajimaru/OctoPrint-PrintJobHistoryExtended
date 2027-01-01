@@ -20,7 +20,8 @@ The interface follows OctoPrint's language setting; English and German are inclu
 Per print job:
 
 - result (success, failed, canceled), start and end time, and the duration; time spent
-  paused, or after cancel was pressed, does not count towards the duration
+  paused, or after cancel was pressed, does not count towards the duration. On a Klipper
+  printer (Moonraker) this includes pauses at the printer itself
 - bed and tool temperature of one selectable tool
 - user, file name and file size; the user is who started the print in OctoPrint, a print
   started at the printer has none until you save its dialog

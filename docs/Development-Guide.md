@@ -102,7 +102,9 @@ flowchart LR
   printer was idle in between, and `PAUSED` straight to `OPERATIONAL` is a cancel the
   connector did not report. A pause ends when the printer prints again, not at `RESUMING`,
   and the duration ends at `CANCELLING`: the Moonraker connector reports the end only once
-  the printer rests.
+  the printer rests. That connector does not report a pause at the printer itself either:
+  `_noteKlipperPause()` takes it from Klipper's total and print duration, which drift apart
+  meanwhile, and the longer of both pause times counts.
   `PrintDone`, `PrintFailed` and `PrintCancelled` finish it: the capture mode and the minimum
   duration decide whether it is stored, then the slicer settings, image, filament,
   temperatures and costs are added and the job is saved.

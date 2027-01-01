@@ -107,6 +107,15 @@ M118_SNAPSHOT_TIMEOUT_IN_SECONDS = 30
 # restarts. OctoPrint has one thread for all events, so every other event waits as long.
 STORE_PRINT_JOB_TIMEOUT_IN_SECONDS = 30
 
+# What Klipper is asked for while it prints (see common/KlipperStatus.py).
+KLIPPER_PRINT_OBJECTS = {
+    "toolhead": ["extruder"],
+    "print_stats": ["total_duration", "print_duration", "filament_used"],
+}
+# Klipper's print duration starts over when the extrusion is back at zero, as after a
+# purge that is retracted. With this much extruded (mm) it does not happen any more.
+KLIPPER_EXTRUSION_BEGUN_IN_MM = 50
+
 # OctoPrint's printer states of a print, from its start to its end.
 PRINTING_STATES = (
     "STARTING",
@@ -1242,7 +1251,14 @@ class PrintJobHistoryExtendedPlugin(
             position = self._readPrintPosition(printer)
             isMovingOn = lastPosition != None and position != lastPosition
             lastPosition = position
-            activeToolId = self._readActiveToolId(printer)
+            klipperStatus = queryKlipper(
+                getattr(printer, "current_connection", None), KLIPPER_PRINT_OBJECTS
+            )
+            self._noteKlipperPause(printJobModel, klipperStatus.get("print_stats"))
+            # the head that prints, OctoPrint does not know it
+            activeToolId = toolIdOfExtruder(
+                (klipperStatus.get("toolhead") or {}).get("extruder")
+            )
             try:
                 currentTemps = printer.get_current_temperatures()
                 if currentTemps != None:
@@ -1285,13 +1301,6 @@ class PrintJobHistoryExtendedPlugin(
         except Exception as e:
             self._logger.debug("Could not read the print's progress: " + str(e))
             return (None, None)
-
-    # The head that prints, or None: OctoPrint does not know it, only Klipper is asked.
-    def _readActiveToolId(self, printer):
-        status = queryKlipper(
-            getattr(printer, "current_connection", None), {"toolhead": ["extruder"]}
-        )
-        return toolIdOfExtruder((status.get("toolhead") or {}).get("extruder"))
 
     # samplesBySensor: {"tool0": {"count": 12, "targets": {220.0: (10, 12), 250.0: (2,
     # 2)}, "printTargets": {220.0: (9, 12)}, "highestActual": 221.4}, ...} - per target
@@ -2489,6 +2498,28 @@ class PrintJobHistoryExtendedPlugin(
                 },
             )
 
+    # The Moonraker connector does not report a pause at the printer itself (its display,
+    # another interface), for OctoPrint the print goes on then. Klipper's total duration
+    # goes on as well, its print duration does not. Before the extrusion both differ by
+    # the time to heat up, so only what is added later is a pause.
+    def _noteKlipperPause(self, printJobModel, printStats):
+        printStats = printStats or {}
+        total = printStats.get("total_duration")
+        printing = printStats.get("print_duration")
+        extruded = printStats.get("filament_used")
+        if (
+            total == None
+            or printing == None
+            or extruded == None
+            or extruded < KLIPPER_EXTRUSION_BEGUN_IN_MM
+        ):
+            return
+        notPrinting = total - printing
+        before = printJobModel.klipperNotPrintingSeconds
+        if before != None and notPrinting > before:
+            printJobModel.klipperPausedSeconds += notPrinting - before
+        printJobModel.klipperNotPrintingSeconds = notPrinting
+
     def _endPause(self, printJobModel):
         if printJobModel.pausedSince == None:
             return
@@ -2993,7 +3024,11 @@ class PrintJobHistoryExtendedPlugin(
             # - Core Data
             self._currentPrintJobModel.printEndDateTime = datetime.datetime.now()
             self._endPause(self._currentPrintJobModel)
-            notPrintingSeconds = self._currentPrintJobModel.pausedSeconds
+            # Klipper counts the pauses OctoPrint knows as well
+            notPrintingSeconds = max(
+                self._currentPrintJobModel.pausedSeconds,
+                self._currentPrintJobModel.klipperPausedSeconds,
+            )
             if self._currentPrintJobModel.cancelingSince != None:
                 notPrintingSeconds += (
                     time.monotonic() - self._currentPrintJobModel.cancelingSince
