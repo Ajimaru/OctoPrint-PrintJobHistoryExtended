@@ -22,7 +22,8 @@ Per print job:
 - result (success, failed, canceled), start and end time, and the duration; time spent
   paused, or after cancel was pressed, does not count towards the duration
 - bed and tool temperature of one selectable tool
-- user, file name and file size
+- user, file name and file size; the user is who started the print in OctoPrint, a print
+  started at the printer has none until you save its dialog
 - a note, written in a rich-text editor
 - one image: a webcam snapshot or the slicer preview from the file
 - printed layers and height
