@@ -54,7 +54,8 @@ flowchart TD
 
 The recorded temperature is the target the bed and the nozzle had for most of the print.
 The time the print does not move on does not count: while the nozzle waits for the bed or
-a heated chamber, or during a pause.
+a heated chamber, or during a pause. On a tool changer with Klipper (Moonraker), the time a
+head waits for its next turn does not count either.
 
 ## Print job table
 

@@ -42,6 +42,7 @@ from octoprint_PrintJobHistoryExtended.models.TemperatureModel import Temperatur
 from .api import TransformPrintJob2JSON
 from .api.PrintJobHistoryExtendedAPI import PrintJobHistoryExtendedAPI
 from .CameraManager import CameraManager
+from .common.KlipperStatus import queryKlipper, toolIdOfExtruder
 from .common.PendingDialogStore import PendingDialogStore
 from .common.PrinterFileSlicerSettings import (
     findNewestFileNamed,
@@ -1201,6 +1202,10 @@ class PrintJobHistoryExtendedPlugin(
     # until the bed or a heated chamber is warm, or for the end of a pause, and that may
     # take longer than the print itself. The file position stands still meanwhile.
     #
+    # On a tool changer only the head that prints counts, as far as the printer tells
+    # which one that is: a head used for a few layers waits at a lower target for its next
+    # turn, for longer than it prints.
+    #
     # Every tool the printer reports is tracked, not just one: which tools the job
     # actually used is only known at the end (see _resolveTemperatureToolIds).
     def _trackPrintTemperaturesAsync(
@@ -1215,11 +1220,12 @@ class PrintJobHistoryExtendedPlugin(
             position = self._readPrintPosition(printer)
             isMovingOn = lastPosition != None and position != lastPosition
             lastPosition = position
+            activeToolId = self._readActiveToolId(printer)
             try:
                 currentTemps = printer.get_current_temperatures()
                 if currentTemps != None:
                     self._collectTemperatureSample(
-                        samplesBySensor, currentTemps, isMovingOn
+                        samplesBySensor, currentTemps, isMovingOn, activeToolId
                     )
             except Exception as e:
                 self._logger.warning("Could not read the current temperature: " + str(e))
@@ -1258,11 +1264,21 @@ class PrintJobHistoryExtendedPlugin(
             self._logger.debug("Could not read the print's progress: " + str(e))
             return (None, None)
 
+    # The head that prints, or None: OctoPrint does not know it, only Klipper is asked.
+    def _readActiveToolId(self, printer):
+        status = queryKlipper(
+            getattr(printer, "current_connection", None), {"toolhead": ["extruder"]}
+        )
+        return toolIdOfExtruder((status.get("toolhead") or {}).get("extruder"))
+
     # samplesBySensor: {"tool0": {"count": 12, "targets": {220.0: (10, 12), 250.0: (2,
     # 2)}, "printTargets": {220.0: (9, 12)}, "highestActual": 221.4}, ...} - per target
     # how many samples saw it, and the number of the last sample that did. "printTargets"
-    # has only the samples between which the print moved on in its file.
-    def _collectTemperatureSample(self, samplesBySensor, currentTemps, isMovingOn=False):
+    # has only the samples between which the print moved on in its file, and of a tool
+    # only those in which it was the active one. activeToolId is None if not known.
+    def _collectTemperatureSample(
+        self, samplesBySensor, currentTemps, isMovingOn=False, activeToolId=None
+    ):
         for sensorName in currentTemps:
             # The Moonraker connector files every Klipper heater it has no name for under
             # None, bed included, and logged a warning every 15 s - enough to overflow the
@@ -1282,10 +1298,11 @@ class PrintJobHistoryExtendedPlugin(
             # cool-down after the last layer - and says nothing about the print
             # temperature.
             target = currentTemps[sensorName].get("target")
+            isWaiting = activeToolId != None and sensorName not in ("bed", activeToolId)
             if target != None and target != 0:
                 for targets, isCounted in [
                     (samples["targets"], True),
-                    (samples["printTargets"], isMovingOn),
+                    (samples["printTargets"], isMovingOn and isWaiting == False),
                 ]:
                     if isCounted:
                         seenCount = targets.get(target, (0, 0))[0]

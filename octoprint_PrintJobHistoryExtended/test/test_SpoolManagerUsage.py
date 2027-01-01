@@ -11,6 +11,7 @@ import os
 import sys
 import threading
 import unittest
+from concurrent.futures import Future
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -600,6 +601,64 @@ class TemperatureTestCase(unittest.TestCase):
         with mock.patch("octoprint_PrintJobHistoryExtended.time.sleep"):
             plugin._trackPrintTemperaturesAsync(printer, printJob, 60, 15)
         self.assertEqual(printJob.printTemperatures, {"tool0": 220.0})
+
+    def trackedOnAToolChanger(self, *samples):
+        # samples: what a Klipper printer reports every 15 seconds, (active extruder,
+        # targets of tool0 and tool1); the print moves on in between
+        plugin = createPlugin()
+        printJob = PrintJobModel()
+        plugin._currentPrintJobModel = printJob
+        remaining = list(samples)
+        printer = mock.Mock()
+        printer.is_paused.return_value = False
+        printer.is_printing.side_effect = lambda: len(remaining) > 1
+        printer.get_current_data.side_effect = lambda: {
+            "progress": {"filepos": -len(remaining), "completion": None}
+        }
+        printer.get_current_temperatures.side_effect = lambda: {
+            "bed": {"target": 55.0},
+            "tool0": {"target": remaining[0][1]},
+            "tool1": {"target": remaining[0][2]},
+        }
+        printer.current_connection.connector = "moonraker"
+
+        def call(method, params):
+            self.assertEqual(method, "printer.objects.query")
+            self.assertIn("toolhead", params["objects"])
+            answer = Future()
+            if remaining[0][0] == None:
+                answer.set_exception(RuntimeError("no answer"))
+            else:
+                answer.set_result({"status": {"toolhead": {"extruder": remaining[0][0]}}})
+            return answer
+
+        printer.current_connection._client.call_method.side_effect = call
+
+        def nextSample(seconds):
+            if seconds == 15:
+                remaining.pop(0)
+
+        with mock.patch(
+            "octoprint_PrintJobHistoryExtended.time.sleep", side_effect=nextSample
+        ):
+            plugin._trackPrintTemperaturesAsync(printer, printJob, 60, 15)
+        return printJob.printTemperatures
+
+    def test_aHeadWaitingForItsNextTurnDoesNotCount(self):
+        # Snapmaker U1, 2027-01-01: a head used for a few layers waited at 70 for longer
+        # than it printed at 220, and the job was stored with the 210 of another head
+        samples = [("extruder", 210.0, 70.0)] * 60 + [("extruder1", 55.0, 220.0)] * 20
+        self.assertEqual(
+            self.trackedOnAToolChanger(*samples),
+            {"bed": 55.0, "tool0": 210.0, "tool1": 220.0},
+        )
+
+    def test_withoutTheActiveHeadEverySampleCounts(self):
+        samples = [(None, 210.0, 70.0)] * 60 + [(None, 55.0, 220.0)] * 20
+        self.assertEqual(
+            self.trackedOnAToolChanger(*samples),
+            {"bed": 55.0, "tool0": 210.0, "tool1": 70.0},
+        )
 
     def missingTemperaturesLog(self, lastSleep):
         # What the capture logs when the print ends during the given sleep: the delay of
